@@ -11,6 +11,17 @@ import { estUnMessagePourLeProfesseur, partagerLeRendu } from '../lib/storage/li
 const PHRASE_ADAM = 'Je voudrais écouter une petite histoire avant de continuer';
 
 describe('Le cas d’Adam', () => {
+  // Données EXACTES de son compte de TEST (lecture VPS du 22/11/2026).
+  const DICTE_ADAM = 'lit, sac, robe, vélo, moto, riz, nid';
+  const LIGNE_ADAM = 'Je voudrais écouter une petite histoire et répondre à des questions dessus.';
+
+  test('données exactes : sa phrase est un message, « sac », « x », « y » sont de la copie', () => {
+    expect(estUnMessagePourLeProfesseur(LIGNE_ADAM, DICTE_ADAM)).toBe(true);
+    ['sac', 'x', 'y'].forEach((l) => expect(estUnMessagePourLeProfesseur(l, DICTE_ADAM)).toBe(false));
+    expect(partagerLeRendu(['sac', 'x', 'y'], LIGNE_ADAM, DICTE_ADAM))
+      .toEqual({ copie: ['sac', 'x', 'y'], message: LIGNE_ADAM });
+  });
+
   test('pendant une dictée de mots, sa phrase est un message', () => {
     expect(estUnMessagePourLeProfesseur(PHRASE_ADAM, 'sac. lune. vélo. riz. chat.')).toBe(true);
   });
