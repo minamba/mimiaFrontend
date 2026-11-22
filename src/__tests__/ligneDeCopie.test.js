@@ -122,3 +122,70 @@ describe('Ce qui part au professeur', () => {
     expect(estUnMessagePourLeProfesseur('je voudrais écouter le petit chat encore', PHRASE)).toBe(true);
   });
 });
+
+/**
+ * v2 — CONTRÔLE D'OMAR (22/11/2026). Rejouée sur des copies phonétiques de
+ * CP, la v1 envoyait de VRAIES copies au professeur (verbe sans « -ent »,
+ * « o » / « lo » comptés comme mots pleins, « œ » effacé), et ne reconnaissait
+ * pas les interpellations courtes (« je sais pas »).
+ */
+describe('v2 : copies phonétiques de CP — elles restent des copies', () => {
+  test.each([
+    ['lé zanfan jou o balon', 'Les enfants jouent au ballon.'],
+    ['le zanimo dor', 'Les animaux dorment.'],
+    ['lé fij jou', 'Les filles jouent.'],
+    ['le bato flot sur lo', 'Le bateau flotte sur l’eau.'],
+    ['ma seur et gentiy', 'Ma sœur est gentille.'],
+    ['le kangouroux sote trai o', 'Le kangourou saute très haut.'],
+    ['il ét o parc avec sa mèr', 'Il est au parc avec sa mère.'],
+    ['les wazo chante dan les arbre', 'Les oiseaux chantent dans les arbres.'],
+    ['il fai froi ojourdui', 'Il fait froid aujourd’hui.'],
+    ['lé zabeille fabrik du miel', 'Les abeilles fabriquent du miel.'],
+  ])('« %s »', (ligne, dicte) => {
+    expect(estUnMessagePourLeProfesseur(ligne, dicte)).toBe(false);
+  });
+
+  test('« œ » et « æ » ne sont pas effacés', () => {
+    expect(estUnMessagePourLeProfesseur('mon coeur bat tre vite', 'Mon cœur bat très vite.')).toBe(false);
+    expect(estUnMessagePourLeProfesseur('ma seur et gentiy', 'MA SŒUR EST GENTILLE.')).toBe(false);
+  });
+
+  test('une phrase dictée qui commence comme une question reste une copie', () => {
+    expect(estUnMessagePourLeProfesseur('comment vas tu', 'Comment vas-tu ?')).toBe(false);
+    expect(estUnMessagePourLeProfesseur('pourquoi le chat dor', 'Pourquoi le chat dort-il ?')).toBe(false);
+  });
+});
+
+describe('v2 : interpellations courtes — elles partent au professeur', () => {
+  test.each([
+    ['je sais pas'],
+    ['je comprends pas'],
+    ['je suis perdu'],
+    ['je suis fatiguée'],
+    ['c’est fini'],
+    ['j’ai fini'],
+    ['jai pas compris'],
+    ['comment on écrit chat'],
+    ['pourquoi tu dis ça'],
+    ['tu peux répéter le mot chat'],
+  ])('« %s » pendant « Le chat dort. »', (ligne) => {
+    expect(estUnMessagePourLeProfesseur(ligne, 'Le chat dort.')).toBe(true);
+  });
+
+  test('« c’est quoi un kangourou » pendant une dictée qui contient « kangourou »', () => {
+    expect(estUnMessagePourLeProfesseur('c’est quoi un kangourou', 'Le kangourou saute.')).toBe(true);
+  });
+
+  test('même si elle reprend deux mots dictés', () => {
+    expect(estUnMessagePourLeProfesseur('Je voudrais écouter une petite histoire', 'La petite fille lit une histoire.')).toBe(true);
+  });
+
+  test.each([['je sais pas'], ['je comprends pas'], ['je suis perdu']])('« %s » sans texte dicté connu', (ligne) => {
+    expect(estUnMessagePourLeProfesseur(ligne, '')).toBe(true);
+  });
+
+  test('moins de trois mots : toujours de la copie (dictée de mots), même « jsp »', () => {
+    expect(estUnMessagePourLeProfesseur('jsp', 'Le chat dort.')).toBe(false);
+    expect(estUnMessagePourLeProfesseur('Bonjour madame', 'Le chat dort.')).toBe(false);
+  });
+});

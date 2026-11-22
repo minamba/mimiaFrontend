@@ -17,17 +17,23 @@
  * phrase, n'est pas une ligne de copie : c'est l'élève qui parle. Elle part au
  * professeur comme un message ordinaire, et la copie reste intacte.
  *
- * PRUDENT PAR CONSTRUCTION. Une copie très fautive reste une copie : les mots
- * sont comparés « à une ou deux lettres près », les mots outils ne comptent
- * pas, et une ligne de moins de trois mots (un mot de dictée de mots, « x »,
- * « les chats ») est TOUJOURS une ligne de copie. Sans texte dicté connu, seuls
- * les débuts de phrase qui s'adressent sans aucun doute au professeur
- * (« je voudrais… », « tu peux… », « est-ce que… ») sont reconnus.
+ * PRUDENT PAR CONSTRUCTION (v2, contrôle d'Omar du 22/11/2026). Une copie
+ * très fautive reste une copie : il suffit qu'elle reprenne UN mot dicté
+ * (à une ou deux lettres près, ou le début du mot : « jou » pour « jouent »),
+ * les mots outils ne comptent pas, et une ligne de moins de trois mots (un mot
+ * de dictée de mots, « x », « les chats ») est TOUJOURS une ligne de copie.
+ * Une ligne qui interpelle le professeur (« je sais pas », « tu peux… »,
+ * « comment on écrit chat ») est un message, sauf si la dictée elle-même
+ * commence ainsi.
  */
 
 /** Le texte réduit à ses mots nus : sans accents, sans ponctuation, en bas de casse. */
 function mots(texte) {
   return (texte ?? '')
+    // « sœur », « cœur », « ex æquo » : NFD ne décompose pas les ligatures,
+    // qui seraient sinon effacées (« sœur » → « s ur »).
+    .replace(/œ/g, 'oe').replace(/Œ/g, 'OE')
+    .replace(/æ/g, 'ae').replace(/Æ/g, 'AE')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
@@ -49,6 +55,9 @@ const MOTS_OUTILS = new Set([
   'me', 'm', 'te', 't', 'se', 's', 'ne', 'n', 'pas', 'plus', 'que', 'qu', 'qui',
   'ce', 'c', 'cette', 'ces', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses',
   'est', 'es', 'suis', 'sont', 'y',
+  // Les mêmes, écrits comme ils s'entendent par un enfant de CP : « o » pour
+  // « au », « lo » pour « l'eau », « é » pour « et » / « est ».
+  'o', 'lo', 'e',
 ]);
 
 /** Distance d'édition, bornée : au-delà de `max`, la valeur exacte n'importe plus. */
@@ -87,25 +96,55 @@ function estUnMotDicte(mot, dictes) {
   const tolerance = mot.length <= 5 ? 1 : 2;
   for (const dicte of dictes) {
     if (distance(mot, dicte, tolerance) <= tolerance) return true;
+    // Le DÉBUT du mot dicté : « jou » pour « jouent », « dor » pour
+    // « dorment », « flot » pour « flotte ». Un enfant de CP écrit ce qu'il
+    // entend, et la fin muette d'un verbe ne s'entend pas.
+    if (mot.length >= 3 && dicte.startsWith(mot)) return true;
   }
   return false;
 }
 
 /**
- * Ce qui ouvre, à coup sûr, une phrase adressée au professeur. Ne sert QUE
- * lorsque le texte dicté est inconnu de l'écran (copie restaurée après un
- * rechargement, dictée pas encore arrivée) — ou pour confirmer un cas limite.
+ * Ce qui ouvre, à coup sûr, une phrase adressée au professeur : une demande
+ * (« tu peux… », « raconte… »), une question sur la dictée (« comment on
+ * écrit… », « pourquoi… », « c'est quoi… ») ou ce que l'élève dit de lui
+ * (« je sais pas », « je suis perdu », « c'est fini »).
+ *
+ * Une phrase DICTÉE peut commencer de la même façon (« Raconte-moi une
+ * histoire, dit Léa. ») : voir `interpelleLeProfesseur`.
  */
 const ADRESSE_AU_PROFESSEUR = new RegExp(
   '^\\s*(?:'
-  + "je\\s+(?:voudrais|veux|voulais|peux|comprends|n['’]?ai\\s+pas|ne\\s+comprends|sais\\s+pas|ne\\s+sais|suis\\s+perdu|ai\\s+fini|ai\\s+pas\\s+compris)"
-  + "|j['’]\\s*(?:ai\\s+fini|ai\\s+pas\\s+compris|ai\\s+une\\s+question|arrive\\s+pas|comprends\\s+pas)"
+  + "je\\s+(?:voudrais|veux|voulais|peux|comprends|n['’]?ai\\s+pas|ne\\s+comprends|sais\\s+pas|ne\\s+sais|suis\\s+(?:perdue?|fatigu[eé]e?)|ai\\s+fini|ai\\s+pas\\s+compris)"
+  + "|j['’]?\\s*(?:ai\\s+fini|ai\\s+pas\\s+compris|ai\\s+une\\s+question|arrive\\s+pas|comprends\\s+pas)"
   + '|tu\\s+(?:peux|pourrais|veux)|peux[- ]tu|pourrais[- ]tu|est[- ]ce\\s+qu'
-  + "|on\\s+(?:peut|pourrait|fait|arr[eê]te)|c['’]\\s*est\\s+quoi|qu['’]\\s*est[- ]ce"
+  + "|on\\s+(?:peut|pourrait|fait|arr[eê]te)|c['’]\\s*est\\s+(?:quoi|fini|termin[eé])|qu['’]\\s*est[- ]ce"
+  + '|comment\\b|pourquoi\\b'
   + '|(?:re)?dis[- ]moi|raconte|r[eé]p[eè]te|attends|arr[eê]te|stop|aide[- ]moi|explique'
   + ')',
   'i',
 );
+
+/**
+ * La ligne s'adresse-t-elle au professeur ?
+ *
+ * Oui si elle commence comme une demande ou une question au professeur —
+ * SAUF si le texte dicté contient ce même début (« Raconte-moi une histoire,
+ * dit Léa. » : l'élève recopie, il ne demande rien).
+ */
+function interpelleLeProfesseur(ligne, texteDicte) {
+  const texte = ligne ?? '';
+  const debut = ADRESSE_AU_PROFESSEUR.exec(texte);
+  if (!debut) return false;
+
+  // Jusqu'à la fin du dernier mot touché : « est-ce qu » → « est-ce que ».
+  let fin = debut.index + debut[0].length;
+  while (fin < texte.length && /\p{L}/u.test(texte[fin])) fin += 1;
+
+  const ouverture = mots(texte.slice(0, fin)).join(' ');
+  const dicte = ` ${mots(texteDicte).join(' ')} `;
+  return !dicte.includes(` ${ouverture} `);
+}
 
 /**
  * La ligne tapée pendant une dictée au clavier est-elle une phrase de
@@ -122,27 +161,25 @@ export function estUnMessagePourLeProfesseur(ligne, texteDicte) {
   // « x » ou « y ». Rien de ce que l'élève tape pour sa copie ne doit partir.
   if (siens.length < 3) return false;
 
-  const pleins = siens.filter((m) => !MOTS_OUTILS.has(m));
-  const adresse = ADRESSE_AU_PROFESSEUR.test(ligne ?? '');
+  // ELLE INTERPELLE LE PROFESSEUR (« je sais pas », « tu peux répéter le mot
+  // chat », « c'est quoi un kangourou ») : c'est un message, même si elle
+  // cite un mot dicté et même sans texte dicté connu.
+  if (interpelleLeProfesseur(ligne, texteDicte)) return true;
 
   const dictes = new Set(mots(texteDicte).filter((m) => !MOTS_OUTILS.has(m)));
 
-  // SANS TEXTE DICTÉ CONNU, ON NE DEVINE PAS : seule une phrase qui s'adresse
-  // sans aucun doute au professeur quitte la copie.
-  if (dictes.size === 0) return adresse && pleins.length >= 2;
+  // SANS TEXTE DICTÉ CONNU, ON NE DEVINE PAS : seule une phrase qui
+  // interpelle le professeur quitte la copie.
+  if (dictes.size === 0) return false;
 
+  const pleins = siens.filter((m) => !MOTS_OUTILS.has(m));
   if (pleins.length < 2) return false;
 
-  const repris = pleins.filter((m) => estUnMotDicte(m, dictes)).length;
-
-  // MOINS D'UN TIERS DES MOTS PLEINS VIENT DE LA DICTÉE : ce n'est pas elle.
-  // Une copie, même très fautive, en reprend presque tous les mots.
-  if (repris * 3 < pleins.length) return true;
-
-  // CAS LIMITE : une phrase qui s'adresse au professeur et ne reprend pas la
-  // moitié de la dictée (« je voudrais écouter le petit chat » pendant « Le
-  // petit chat dort ») reste un message.
-  return adresse && repris * 2 < pleins.length;
+  // UN SEUL MOT DICTÉ SUFFIT POUR QUE CE SOIT DE LA COPIE. Un enfant de CP
+  // écrit ce qu'il entend (« lé zanfan jou o balon ») : la plupart de ses
+  // mots ne ressemblent à rien, mais il en reste toujours un (« balon »).
+  // Une phrase qui n'en reprend AUCUN n'est pas la dictée.
+  return !pleins.some((m) => estUnMotDicte(m, dictes));
 }
 
 /**
