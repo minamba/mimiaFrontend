@@ -32,6 +32,7 @@ import {
 import {
   texteDicteDepuis,
 } from '../lib/storage/comparaisonDictee';
+import { estUnMessagePourLeProfesseur, partagerLeRendu } from '../lib/storage/ligneDeCopie';
 import {
   annonceAvantDictee,
   carteDeChoixVisible,
@@ -5029,6 +5030,19 @@ export default function Chat() {
       const ligne = saisie.trim();
       if (!ligne) return;
 
+      // SAUF SI CE N'EST PAS UNE LIGNE DE COPIE — Adam, le 22/11/2026 (#58,
+      // commentaire 34) : « Je voudrais écouter une petite histoire… »,
+      // tapé panneau ouvert, est parti avec la copie et a été archivé comme
+      // copie de dictée. Une phrase qui ne reprend presque rien de ce qui a
+      // été dicté est un message : elle part au professeur, la copie reste
+      // telle quelle. Voir `ligneDeCopie.js`.
+      if (estUnMessagePourLeProfesseur(ligne, texteDicteEnCours())) {
+        ecouteRef.current?.oublierLeTourEnCours?.();
+        rendreLeCurseurRef.current = true;
+        envoyerTexte(saisie);
+        return;
+      }
+
       setCopieDictee((lignes) => [...(lignes ?? []), ligne]);
       viderSaisie();
 
@@ -5093,10 +5107,18 @@ export default function Chat() {
    * personne ne pense à appuyer sur Entrée avant de cliquer sur « Rendre ».
    */
   const rendreLaCopie = () => {
-    // Les lignes ouvertes puis laissées vides ne sont pas de la copie.
-    const lignes = (copieDictee ?? []).map((l) => l.trim()).filter(Boolean);
-    const derniere = saisie.trim();
-    if (derniere) lignes.push(derniere);
+    // Les lignes ouvertes puis laissées vides ne sont pas de la copie. Ce qui
+    // reste dans le champ n'est pris que s'il RESSEMBLE à la copie — même
+    // règle qu'Entrée (22/11/2026) : une phrase pour le professeur ne part
+    // jamais avec le marqueur de copie rendue. Voir `partagerLeRendu`.
+    const { copie: lignes, message } = partagerLeRendu(copieDictee, saisie, texteDicteEnCours());
+
+    if (message && lignes.length === 0) {
+      // Rien d'écrit pour la copie : c'est un message, la copie reste ouverte.
+      ecouteRef.current?.oublierLeTourEnCours?.();
+      envoyerTexte(message);
+      return;
+    }
 
     copieAuClavierRef.current = lignes.length > 0;
 
@@ -5104,7 +5126,21 @@ export default function Chat() {
     viderSaisie();
 
     if (lignes.length > 0) envoyerTexte(lignes.join('\n'));
+
+    // La phrase pour le professeur reste dans le champ (l'envoi l'a vidé) :
+    // il l'enverra ensuite. L'envoyer dans le même geste annulerait la
+    // correction de la copie qui vient de partir.
+    if (message) taper(message);
   };
+
+  /**
+   * Ce qui a été dicté depuis le début de la dictée en cours — déjà versé au
+   * fil, ou encore dans le flux. Vide si l'écran ne le connaît pas.
+   */
+  const texteDicteEnCours = () => [
+    texteDicteDepuis(messages.slice(debutDicteeRef.current)),
+    texteDicteDepuis([{ role: 'assistant', contenu: reponseEnCours ?? '' }]),
+  ].filter(Boolean).join(' ');
 
   // ------------------------------------------------------------- micro
   /**
