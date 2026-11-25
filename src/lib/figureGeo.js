@@ -187,6 +187,38 @@ export function simplifierLigne(ligne) {
   return s;
 }
 
+// ------------------------------------------------------------------ les fractions
+
+/**
+ * LA PIZZA PARTAGÉE — Mins, le 25/11/2026, signalement #79 (Adam, CE1 / Maths / Fractions). Nora dit « Regarde cette
+ * pizza : », mais son tableau ne porte que la phrase « Pizza coupée en 2 parts égales » : l'écran ne savait rien
+ * dessiner d'autre que de la géométrie, et l'enfant cherchait un dessin qui n'existait pas.
+ *
+ * Une fraction se MONTRE : un disque (pizza, gâteau, tarte) ou un rectangle (tablette, bande) partagé en parts
+ * égales, quelques parts coloriées. Le professeur l'écrit en une ligne, l'écran trace des parts vraiment égales :
+ *   disque partagé en 4 parts égales, 1 coloriée
+ *   rectangle partagé en 3 parts égales, 2 coloriées
+ * Plusieurs lignes se rangent côte à côte (comparer une moitié et un quart). De 2 à 12 parts.
+ */
+const PARTS_MAX = 12;
+const RAYON_PARTAGE = 2.5; // cm
+const LONGUEUR_BANDE = 6; // cm
+const HAUTEUR_BANDE = 2; // cm
+const ECART_PARTAGES = 1.5; // cm
+const OPACITE_PART = 0.4;
+
+const NOMBRES_MOTS = {
+  un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12,
+};
+const NOMBRE_PARTS = String.raw`(\d+|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)`;
+const FORMES_RONDES = /^(?:disque|cercle|rond|pizza|gateau|tarte|galette|crepe)$/;
+const PARTAGE = new RegExp(
+  String.raw`^(disque|cercle|rond|pizza|gateau|tarte|galette|crepe|rectangle|bande|barre|tablette(?: de chocolat)?)\s+`
+  + String.raw`(?:partagee?|coupee?|divisee?|decoupee?)\s+en\s+${NOMBRE_PARTS}\s+parts?(?:\s+egales?)?`
+  + String.raw`(?:\s*(?:,|et|dont)\s*${NOMBRE_PARTS}\s+(?:parts?\s+)?(?:coloriees?|colorees?|grisees?|hachurees?|mangees?|prises?))?$`,
+);
+const lireNombreParts = (s) => (s === undefined ? undefined : (NOMBRES_MOTS[s] ?? Number(s)));
+
 // ------------------------------------------------------------------ la figure
 
 export function construireFigure(source) {
@@ -195,6 +227,7 @@ export function construireFigure(source) {
   const cercles = [];
   const anglesDroits = [];
   const codages = []; // milieux : deux petits traits
+  const partages = []; // fractions : { forme: 'disque' | 'bande', parts, coloriees, origine }
   const ignorees = [];
   let rangPlace = 0;
 
@@ -259,6 +292,18 @@ export function construireFigure(source) {
     const { reste: ligneSansNom, nom } = lireResultat(brute);
     const cle = sansAccents(ligneSansNom.toLowerCase());
     let m;
+
+    // disque partagé en 4 parts égales, 1 coloriée ; rectangle partagé en 3 parts égales, 2 coloriées — AVANT le
+    // rectangle ABCD, dont le motif insensible à la casse lirait « partagé » comme quatre noms de points.
+    if ((m = cle.match(PARTAGE))) {
+      const parts = lireNombreParts(m[2]);
+      const coloriees = lireNombreParts(m[3]) ?? 0;
+      if (parts < 2 || parts > PARTS_MAX || coloriees > parts) { ignorer(); continue; }
+      const forme = FORMES_RONDES.test(m[1]) ? 'disque' : 'bande';
+      const x = partages.reduce((s, p) => s + (p.forme === 'disque' ? 2 * RAYON_PARTAGE : LONGUEUR_BANDE) + ECART_PARTAGES, 0);
+      partages.push({ forme, parts, coloriees, origine: { x, y: 0 } });
+      continue;
+    }
 
     // point A ; point A (2 ; 3) ; point A(2, 3)
     if ((m = ligneSansNom.match(new RegExp(`^points?\\s+(${NOM_POINT})\\s*\\(\\s*(${NOMBRE})\\s*[;,]\\s*(${NOMBRE})\\s*\\)$`, 'i')))) {
@@ -474,7 +519,7 @@ export function construireFigure(source) {
     ignorer();
   }
 
-  return { points, lignes, cercles, anglesDroits, codages, ignorees };
+  return { points, lignes, cercles, anglesDroits, codages, partages, ignorees };
 }
 
 // ------------------------------------------------------------------ dessin
@@ -500,11 +545,16 @@ function couperAuCadre(p, d, cadre, depuis = -Infinity) {
 /** Le SVG de la figure. `null` si rien n'a pu être construit. */
 export function svgDeFigure(source) {
   const figure = construireFigure(source);
-  const { points, lignes, cercles, anglesDroits, codages } = figure;
+  const { points, lignes, cercles, anglesDroits, codages, partages } = figure;
 
   const tous = [...points.values()];
   cercles.forEach(({ centre, rayon }) => {
     tous.push({ x: centre.x - rayon, y: centre.y - rayon }, { x: centre.x + rayon, y: centre.y + rayon });
+  });
+  partages.forEach(({ forme, origine }) => {
+    const l = forme === 'disque' ? 2 * RAYON_PARTAGE : LONGUEUR_BANDE;
+    const h = forme === 'disque' ? 2 * RAYON_PARTAGE : HAUTEUR_BANDE;
+    tous.push(origine, { x: origine.x + l, y: origine.y + h });
   });
   if (tous.length === 0) return null;
 
@@ -558,6 +608,40 @@ export function svgDeFigure(source) {
 
   cercles.forEach(({ centre, rayon }) => {
     traits.push(`<circle cx="${X(centre.x)}" cy="${Y(centre.y)}" r="${arrondi(rayon * ECHELLE)}" fill="none" stroke="currentColor" stroke-width="${trait}"/>`);
+  });
+
+  // Les fractions : les parts coloriées d'abord (sous les traits), puis le contour et les coupes.
+  partages.forEach(({ forme, parts, coloriees, origine }) => {
+    if (forme === 'disque') {
+      const c = { x: origine.x + RAYON_PARTAGE, y: origine.y + RAYON_PARTAGE };
+      const r = arrondi(RAYON_PARTAGE * ECHELLE);
+      // Départ en haut, dans le sens des aiguilles d'une montre, comme on coupe une pizza.
+      const bord = (i) => {
+        const a = Math.PI / 2 - (2 * Math.PI * i) / parts;
+        return { x: c.x + RAYON_PARTAGE * Math.cos(a), y: c.y + RAYON_PARTAGE * Math.sin(a) };
+      };
+      for (let i = 0; i < coloriees; i += 1) {
+        const p = bord(i);
+        const q = bord(i + 1);
+        traits.push(`<path d="M${X(c.x)} ${Y(c.y)}L${X(p.x)} ${Y(p.y)}A${r} ${r} 0 0 1 ${X(q.x)} ${Y(q.y)}Z" fill="currentColor" stroke="none" opacity="${OPACITE_PART}"/>`);
+      }
+      traits.push(`<circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${r}" fill="none" stroke="currentColor" stroke-width="${trait}"/>`);
+      for (let i = 0; i < parts; i += 1) {
+        const p = bord(i);
+        traits.push(`<line x1="${X(c.x)}" y1="${Y(c.y)}" x2="${X(p.x)}" y2="${Y(p.y)}" stroke="currentColor" stroke-width="${trait}" stroke-linecap="round"/>`);
+      }
+    } else {
+      const part = LONGUEUR_BANDE / parts;
+      const haut = origine.y + HAUTEUR_BANDE;
+      for (let i = 0; i < coloriees; i += 1) {
+        traits.push(`<rect x="${X(origine.x + i * part)}" y="${Y(haut)}" width="${arrondi(part * ECHELLE)}" height="${arrondi(HAUTEUR_BANDE * ECHELLE)}" fill="currentColor" stroke="none" opacity="${OPACITE_PART}"/>`);
+      }
+      traits.push(`<rect x="${X(origine.x)}" y="${Y(haut)}" width="${arrondi(LONGUEUR_BANDE * ECHELLE)}" height="${arrondi(HAUTEUR_BANDE * ECHELLE)}" fill="none" stroke="currentColor" stroke-width="${trait}"/>`);
+      for (let i = 1; i < parts; i += 1) {
+        const x = X(origine.x + i * part);
+        traits.push(`<line x1="${x}" y1="${Y(haut)}" x2="${x}" y2="${Y(origine.y)}" stroke="currentColor" stroke-width="${trait}"/>`);
+      }
+    }
   });
 
   /** Distance d'un point à un segment. */

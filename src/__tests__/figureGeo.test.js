@@ -3,6 +3,7 @@
  * 90°, une parallèle l'est vraiment, un segment de 5 cm mesure 5 cm.
  */
 import { render } from '@testing-library/react';
+import { renderToStaticMarkup as balisageDe } from 'react-dom/server';
 import Schema from '../components/Schema';
 import {
   construireFigure, envelopperFigures, estUneFigure, figureAvecTexte, lignesIncomprises, simplifierLigne, svgDeFigure,
@@ -282,5 +283,106 @@ describe('une figure et son énoncé sur le même tableau', () => {
     expect(dessinAvecTexte('SCHEMA:sc-cycle-vie-plante')).toBeNull();
     expect(dessinAvecTexte('<svg viewBox="0 0 10 10"></svg>')).toBeNull();
     expect(dessinAvecTexte('SCHEMA:cle-inventee\n1. Question')).toBeNull();
+  });
+});
+
+/**
+ * LA PIZZA PARTAGÉE (signalement #79, 25/11/2026) : « Regarde cette pizza : » au-dessus d'un tableau qui ne portait
+ * que la phrase « Pizza coupée en 2 parts égales ». Une fraction se montre : l'écran trace un disque ou un rectangle
+ * partagé en parts vraiment égales, quelques parts coloriées.
+ */
+describe('les fractions se montrent (#79)', () => {
+  const PIZZA = '[FIGURE]\ndisque partagé en 2 parts égales, 1 coloriée\n[/FIGURE]';
+  const lignesDe = (svg) => [...svg.matchAll(/<line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="([\d.-]+)"/g)]
+    .map((m) => m.slice(1).map(Number));
+
+  test('la ligne du prompt est comprise, rien d’ignoré', () => {
+    const f = construireFigure(PIZZA);
+    expect(f.ignorees).toEqual([]);
+    expect(f.partages).toEqual([{ forme: 'disque', parts: 2, coloriees: 1, origine: { x: 0, y: 0 } }]);
+    expect(lignesIncomprises(PIZZA)).toEqual([]);
+  });
+
+  test.each([
+    ['une pizza coupée en 4 parts égales dont 1 coloriée', 'disque', 4, 1],
+    ['1. Trace un disque partagé en 3 parts égales, 2 coloriées.', 'disque', 3, 2],
+    ['disque partagé en deux parts égales, une coloriée', 'disque', 2, 1],
+    ['gâteau coupé en 8 parts, 3 parts mangées', 'disque', 8, 3],
+    ['Rectangle partagé en 4 parts égales, 3 coloriées', 'bande', 4, 3],
+    ['tablette de chocolat partagée en 6 parts égales', 'bande', 6, 0],
+    ['bande partagée en 10 parts égales et 7 coloriées', 'bande', 10, 7],
+  ])('« %s »', (ligne, forme, parts, coloriees) => {
+    const f = construireFigure(ligne);
+    expect(f.ignorees).toEqual([]);
+    expect(f.partages).toHaveLength(1);
+    expect(f.partages[0]).toMatchObject({ forme, parts, coloriees });
+  });
+
+  test.each([
+    'disque partagé en 1 part',
+    'disque partagé en 20 parts égales',
+    'disque partagé en 2 parts égales, 3 coloriées',
+    'Pizza coupée en 2 parts égales et mangée',
+  ])('ce que l’écran ne sait pas tracer remonte au professeur : « %s »', (ligne) => {
+    expect(construireFigure(ligne).partages).toEqual([]);
+    expect(lignesIncomprises(`[FIGURE]\n${ligne}\n[/FIGURE]`)).toEqual([ligne]);
+  });
+
+  test('« rectangle partagé » n’est pas un rectangle ABCD aux sommets p, a, r, t', () => {
+    const f = construireFigure('rectangle partagé en 4 parts égales');
+    expect(f.points.size).toBe(0);
+    expect(f.lignes.size).toBe(0);
+    expect(f.anglesDroits).toEqual([]);
+  });
+
+  test('le disque : un contour, autant de coupes que de parts, des parts égales, la part coloriée dessinée', () => {
+    const svg = svgDeFigure('disque partagé en 4 parts égales, 1 coloriée');
+    expect(svg.match(/<circle /g)).toHaveLength(1);
+    expect(svg.match(/<path [^>]*fill="currentColor"[^>]*opacity=/g)).toHaveLength(1);
+    const coupes = lignesDe(svg);
+    expect(coupes).toHaveLength(4);
+    // Les 4 bouts des coupes forment un carré : 4 cordes égales, donc 4 parts égales.
+    const bouts = coupes.map(([, , x2, y2]) => ({ x: x2, y: y2 }));
+    const cordes = bouts.map((p, i) => dist(p, bouts[(i + 1) % 4]));
+    cordes.forEach((c) => expect(Math.abs(c - cordes[0])).toBeLessThan(0.5));
+  });
+
+  test('le rectangle : parts − 1 coupes à égale distance, les parts coloriées dessinées', () => {
+    const svg = svgDeFigure('rectangle partagé en 3 parts égales, 2 coloriées');
+    const coupes = lignesDe(svg).map(([x1]) => x1);
+    expect(coupes).toHaveLength(2);
+    expect(svg.match(/<rect [^>]*fill="currentColor"[^>]*opacity=/g)).toHaveLength(2);
+    const [x0, largeur] = svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*fill="none"/).slice(1).map(Number);
+    expect(Math.abs(coupes[0] - (x0 + largeur / 3))).toBeLessThan(0.2);
+    expect(Math.abs(coupes[1] - (x0 + (2 * largeur) / 3))).toBeLessThan(0.2);
+  });
+
+  test('deux fractions se rangent côte à côte, sans se chevaucher', () => {
+    const f = construireFigure('disque partagé en 2 parts égales, 1 coloriée\ndisque partagé en 4 parts égales, 1 coloriée');
+    expect(f.partages).toHaveLength(2);
+    expect(f.partages[1].origine.x).toBeGreaterThanOrEqual(f.partages[0].origine.x + 5);
+  });
+
+  test('l’assainisseur garde tout, et le composant du tableau la dessine', () => {
+    const arbre = analyserSchema(PIZZA);
+    expect(arbre).not.toBeNull();
+    const balises = JSON.stringify(arbre);
+    expect(balises).toContain('"balise":"circle"');
+    expect(balises).toContain('"fill":"currentColor"');
+    expect(balises).toContain('"opacity":"0.4"');
+    expect(estUnSchema(PIZZA)).toBe(true);
+
+    const balisage = balisageDe(<Schema contenu={PIZZA} />);
+    expect(balisage.match(/<svg[\s>]/g)).toHaveLength(1);
+    expect(balisage.match(/<circle[\s>]/g)).toHaveLength(1);
+    expect(balisage.match(/<path[\s>]/g)).toHaveLength(1);
+    expect(balisage.match(/<line[\s>]/g)).toHaveLength(2);
+  });
+
+  test('au tableau, la pizza ; dans la voix, rien de la commande', () => {
+    const message = `Pour les fractions, on commence par la moitié. Regarde cette pizza :\n[ARDOISE]\n${PIZZA}\n[/ARDOISE]\nQuelle part est coloriée ?`;
+    const [contenu] = extraireArdoises(message);
+    expect(estUneFigure(contenu)).toBe(true);
+    expect(texteParle(message)).not.toMatch(/disque|partagé|FIGURE/);
   });
 });
