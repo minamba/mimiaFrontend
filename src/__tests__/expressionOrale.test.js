@@ -33,14 +33,15 @@ jest.mock('react-router-dom', () => ({
   useParams: () => ({ eleveId: '1', matiereId: '7' }),
 }));
 
+const MARINE = {
+  id: 7, libelle: 'Anglais', profPrenom: 'Marine', profCouleur: '#149e93', profAvatar: 'marine',
+};
+let mockMatieres = [MARINE];
+
 jest.mock('react-redux', () => ({
   useDispatch: () => () => {},
   useSelector: (selecteur) => selecteur({
-    referentiel: {
-      matieres: [{
-        id: 7, libelle: 'Anglais', profPrenom: 'Marine', profCouleur: '#149e93', profAvatar: 'marine',
-      }],
-    },
+    referentiel: { matieres: mockMatieres },
     eleves: { liste: [{ id: 1, prenom: 'Bilal' }] },
   }),
 }));
@@ -168,6 +169,35 @@ describe('La liste des conversations', () => {
     render(<ExpressionsOrales />);
 
     expect(await screen.findByText(/pas encore de conversation/i)).toBeInTheDocument();
-    expect(screen.getByText(/il dira toujours oui/i)).toBeInTheDocument();
+    // Signalement #103 : Marine est une professeure — « elle », pas « il ».
+    expect(screen.getByText(/Marine rangera ici/)).toBeInTheDocument();
+    expect(screen.getByText(/— elle dira toujours oui/)).toBeInTheDocument();
+    expect(screen.queryByText(/— il dira/)).not.toBeInTheDocument();
+  });
+
+  test('sans conversation, un professeur garde « il » (signalement #103)', async () => {
+    mockMatieres = [{ ...MARINE, libelle: 'Histoire', profPrenom: 'Salim', profAvatar: 'salim' }];
+    api.getExpressionsOrales.mockResolvedValue({ data: [] });
+
+    try {
+      render(<ExpressionsOrales />);
+      expect(await screen.findByText(/Salim rangera ici/)).toBeInTheDocument();
+      expect(screen.getByText(/— il dira toujours oui/)).toBeInTheDocument();
+    } finally {
+      mockMatieres = [MARINE];
+    }
+  });
+
+  test('sans matière chargée, « Ton professeur … il » (repli masculin)', async () => {
+    mockMatieres = [];
+    api.getExpressionsOrales.mockResolvedValue({ data: [] });
+
+    try {
+      render(<ExpressionsOrales />);
+      expect(await screen.findByText(/Ton professeur rangera ici/)).toBeInTheDocument();
+      expect(screen.getByText(/— il dira toujours oui/)).toBeInTheDocument();
+    } finally {
+      mockMatieres = [MARINE];
+    }
   });
 });

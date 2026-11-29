@@ -7,6 +7,7 @@ import {
   getExpressionsOrales, getExpressionOrale, marquerExpressionOraleVue,
 } from '../lib/api/elevesApi';
 import { styleMatiere } from '../lib/couleurMatiere';
+import { pronomProf } from '../lib/genreProf';
 import Avatar from './Avatar';
 import ExpressionOraleDetail from './ExpressionOraleDetail';
 import Loader from './Loader';
@@ -191,7 +192,7 @@ export default function ExpressionsOrales() {
           <p>
             {matiere?.profPrenom ?? 'Ton professeur'} rangera ici chaque fois que
             vous aurez parlé ensemble dans la langue du cours. Tu peux lui
-            demander quand tu veux — il dira toujours oui.
+            demander quand tu veux — {pronomProf(matiere?.profAvatar)} dira toujours oui.
           </p>
         </div>
       )}
