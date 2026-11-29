@@ -52,6 +52,38 @@ const PAS = 10;
  */
 const SEUIL_CARTES = '(max-width: 860px)';
 
+/** Sous ce score, une compétence est fragile : `SeuilsMaitrise.Fragile` côté serveur. */
+const SEUIL_FRAGILE = 0.5;
+
+/**
+ * « sur N compétences » : N = celles que la moyenne compte vraiment (vues au
+ * moins deux fois), et le reste annoncé à part (#102).
+ */
+export function noteMoyenne(assises, evaluees) {
+  const n = assises || 0;
+  const reste = Math.max((evaluees || 0) - n, 0);
+  const base = `sur ${n} compétence${n > 1 ? 's' : ''} vue${n > 1 ? 's' : ''} au moins deux fois`;
+  return reste > 0 ? `${base} (${reste} autre${reste > 1 ? 's' : ''} à confirmer)` : base;
+}
+
+/**
+ * Le message de la colonne « Points fragiles » vide. « Aucune lacune
+ * identifiée » rassurait le parent alors que des notions à 40 % attendaient,
+ * plus bas, une seconde observation (#102) : on le lui dit.
+ */
+export function videFragiles(aConfirmer, matiere) {
+  const faibles = (aConfirmer || []).filter(
+    (c) => typeof c.score === 'number' && c.score < SEUIL_FRAGILE
+  ).length;
+  const ou = matiere ? ` en ${matiere}` : '';
+  if (faibles === 0) {
+    return matiere ? `Aucune lacune identifiée${ou}.` : "Aucune lacune identifiée pour l'instant.";
+  }
+  return `Aucune lacune confirmée${ou} pour l'instant, mais ${faibles} notion${
+    faibles > 1 ? 's' : ''
+  } à surveiller : voir « À confirmer » plus bas.`;
+}
+
 /**
  * Un historique servi par tranches.
  *
@@ -1201,8 +1233,20 @@ export default function FicheEleve({
                         </div>
                       </dl>
 
+                      {/* LA MOYENNE ET SON « SUR N » DOIVENT PARLER DES MÊMES
+                          COMPÉTENCES (#102). Le serveur ne moyenne que celles
+                          vues au moins deux fois (`competencesAssises`) ; la
+                          note disait « sur 6 compétences » en comptant aussi
+                          celles vues une seule fois : 91 % « sur 6 » quand une
+                          seule était à 91 % et les cinq autres à 40-65 %. */}
                       {m.maitriseMoyenne === null || m.maitriseMoyenne === undefined ? (
-                        <span className="matiere-fiche__note">Aucune compétence évaluée</span>
+                        <span className="matiere-fiche__note">
+                          {m.competencesEvaluees > 0
+                            ? `${m.competencesEvaluees} compétence${
+                                m.competencesEvaluees > 1 ? 's' : ''
+                              } observée${m.competencesEvaluees > 1 ? 's' : ''} une fois, à confirmer`
+                            : 'Aucune compétence évaluée'}
+                        </span>
                       ) : (
                         <>
                           <div className="matiere-fiche__ligne">
@@ -1211,8 +1255,7 @@ export default function FicheEleve({
                           </div>
                           <Jauge score={m.maitriseMoyenne} />
                           <span className="matiere-fiche__note">
-                            sur {m.competencesEvaluees} compétence
-                            {m.competencesEvaluees > 1 ? 's' : ''}
+                            {noteMoyenne(m.competencesAssises, m.competencesEvaluees)}
                           </span>
                         </>
                       )}
@@ -1278,11 +1321,7 @@ export default function FicheEleve({
               <ListeCompetences
                 titre={intitule('Points fragiles', fiche.totalFragiles, fiche.lacunes)}
                 competences={filtrer(fiche.lacunes)}
-                vide={
-                  matiereFiltre
-                    ? `Aucune lacune identifiée en ${matiereFiltre}.`
-                    : "Aucune lacune identifiée pour l'instant."
-                }
+                vide={videFragiles(filtrer(fiche.aConfirmer), matiereFiltre)}
               />
               <ListeCompetences
                 titre={intitule('Compétences acquises', fiche.totalAcquises, fiche.acquises)}
