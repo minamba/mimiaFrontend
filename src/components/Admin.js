@@ -18,7 +18,7 @@ import {
 import { chargerReferentiel } from '../lib/actions/referentielActions';
 // La création d'un parent commence par son identité, sur le serveur
 // d'identité — l'inverse de la suppression, qui finit par elle.
-import { creerIdentite, reinitialiserMotDePasseDe, changerEmailDe } from '../lib/api/profilApi';
+import { creerIdentite, reinitialiserMotDePasseDe, changerEmailDe, getConfirmationsEmail } from '../lib/api/profilApi';
 import { lireMotDePasse, sansMotDePasse } from '../lib/utils/motDePasseAdmin';
 // L'ORDRE DES DEUX APPELS D'IDENTITÉ, tenu à part et testé : l'adresse avant
 // le mot de passe, parce que la seconde route désigne le compte par la
@@ -77,6 +77,7 @@ import PromosAdmin from './PromosAdmin';
 import PeriodesVacancesAdmin from './PeriodesVacancesAdmin';
 import ProgrammeScolaireAdmin from './ProgrammeScolaireAdmin';
 import SessionsExamensAdmin from './SessionsExamensAdmin';
+import AnnalesAdmin from './AnnalesAdmin';
 import SignalementsAdmin from './SignalementsAdmin';
 import IdeesAdmin from './IdeesAdmin';
 import JeuxTestsAdmin from './JeuxTestsAdmin';
@@ -1457,6 +1458,8 @@ export default function Admin() {
       { cle: 'programme', libelle: 'Programme scolaire' },
       // LES DATES OFFICIELLES DES ÉPREUVES (25/11/2026) : la veille propose, on valide ici.
       { cle: 'sessions_examens', libelle: 'Sessions d’examens' },
+      // LES SUJETS DE L'ANNÉE PRÉCÉDENTE ET LEURS FICHES (29/11/2026) : exercices type pour un enfant prêt.
+      { cle: 'annales', libelle: 'Les annales' },
       { cle: 'periodes', libelle: 'Périodes scolaires' },
       { cle: 'signalements', libelle: 'Signalements' },
       // CEUX DES ADMINISTRATEURS, RELIÉS AUX JEUX DE TEST (05/11/2026).
@@ -1597,6 +1600,22 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- VALEUR_TRI est une table de fonctions pures, recréée à chaque rendu mais toujours identique ; la citer relancerait le tri à chaque frappe dans la recherche.
     [parents, triParents, etatFiltre],
   );
+
+  // L'ADRESSE CONFIRMÉE (29/11/2026) : lue sur le serveur d'identité pour les parents affichés, `{ [sub]: vrai/faux }`.
+  // Avant la réponse (ou si le serveur d'identité ne répond pas), la colonne affiche « — » : jamais un « Non » inventé.
+  const [emailsConfirmes, setEmailsConfirmes] = useState({});
+  const subsParents = useMemo(
+    () => parents.map((p) => p.identityUserId).filter(Boolean).sort().join(','),
+    [parents],
+  );
+  useEffect(() => {
+    if (!subsParents) return undefined;
+    let vivant = true;
+    getConfirmationsEmail(subsParents.split(','))
+      .then(({ data }) => { if (vivant) setEmailsConfirmes(data ?? {}); })
+      .catch(() => {});
+    return () => { vivant = false; };
+  }, [subsParents]);
 
   // Combien de parents dans chaque état, sur la liste reçue (la recherche
   // s'applique donc aussi) : le compteur de chaque entrée du filtre.
@@ -2218,6 +2237,8 @@ export default function Admin() {
                   <th scope="col">Peut ajouter</th>
                   {/* L'ESPACE PARENT (16/10/2026) : ses propres fiches de révision. */}
                   <th scope="col">Espace parent</th>
+                  {/* L'ADRESSE CONFIRMÉE (29/11/2026) : lue sur le serveur d'identité. */}
+                  <th scope="col">Email confirmé</th>
                   {/* Entre les élèves et les requêtes : c'est le chiffre qui
                       dit si une formule gagne ou perd de l'argent, il mérite
                       d'être lu avant le volume brut de messages. */}
@@ -2313,6 +2334,22 @@ export default function Admin() {
                         >
                           {fichesParentEnCours === p.id ? '…' : p.peutCreerFiches ? 'Oui' : 'Non'}
                         </button>
+                      )}
+                    </td>
+
+                    {/* L'ADRESSE CONFIRMÉE : une étiquette, pas un bouton — elle se confirme par le lien du courriel. */}
+                    <td>
+                      {emailsConfirmes[p.identityUserId] === undefined ? (
+                        <span title="Inconnu du serveur d'identité, ou pas encore lu">—</span>
+                      ) : (
+                        <span
+                          className={`bascule-droit ${emailsConfirmes[p.identityUserId] ? 'bascule-droit--oui' : 'bascule-droit--non'}`}
+                          title={emailsConfirmes[p.identityUserId]
+                            ? 'Adresse confirmée par le lien du courriel'
+                            : "Adresse pas encore confirmée : le parent n'a pas cliqué sur le lien du courriel"}
+                        >
+                          {emailsConfirmes[p.identityUserId] ? 'Oui' : 'Non'}
+                        </span>
                       )}
                     </td>
                     <td><Consommation parent={p} /></td>
@@ -3346,6 +3383,7 @@ export default function Admin() {
       {onglet === 'programme' && <ProgrammeScolaireAdmin />}
 
       {onglet === 'sessions_examens' && <SessionsExamensAdmin />}
+      {onglet === 'annales' && <AnnalesAdmin />}
 
       {onglet === 'periodes' && <PeriodesVacancesAdmin />}
 

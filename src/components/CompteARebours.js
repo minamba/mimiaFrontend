@@ -96,6 +96,13 @@ export default function CompteARebours() {
           <svg className="rebours__torii" viewBox="0 0 24 22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M2 3.5c3 1 17 1 20 0M4 8h16M7 3.8V21M17 3.8V21M12 4.4V8" />
           </svg>
+          {/* LE CHARIOT DU CYBER MONDAY (maquette du 29/11/2026) : affiché à la place du torii dans cette saison seulement
+              (reboursIllustre.css). */}
+          <svg className="rebours__chariot" viewBox="0 0 24 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1.5 2.5h3l2.6 11.5h11.4l2.5-8.5H6.2M8 7.5h12M8.7 10.8h10.6" />
+            <circle cx="9.4" cy="18.4" r="1.7" />
+            <circle cx="17.2" cy="18.4" r="1.7" />
+          </svg>
           {offre.texte}
         </span>
 
@@ -117,6 +124,13 @@ export default function CompteARebours() {
             de cours qu’un délai de livraison. C’est la première chose que
             l’œil doit lire dans ce bloc. */}
         <span className="rebours__libelle">
+          {/* Le chronomètre du Cyber Monday (29/11/2026) : caché dans les autres saisons. */}
+          <svg className="rebours__chrono" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="13.5" r="8.5" fill="#ffb21a" stroke="#c46a00" strokeWidth="1.4" />
+            <circle cx="12" cy="13.5" r="6" fill="#fff4d6" />
+            <path d="M12 13.5V9.6M12 13.5l2.6 1.6" stroke="#7a3d00" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M9.5 2.6h5M12 2.6v2.4" stroke="#c46a00" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
           {dernierJour ? 'Dernier jour — plus que' : 'Fin de l’offre dans'}
         </span>
 
@@ -156,6 +170,8 @@ export default function CompteARebours() {
 
       <Link className="btn rebours__bouton" to="/tarifs">
         Voir l’offre
+        {/* La flèche du Cyber Monday (29/11/2026) : cachée dans les autres saisons. */}
+        <span className="rebours__fleche" aria-hidden="true"> →</span>
       </Link>
     </div>
   );

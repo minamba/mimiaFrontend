@@ -152,7 +152,9 @@ export function BandeauSession({ epreuves }) {
         )}
       </div>
       {prochaine && (
-        <span className={`session-bandeau__rebours est-${prochaine.rebours.ton}`}>{prochaine.rebours.texte}</span>
+        <span className={`session-bandeau__rebours est-${prochaine.rebours.ton}${prochaine.rebours.jours === 0 ? ' est-aujourdhui' : ''}`}>
+          {prochaine.rebours.texte}
+        </span>
       )}
     </div>
   );
@@ -160,6 +162,10 @@ export function BandeauSession({ epreuves }) {
 
 export function EpreuveCarte({ epreuve, eleveId, onPreparer, illustre = false }) {
   const plusieurs = epreuve.matieres.length > 1;
+  // LE JOUR DE L'ÉPREUVE — Camara, le 28/11/2026 : comme sur la carte d'un examen blanc, les matières à passer
+  // aujourd'hui changent de couleur et luisent. Toutes les matières d'une épreuve officielle ont la même date.
+  const duJour = plusieurs && epreuve.dateOfficielle != null && compteARebours(epreuve.dateOfficielle)?.jours === 0;
+  const classeDuJour = duJour ? ' matiere-du-jour' : '';
 
   return (
     <li
@@ -175,7 +181,10 @@ export function EpreuveCarte({ epreuve, eleveId, onPreparer, illustre = false })
       <div className="controle-carte__haut">
         <span className="controle-carte__matiere">
           <span className="controle-carte__point" aria-hidden="true" />
-          {epreuve.matieres.map((m) => m.libelle).join(' · ')}
+          <span className={classeDuJour.trim() || undefined}>
+            {epreuve.matieres.map((m) => m.libelle).join(' · ')}
+            {duJour && <span className="lecteur-seul"> (aujourd’hui)</span>}
+          </span>
         </span>
       </div>
 
@@ -190,7 +199,7 @@ export function EpreuveCarte({ epreuve, eleveId, onPreparer, illustre = false })
       <ul className="epreuve-carte__matieres">
         {epreuve.matieres.map((matiere) => (
           <li key={matiere.matiereId} className="epreuve-carte__matiere">
-            {plusieurs && <span className="epreuve-carte__libelle">{matiere.libelle}</span>}
+            {plusieurs && <span className={`epreuve-carte__libelle${classeDuJour}`}>{matiere.libelle}</span>}
 
             <PastillePret
               statut={matiere.preparation?.pretStatut}

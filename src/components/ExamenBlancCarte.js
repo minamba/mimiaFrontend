@@ -1,19 +1,13 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import BarrePreparation from './BarrePreparation';
 import PastillePret, { STATUTS_PRET } from './PastillePret';
 import './examensBlancs.css';
-import { BlocDateControle } from './BlocDate';
-
-/** Les jours qui restent jusqu'à l'examen blanc, en dates locales (« demain » ne doit pas dépendre de l'heure). */
-export const joursAvant = (iso) => {
-  const jour = new Date(`${iso.slice(0, 10)}T00:00:00`);
-  const aujourdhui = new Date();
-  aujourdhui.setHours(0, 0, 0, 0);
-  return Math.round((jour - aujourdhui) / 86400000);
-};
-
-const jourControle = (iso) =>
-  new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+import BlocDate, { BlocDateControle } from './BlocDate';
+import {
+  dernierJour, etendueCourte, etendueExamen, heureDeLaMatiere, isoDuJour, jourDeLaMatiere, joursAvantLe, majuscule,
+  premierJour, prochainJour, surPlusieursJours,
+} from '../lib/datesExamenBlanc';
 
 
 /**
@@ -54,8 +48,20 @@ export function etatsDeLaCarte(matieresDeLExamen) {
  * Le pourcentage reste à zéro tant que le programme n'est pas validé avec les professeurs (étape 3).
  */
 export default function ExamenBlancCarte({ examen, eleveId, illustre = false, onPreparer = null, passe = false }) {
-  const jours = joursAvant(examen.dateExamen);
-  const matieres = (examen.matieres ?? []).map((m) => m.matiereLibelle).filter(Boolean);
+  // UNE DATE PAR MATIÈRE (28/11/2026) : le compte à rebours vise la prochaine épreuve à passer ; le calendrier dit
+  // l'étendue quand l'examen blanc tient sur plusieurs jours.
+  const premier = premierJour(examen);
+  const plusieursJours = surPlusieursJours(examen);
+  const jours = joursAvantLe(prochainJour(examen) ?? premier);
+  const heure = plusieursJours ? null : heureDeLaMatiere(examen, examen.matieres?.[0]) ?? examen.heureExamen;
+  const nommees = (examen.matieres ?? []).filter((m) => m.matiereLibelle);
+  // LA MATIÈRE DU JOUR — Camara, le 28/11/2026 : « un petit indicateur quand il y a plusieurs matières, pour qu'on
+  // voie quand la matière à passer est aujourd'hui ». Son nom change de couleur et luit, dans le titre et dans les
+  // pastilles. Une seule matière : le bloc de date dit déjà « Aujourd'hui ».
+  const aujourdhui = isoDuJour(new Date());
+  const duJour = new Set((examen.matieres ?? []).length > 1
+    ? (examen.matieres ?? []).filter((m) => jourDeLaMatiere(examen, m) === aujourdhui).map((m) => m.id ?? m.matiereId)
+    : []);
   const lien = `/eleves/${eleveId}/examens-blancs/${examen.id}`;
 
   // « COMMENCER / CONTINUER LA PRÉPARATION » (Camara, le 23/11/2026), comme la carte d'un contrôle. Une seule matière :
@@ -78,19 +84,38 @@ export default function ExamenBlancCarte({ examen, eleveId, illustre = false, on
         <div className="eb-carte__ident">
           <span className="eb-carte__etiquette">{examen.libelle}</span>
           <Link to={lien} className="controle-carte__titre eb-carte__titre">
-            {matieres.length > 0 ? matieres.join(' · ') : 'Ajoute tes matières'}
+            {nommees.length > 0 ? nommees.map((m, rang) => (
+              <Fragment key={m.id ?? m.matiereId ?? rang}>
+                {rang > 0 && ' · '}
+                {duJour.has(m.id ?? m.matiereId) ? (
+                  <span className="matiere-du-jour">
+                    {m.matiereLibelle}
+                    <span className="lecteur-seul"> (aujourd’hui)</span>
+                  </span>
+                ) : m.matiereLibelle}
+              </Fragment>
+            )) : 'Ajoute tes matières'}
           </Link>
           {passe && (
             <p className="controle-carte__quand">
-              <span className="controle-carte__jour">{jourControle(examen.dateExamen)}</span>
-              {examen.heureExamen && ` · ${examen.heureExamen.slice(0, 5)}`}
+              <span className="controle-carte__jour">{majuscule(etendueExamen(examen))}</span>
+              {heure && ` · ${heure.slice(0, 5)}`}
             </p>
           )}
         </div>
       </div>
 
       {/* LE BLOC DE DATE DES ÉPREUVES (Camara, 25/11/2026), comme les contrôles. */}
-      {!passe && <BlocDateControle date={examen.dateExamen} heure={examen.heureExamen} jours={jours} />}
+      {!passe && (plusieursJours ? (
+        <BlocDate
+          date={premier}
+          dateFin={dernierJour(examen)}
+          titre={etendueCourte(examen)}
+          jours={Math.max(0, jours)}
+        />
+      ) : (
+        <BlocDateControle date={premier} heure={heure} jours={jours} />
+      ))}
 
       {/* « On ne sait pas encore ce qu'il y a dessus » serait faux ici : ses documents sont là, rangés. La note qui
           suit dit ce qui manque (le programme à valider). */}
@@ -112,7 +137,12 @@ export default function ExamenBlancCarte({ examen, eleveId, illustre = false, on
             <li key={cle} className="eb-carte__etat">
               {/* L'espace sépare le nom du mot pour un lecteur d'écran (« Français Pas encore prêt ») ; dans la
                   ligne flex, une espace seule ne s'affiche pas. */}
-              {matiere && <><span className="eb-carte__etat-matiere">{matiere}</span>{' '}</>}
+              {matiere && (
+                <>
+                  <span className={`eb-carte__etat-matiere${duJour.has(cle) ? ' matiere-du-jour' : ''}`}>{matiere}</span>
+                  {' '}
+                </>
+              )}
               <PastillePret statut={preparation.pretStatut} titre={preparation.pretObservation} cible="epreuve" />
             </li>
           ))}

@@ -14,7 +14,11 @@ import Loader from './Loader';
 import OuvertureSeance from './OuvertureSeance';
 import PastillePret from './PastillePret';
 import { IconeCrayon, LIBELLE_ETAT } from './ControleFiche';
-import ExamenBlancModification from './ExamenBlancModification';
+import { ModificationDateMatiere } from './ExamenBlancModification';
+import {
+  etendueExamen, heureDeLaMatiere, jourDeLaMatiere, joursAvantLe, surPlusieursJours,
+} from '../lib/datesExamenBlanc';
+import { BlocDateControle } from './BlocDate';
 import { useAffichageEleve } from '../lib/besoins';
 import { iconeEpreuve } from './PreparationExamen';
 import fujiCerisiers from '../assets/controles-illustre/fuji-cerisiers.webp';
@@ -32,7 +36,7 @@ const ERREUR_CHARGEMENT = 'Cet examen blanc n’a pas pu être chargé.';
  * « Commencer à réviser » arrivent avec le programme (étape 3) : tant qu'il n'est pas validé en séance, la carte le
  * dit, et l'enfant peut déjà envoyer et revoir ses documents.
  */
-function MatiereExamenBlanc({ eleveId, examen, matiere, onChange, onReviser, ouvert }) {
+function MatiereExamenBlanc({ eleveId, examen, matiere, onChange, onReviser, onChangerDate, ouvert }) {
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState(null);
 
@@ -56,6 +60,27 @@ function MatiereExamenBlanc({ eleveId, examen, matiere, onChange, onReviser, ouv
           {matiere.matiereLibelle}
           {matiere.profPrenom && <span className="eb-matiere__prof"> avec {matiere.profPrenom}</span>}
         </h2>
+      </div>
+
+      {/* SA DATE (28/11/2026, une date par matière) : la sienne, ou celle de l'examen blanc ; elle se change ici. Le MÊME
+          bloc que sur les cartes (Camara : « mets en valeur la date comme dans les cards ») : le calendrier à la couleur
+          de la matière, la date et l'heure, les jours restants — rien une fois le jour passé. */}
+      <div className="eb-matiere__quand">
+        <BlocDateControle
+          date={jourDeLaMatiere(examen, matiere)}
+          heure={heureDeLaMatiere(examen, matiere)}
+          jours={joursAvantLe(jourDeLaMatiere(examen, matiere)) >= 0 ? joursAvantLe(jourDeLaMatiere(examen, matiere)) : null}
+        />
+        <button
+          type="button"
+          className="eb-matiere__changer-date"
+          disabled={!ouvert}
+          title={ouvert ? undefined : 'Les examens blancs sont réservés aux abonnés.'}
+          onClick={() => onChangerDate(matiere)}
+        >
+          <IconeCrayon />
+          Changer la date
+        </button>
       </div>
 
       <BarrePreparation
@@ -136,12 +161,16 @@ function MatiereExamenBlanc({ eleveId, examen, matiere, onChange, onReviser, ouv
         {confirmer ? (
           <span>
             Retirer {matiere.matiereLibelle} et ses documents ?{' '}
-            <button type="button" className="eb-matiere__retirer" onClick={retirer}>Oui, retirer</button>
+            <button type="button" className="btn btn--compact btn--danger eb-matiere__retirer-bouton" onClick={retirer}>
+              Oui, retirer
+            </button>
             {' · '}
             <button type="button" className="eb-matiere__retirer" onClick={() => setConfirmer(false)}>Non</button>
           </span>
         ) : (
-          <button type="button" className="eb-matiere__retirer" onClick={() => setConfirmer(true)}>
+          // EN ROUGE (28/11/2026, Camara : « fais en sorte que le bouton soit rouge ») : il efface la matière et ses
+          // documents. Le bouton rouge des suppressions du site (`btn--danger`), comme pour un contrôle.
+          <button type="button" className="btn btn--compact btn--danger eb-matiere__retirer-bouton" onClick={() => setConfirmer(true)}>
             Retirer cette matière
           </button>
         )}
@@ -169,8 +198,9 @@ export default function ExamenBlancFiche() {
   const [matieres, setMatieres] = useState([]);
   const [ajout, setAjout] = useState(false);
   const [confirmerSuppression, setConfirmerSuppression] = useState(false);
-  // MODIFIER LA DATE ET L'HEURE — Camara, le 25/11/2026 : « comme pour les contrôles ».
-  const [edition, setEdition] = useState(false);
+  // LA DATE D'UNE MATIÈRE (28/11/2026) : la matière dont on change le jour, ou null. Elle remplace le bouton
+  // « Modifier » de l'examen entier, retiré le même jour (Camara : « le bouton Modifier ne sert plus »).
+  const [dateMatiere, setDateMatiere] = useState(null);
   // LA SÉANCE DE PRÉPARATION (étape 3) : la durée et le casque, puis le cours, sur le contrôle caché de la matière.
   const [ouverture, setOuverture] = useState(null);
   const { calme } = useAffichageEleve(eleveId);
@@ -230,6 +260,10 @@ export default function ExamenBlancFiche() {
 
   const ouvert = acces.ouvert !== false;
   const nombre = examen.matieres.length;
+  // UNE DATE PAR MATIÈRE (28/11/2026) : « du lundi 7 au mardi 8 décembre » sur deux jours ; l'heure, sur un seul.
+  const plusieursJours = surPlusieursJours(examen);
+  const quand = plusieursJours ? etendueExamen(examen) : `du ${etendueExamen(examen)}`;
+  const heureUnique = plusieursJours ? null : examen.heureExamen;
 
   const supprimer = async () => {
     try {
@@ -247,18 +281,18 @@ export default function ExamenBlancFiche() {
         <span className="epv-banniere__examen"><span aria-hidden="true">🎓</span> {examen.libelle}</span>
         <span className="epv-banniere__pourcent">{examen.pourcent ?? 0} %</span>
       </div>
-      <h1 className="epv-banniere__titre">{examen.libelle} du {jourLong(examen.dateExamen)}</h1>
+      <h1 className="epv-banniere__titre">{examen.libelle} {quand}</h1>
       <p className="epv-banniere__desc">
-        {examen.heureExamen ? `À ${examen.heureExamen.slice(0, 5)} · ` : ''}
+        {heureUnique ? `À ${heureUnique.slice(0, 5)} · ` : ''}
         {nombre} matière{nombre > 1 ? 's' : ''}. Tes documents sont gardés jusqu’au {jourLong(examen.effacementLe)}.
       </p>
     </header>
   ) : (
     <header className="eb-page__entete">
       <div>
-        <h1>{examen.libelle} du {jourLong(examen.dateExamen)}</h1>
+        <h1>{examen.libelle} {quand}</h1>
         <p className="eb-page__sous-titre">
-          {examen.heureExamen ? `À ${examen.heureExamen.slice(0, 5)} · ` : ''}
+          {heureUnique ? `À ${heureUnique.slice(0, 5)} · ` : ''}
           Tes documents sont gardés jusqu’au {jourLong(examen.effacementLe)}.
         </p>
       </div>
@@ -294,6 +328,7 @@ export default function ExamenBlancFiche() {
             onChange={surChangement}
             ouvert={ouvert}
             onReviser={setOuverture}
+            onChangerDate={setDateMatiere}
           />
         ))}
       </ul>
@@ -307,16 +342,6 @@ export default function ExamenBlancFiche() {
           onClick={() => setAjout(true)}
         >
           + Ajouter une matière
-        </button>
-        <button
-          type="button"
-          className="btn-action btn-action--modifier"
-          disabled={!ouvert}
-          title={ouvert ? undefined : 'Les examens blancs sont réservés aux abonnés.'}
-          onClick={() => setEdition(true)}
-        >
-          <IconeCrayon />
-          Modifier
         </button>
       </div>
 
@@ -352,14 +377,15 @@ export default function ExamenBlancFiche() {
         />
       )}
 
-      {edition && (
-        <div className="modale" role="dialog" aria-modal="true" aria-label="Modifier l’examen blanc">
+      {dateMatiere && (
+        <div className="modale" role="dialog" aria-modal="true" aria-label={`Date de ${dateMatiere.matiereLibelle}`}>
           <div className="modale__boite">
-            <ExamenBlancModification
+            <ModificationDateMatiere
               eleveId={eleveId}
               examen={examen}
-              onEnregistre={() => { setEdition(false); charger(); }}
-              onAnnule={() => setEdition(false)}
+              matiere={dateMatiere}
+              onEnregistre={() => { setDateMatiere(null); charger(); }}
+              onAnnule={() => setDateMatiere(null)}
             />
           </div>
         </div>
@@ -372,8 +398,7 @@ export default function ExamenBlancFiche() {
               eleveId={eleveId}
               matieres={matieres}
               libelle={examen.libelle}
-              dateFixee={examen.dateExamen}
-              heureFixee={examen.heureExamen}
+              examen={examen}
               dejaLa={examen.matieres.map((m) => m.matiereId)}
               onEnregistre={() => { setAjout(false); charger(); }}
               onAnnule={() => setAjout(false)}

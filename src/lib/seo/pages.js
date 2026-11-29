@@ -118,6 +118,7 @@ export const NON_INDEXEES = [
   '/silent-renew',
   '/desabonnement',
   '/donner-mon-avis',
+  '/connexion',
 ];
 
 /**
@@ -146,6 +147,8 @@ export const FERMEES_AUX_ROBOTS = [
   '/silent-renew',
   '/desabonnement',
   '/donner-mon-avis',
+  // Elle lance la connexion dès l'ouverture (28/11/2026, voir ConnexionAuto).
+  '/connexion',
 ];
 
 /** Le chemin, sans sa barre finale ni ses paramètres. « / » reste « / ». */

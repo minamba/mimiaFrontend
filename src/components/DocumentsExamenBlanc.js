@@ -7,7 +7,7 @@ import { reduire } from './PieceJointe';
 import { Icone } from './CopieControle';
 import ApercuCoursControle from './ApercuCoursControle';
 import ScanMobileModale from './ScanMobileModale';
-import { TYPES_COURS } from './CoursDuControle';
+import { ETAT_ILLISIBLE, TYPES_COURS } from './CoursDuControle';
 
 /** Vingt documents par matière, comme le serveur (Camara : « un élève n'atteindra jamais cette limite »). */
 export const DOCUMENTS_MAX_EXAMEN_BLANC = 20;
@@ -123,6 +123,8 @@ export default function DocumentsExamenBlanc({
   // le professeur (étape suivante). Effacé deux mois après l'examen blanc.
   const etatDe = (d) => {
     if (d.purge) return ETAT_PURGE;
+    // RIEN N'A PU EN ÊTRE LU (28/11/2026) : ne plus l'annoncer « lu ».
+    if (d.illisible) return ETAT_ILLISIBLE;
     return d.lu ? 'Lu par ton professeur' : 'Reçu';
   };
 
@@ -187,7 +189,7 @@ export default function DocumentsExamenBlanc({
             <li key={cle} className="cours-controle__document">
               <Icone />
               <span className="cours-controle__nom">{nom}</span>
-              <span className={`cours-controle__etat${etat === 'Lu par ton professeur' ? ' est-lu' : ''}${etat === ETAT_PURGE ? ' est-purge' : ''}`}>
+              <span className={`cours-controle__etat${etat === 'Lu par ton professeur' ? ' est-lu' : ''}${etat === ETAT_PURGE ? ' est-purge' : ''}${etat === ETAT_ILLISIBLE ? ' est-illisible' : ''}`}>
                 {etat}
               </span>
               {consultable && (

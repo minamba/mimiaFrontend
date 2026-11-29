@@ -125,6 +125,73 @@
 
 .eb-matiere__prof { color: color-mix(in srgb, var(--matiere-claire) 70%, var(--encre)); font-style: italic; }
 
+/* SA DATE (28/11/2026, une date par matière) : le bloc de date des cartes, et « Changer la date » à côté — dessous
+   quand la place manque. */
+.eb-matiere__quand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.eb-matiere__quand .epreuve-date { flex: 1 1 300px; margin: 0; }
+
+/* PLUS VISIBLE (28/11/2026, Camara : « le bouton pour changer la date n'est pas assez visible ») : un vrai bouton,
+   plein, à la couleur de la matière, et non plus un simple contour. */
+.eb-matiere__changer-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--matiere-claire);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--matiere-claire) 24%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--matiere-claire) 35%, transparent);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.eb-matiere__changer-date svg { width: 14px; height: 14px; }
+.eb-matiere__changer-date:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--matiere-claire) 40%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--matiere-claire) 55%, transparent);
+}
+.eb-matiere__changer-date:disabled { opacity: 0.5; cursor: default; }
+
+/* UN EXAMEN BLANC TOUT PROCHE (28/11/2026) : la matière en fait-elle partie ? Deux choix, l'un sous l'autre. */
+.eb-rattacher {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+}
+
+/* La question DANS le cadre (une légende flottante), pas posée sur sa bordure. */
+.eb-rattacher legend { float: left; width: 100%; margin: 0 0 2px; padding: 0; line-height: 1.4; }
+
+.eb-rattacher__choix {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Le style général des champs (`.champ input`, pleine largeur) étirait les boutons radio. */
+.eb-rattacher .eb-rattacher__choix input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+}
+
 .eb-matiere__programme {
   margin: 0;
   padding: 10px 12px;
@@ -141,6 +208,9 @@
   justify-content: space-between;
   gap: 10px;
 }
+
+/* Le bouton rouge de retrait : à sa taille, pas étiré sur la largeur de la carte. */
+.eb-matiere__retirer-bouton { width: auto; }
 
 .eb-matiere__retirer {
   padding: 0;

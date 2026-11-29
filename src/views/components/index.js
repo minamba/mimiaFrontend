@@ -38,6 +38,7 @@ import {
   TousLesAvis,
   Desabonnement,
   DonnerAvis,
+  ConnexionAuto,
   Footer,
   RouteProtegee,
   VerrouEleve,
@@ -165,6 +166,10 @@ export const BaseApp = () => {
               mène au formulaire ; le désabonnement n'a besoin que du jeton. */}
           <Route path="/desabonnement" element={<Desabonnement />} />
           <Route path="/donner-mon-avis" element={<DonnerAvis />} />
+
+          {/* PUBLIQUE : c'est là que le serveur d'identité renvoie un parent qui vient de confirmer son adresse (28/11/2026).
+              La connexion y part toute seule — voir `ConnexionAuto`. */}
+          <Route path="/connexion" element={<ConnexionAuto />} />
 
           {/* Publique, comme la connexion d'un parent : c'est la porte des enfants. */}
           <Route path="/code" element={<EntreeEleve />} />

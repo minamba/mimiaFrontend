@@ -32,6 +32,7 @@ export const LIBELLES = {
   schemas: 'Schémas',
   programme: 'Programme scolaire',
   sessions_examens: 'Sessions d’examens',
+  annales: 'Les annales',
   periodes: 'Périodes scolaires',
   signalements: 'Signalements',
   idees: 'Idées',

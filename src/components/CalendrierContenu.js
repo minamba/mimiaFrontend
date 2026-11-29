@@ -4,6 +4,7 @@ import { styleMatiere } from '../lib/couleurMatiere';
 import { getMatieresEleve } from '../lib/api/elevesApi';
 import ControleForm from './ControleForm';
 import ExamenBlancForm from './ExamenBlancForm';
+import { heureDeLaMatiere, isoDuJour, matieresDuJour } from '../lib/datesExamenBlanc';
 import { getExamensBlancs, getTypeExamenBlanc } from '../lib/api/examensBlancsApi';
 import OuvertureSeance from './OuvertureSeance';
 import { useAffichageEleve } from '../lib/besoins';
@@ -91,8 +92,9 @@ export function CalendrierContenu({ eleveId, chargerCalendrier }) {
     return () => { vivant = false; };
   }, [eleveId]);
 
+  // UNE DATE PAR MATIÈRE (28/11/2026) : un examen blanc est sur ce jour s'il y a une de ses matières.
   const examensBlancsDuJour = (jour) =>
-    examensBlancs.filter((e) => memeJourISO(e.dateExamen, jour));
+    examensBlancs.filter((e) => matieresDuJour(e, isoDuJour(jour)).length > 0);
 
   const charger = () =>
     chargerCalendrier(eleveId, curseur.getFullYear(), curseur.getMonth() + 1)
@@ -372,13 +374,13 @@ export function CalendrierContenu({ eleveId, chargerCalendrier }) {
                   {/* UNE LIGNE PAR MATIÈRE, AVEC SON BOUTON, COMME UN CONTRÔLE — Camara, le 23/11/2026 : « comme les
                       contrôles, le bouton Préparer avec le prof ». La séance s'ouvre sur le contrôle caché de la
                       matière (sa préparation) ; le lendemain de l'examen blanc, « Faire le point ». */}
-                  {examensBlancsDuJour(jourDetail).flatMap((e) => e.matieres.map((m) => (
+                  {examensBlancsDuJour(jourDetail).flatMap((e) => matieresDuJour(e, isoDuJour(jourDetail)).map((m) => (
                     <li key={`${e.id}-${m.id}`} style={styleMatiere({ matiereLibelle: m.matiereLibelle })}>
                       <span className="jour-detail__pastille jour-detail__pastille--controle" aria-hidden="true" />
                       <Link to={`/eleves/${eleveId}/examens-blancs/${e.id}`} className="jour-detail__matiere">
                         {m.matiereLibelle}
                       </Link>
-                      {e.heureExamen && <span className="jour-detail__heure">{e.heureExamen.slice(0, 5)}</span>}
+                      {heureDeLaMatiere(e, m) && <span className="jour-detail__heure">{heureDeLaMatiere(e, m)}</span>}
 
                       {m.controleId && (
                         <button
@@ -636,11 +638,6 @@ const memeJour = (a, b) =>
   && a.getDate() === b.getDate();
 
 /** Le jour d'un examen blanc (« AAAA-MM-JJ… », sans fuseau) est-il cette case ? En dates locales. */
-const memeJourISO = (iso, jour) => {
-  const [a, m, j] = String(iso).slice(0, 10).split('-').map(Number);
-  return a === jour.getFullYear() && m === jour.getMonth() + 1 && j === jour.getDate();
-};
-
 const heure = (iso) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 

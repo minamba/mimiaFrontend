@@ -42,7 +42,7 @@ import { paletteDeMatiere, sceneDeMatiere } from '../lib/scenesMatieres';
 import { avatarEnfant } from '../lib/avatarEnfant';
 import FenetreSansForfait from './FenetreSansForfait';
 import ExamenBlancForm from './ExamenBlancForm';
-import { joursAvant } from './ExamenBlancCarte';
+import { estPasse } from '../lib/datesExamenBlanc';
 import { getExamensBlancs, getTypeExamenBlanc } from '../lib/api/examensBlancsApi';
 
 /**
@@ -390,7 +390,7 @@ export default function GrilleMatieres() {
   const chargerExamensBlancs = useCallback((vivant = true) =>
     getExamensBlancs(eleveId)
       .then(({ data }) => {
-        if (typeof vivant === 'function' ? vivant() : vivant) setExamensBlancs((data ?? []).filter((e) => joursAvant(e.dateExamen) >= 0));
+        if (typeof vivant === 'function' ? vivant() : vivant) setExamensBlancs((data ?? []).filter((e) => !estPasse(e)));
       })
       .catch(() => {}),
   [eleveId]);

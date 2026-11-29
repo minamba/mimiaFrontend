@@ -18,7 +18,8 @@ export const getExamenBlanc = (eleveId, examenId) => httpClient.get(`${base(elev
 /**
  * Ajoute une matière pour une date : `{ matiereId, dateExamen: 'AAAA-MM-JJ', heureExamen: 'HH:mm' | null }`.
  * Rejoint l'examen blanc de ce jour-là s'il existe. Rend `{ examenBlancId, matiereLigneId }`.
- * 403 : réservé aux abonnés.
+ * Avec `examenBlancId` (28/11/2026) : rejoint CET examen blanc, à sa propre date si elle diffère.
+ * 403 : réservé aux abonnés ; 404 : examen blanc inconnu.
  */
 export const ajouterMatiereExamenBlanc = (eleveId, donnees) =>
   httpClient.post(`${base(eleveId)}/matieres`, donnees);
@@ -31,6 +32,13 @@ export const supprimerExamenBlanc = (eleveId, examenId) => httpClient.delete(`${
  */
 export const modifierExamenBlanc = (eleveId, examenId, donnees) =>
   httpClient.put(`${base(eleveId)}/${examenId}`, donnees);
+
+/**
+ * La date d'UNE matière (28/11/2026) : `{ dateEpreuve: 'AAAA-MM-JJ', heureEpreuve: 'HH:mm:ss' | null }`. Lui redonner le
+ * jour et l'heure de l'examen blanc la remet à le suivre. 400 : date passée.
+ */
+export const modifierMatiereExamenBlanc = (eleveId, examenId, ligneId, donnees) =>
+  httpClient.put(`${base(eleveId)}/${examenId}/matieres/${ligneId}`, donnees);
 
 export const retirerMatiereExamenBlanc = (eleveId, examenId, ligneId) =>
   httpClient.delete(`${base(eleveId)}/${examenId}/matieres/${ligneId}`);

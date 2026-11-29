@@ -156,6 +156,13 @@ export const changerEmailDe = (sub, nouvelEmail) =>
     { email: nouvelEmail },
   );
 
+/**
+ * L'ADRESSE DES PARENTS EST-ELLE CONFIRMÉE ? (29/11/2026) — la colonne « Email confirmé » de l'onglet Parents. Lue sur
+ * le serveur d'identité, seul à le savoir : `{ data: { [sub]: true | false } }`. Un `sub` absent de la réponse est
+ * inconnu de l'identité.
+ */
+export const getConfirmationsEmail = (subs) => clientIdentite.post('/api/admin/comptes/confirmations', subs);
+
 /** Mes courriels (17/10/2026) : les catégories dont on peut se (dés)abonner, et leur état. */
 export const getCourriels = () => httpClient.get('/profil/courriels');
 export const choisirCourriel = (categorie, abonne) =>

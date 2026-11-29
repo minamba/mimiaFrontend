@@ -652,6 +652,27 @@ export function lignesIncomprises(texte) {
 }
 
 /** Ce contenu d'ardoise est-il une figure à construire ? */
+/**
+ * UNE FIGURE ET SON ÉNONCÉ SUR LE MÊME TABLEAU — Camara, le 29/11/2026 : « c'est un exercice, là ? Y'a aucune
+ * question, juste un dessin ». Nora avait écrit dans le même [ARDOISE] la figure de Thalès PUIS l'énoncé (mesures,
+ * trois questions, barème) ; le tableau, voyant un contenu qui commence par [FIGURE], n'en dessinait que la figure
+ * et jetait le reste. Rend `{ figure, texte }` quand une figure côtoie du texte (avant ou après elle), null sinon :
+ * une figure seule reste un dessin, un texte sans figure reste du texte.
+ */
+export function figureAvecTexte(contenu) {
+  if (typeof contenu !== 'string') return null;
+  const debut = contenu.indexOf(OUVERTURE_FIGURE);
+  if (debut === -1) return null;
+
+  const apres = contenu.slice(debut);
+  const fin = apres.indexOf(FERMETURE_FIGURE);
+  const figure = fin === -1 ? apres : apres.slice(0, fin + FERMETURE_FIGURE.length);
+  const suite = fin === -1 ? '' : apres.slice(fin + FERMETURE_FIGURE.length);
+  const texte = `${contenu.slice(0, debut)}\n${suite}`.replace(/^\s+/, '').replace(/\s+$/, '');
+
+  return texte ? { figure, texte } : null;
+}
+
 export function estUneFigure(contenu) {
   return typeof contenu === 'string' && contenu.trimStart().startsWith(OUVERTURE_FIGURE);
 }

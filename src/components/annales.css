@@ -1,0 +1,132 @@
+/* L'ONGLET « LES ANNALES » (29/11/2026) — préfixe `annx-`, libre dans App.css. */
+
+.annx { display: grid; gap: 14px; }
+
+.annx-tete h2 { margin: 0 0 6px; }
+.annx-tete p { margin: 0; max-width: 78ch; color: var(--encre-douce); line-height: 1.5; }
+
+.annx-doux { color: var(--encre-douce); font-size: 14px; }
+
+.annx-travail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.annx-point {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--corail, #e8562f);
+  animation: annx-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes annx-pulse { 50% { opacity: 0.3; } }
+
+@media (prefers-reduced-motion: reduce) { .annx-point { animation: none; } }
+
+.annx-campagne {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.annx-campagne h3, .annx-campagne p { margin: 0; }
+.annx-campagne a { word-break: break-all; }
+
+.annx-recherche { display: grid; gap: 6px; margin-top: 6px; }
+.annx-recherche__ligne { display: flex; flex-wrap: wrap; gap: 8px; }
+.annx-recherche__ligne input { flex: 1 1 320px; min-width: 0; }
+
+.annx-titre { display: flex; align-items: center; gap: 8px; margin: 18px 0 4px; font-size: 16px; }
+
+.annx-compte {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--corail, #e8562f);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.annx-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.annx-filtres label { display: grid; gap: 4px; font-size: 14px; }
+
+.annx-diplome {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--encre-douce);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.annx-sujets { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.annx-sujet {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.annx-sujet--a_valider { border-color: color-mix(in srgb, var(--corail, #e8562f) 55%, transparent); }
+.annx-sujet--rejetee { opacity: 0.7; }
+
+.annx-sujet__tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.annx-sujet__titre { margin: 0; }
+
+.annx-statut {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-2);
+}
+
+.annx-statut--a_valider { background: color-mix(in srgb, var(--corail, #e8562f) 25%, transparent); }
+.annx-statut--validee { background: color-mix(in srgb, #3fb37f 30%, transparent); }
+
+.annx-docs { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+
+.annx-lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  word-break: break-all;
+  text-align: left;
+}
+
+.annx-fiche summary { cursor: pointer; }
+
+.annx-fiche__texte {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.annx-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.annx-depot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.annx-depot label { display: grid; gap: 4px; font-size: 14px; }
+.annx-depot select { max-width: 420px; }

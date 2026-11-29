@@ -16,7 +16,9 @@ export default function BlocDate({ date, dateFin = null, titre, detail = null, j
   if (!debut) return null;
   const fin = jourLocal(dateFin);
 
-  const mois = debut.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+  const moisDe = (d) => d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+  // À CHEVAL SUR DEUX MOIS (28/11/2026) : « 28-05 NOV » faisait croire au 5 novembre. Les deux mois, alors.
+  const mois = fin && fin.getMonth() !== debut.getMonth() ? `${moisDe(debut)}-${moisDe(fin)}` : moisDe(debut);
   const feuille = String(debut.getDate()).padStart(2, '0') + (fin ? `-${String(fin.getDate()).padStart(2, '0')}` : '');
   // Neutre au-delà d'un mois, ambre sous 30 jours, corail sous 7.
   const ton = jours === null || jours === undefined ? null : jours <= 7 ? 'proche' : jours <= 30 ? 'bientot' : 'loin';
@@ -36,7 +38,9 @@ export default function BlocDate({ date, dateFin = null, titre, detail = null, j
       {ton && jours >= 0 && (
         <span className={`epreuve-date__rebours est-${ton}`}>
           {jours === 0 ? (
-            <span className="epreuve-date__nombre">Aujourd’hui</span>
+            // UNE PASTILLE, PAS LE CHIFFRE (28/11/2026, Camara : « le tag Aujourd’hui est beaucoup trop gros ») : le mot
+            // prenait le style du nombre de jours (22 px, gras) et débordait sur la date.
+            <span className="epreuve-date__aujourdhui">Aujourd’hui</span>
           ) : (
             <>
               <span className="epreuve-date__nombre">{jours}</span>

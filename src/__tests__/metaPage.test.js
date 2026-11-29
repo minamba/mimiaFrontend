@@ -102,7 +102,7 @@ describe('appliquerMeta', () => {
 
   it('couvre d’un noindex tout l’espace connecté et les pages de passage', () => {
     ['/eleves', '/eleves/12/chat', '/profil', '/admin', '/code', '/scan/abc',
-      '/callback', '/silent-renew', '/desabonnement', '/donner-mon-avis',
+      '/callback', '/silent-renew', '/desabonnement', '/donner-mon-avis', '/connexion',
     ].forEach((chemin) => {
       appliquerMeta(chemin);
       expect(lire('meta[name="robots"]')).toBe('noindex, nofollow');

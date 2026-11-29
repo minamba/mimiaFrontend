@@ -1199,6 +1199,9 @@ h1, h2, h3 {
 
 .cours-controle__etat.est-lu { color: var(--sarcelle); }
 
+/* Rien n'a pu en être lu (28/11/2026) : l'élève doit le voir et renvoyer une photo nette ou un PDF. */
+.cours-controle__etat.est-illisible { color: var(--corail-texte); font-weight: 600; }
+
 .cours-controle__retirer {
   flex-shrink: 0;
   width: 26px;
@@ -3426,6 +3429,94 @@ button.prof:focus-visible {
 :root[data-da='blue-sky'][data-saison] .final .btn.btn--principal {
   background: var(--corail-btn);
   border-color: color-mix(in srgb, var(--corail-btn) 60%, #fff);
+}
+
+/* La flèche du bouton final : seulement en Cyber Monday (plus bas). */
+.final__fleche { display: none; }
+
+/* « ESSAYEZ CE SOIR » EN CYBER MONDAY — maquette de Camara, le 29/11/2026 (fond cyban.png : cerisiers, lune, Fuji
+   et pagode, traînées de néon). L'image garde SES couleurs : pas de teinte de saison par-dessus (`luminosity`
+   recolorait la carte de l'accent orange). Liseré néon cyan → violet comme les autres cartes ; titre en sans-serif
+   gras blanc, « ce soir » orange ; sous-titre encadré de deux traits cyan ; bouton orange lumineux avec sa flèche. */
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final {
+  border: 2px solid transparent;
+  background:
+    url('./assets/saisons/cyber_monday_final.webp') center / cover no-repeat padding-box,
+    linear-gradient(135deg, #3fd8ff 0%, #4f8bff 32%, #9b5cff 66%, #e64dff 100%) border-box;
+  background-color: #0a1450;
+  background-blend-mode: normal;
+  box-shadow:
+    0 0 0 1px rgba(90, 190, 255, 0.2),
+    0 0 26px rgba(70, 160, 255, 0.5),
+    0 0 40px rgba(190, 80, 255, 0.28),
+    0 30px 70px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final h2 {
+  font-family: var(--sans);
+  font-size: clamp(28px, 3.9vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(120, 190, 255, 0.45), 0 3px 14px rgba(5, 10, 40, 0.6);
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .titre-accent { color: #ffa51f; }
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .titre-accent::before {
+  background:
+    linear-gradient(#ffa51f, #ffa51f) 0 60% / 0.07em 0.4em no-repeat,
+    linear-gradient(#ffa51f, #ffa51f) 50% 0 / 0.07em 0.46em no-repeat,
+    linear-gradient(#ffa51f, #ffa51f) 100% 60% / 0.07em 0.4em no-repeat;
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .titre-accent::after {
+  height: 0.12em;
+  background: linear-gradient(90deg, rgba(255, 140, 20, 0), #ff8a14 15%, #ffa51f 85%, rgba(255, 165, 31, 0));
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p::before,
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p::after {
+  content: '';
+  flex: 0 0 clamp(28px, 6vw, 90px);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(63, 216, 255, 0), #3fd8ff 50%, rgba(63, 216, 255, 0));
+  box-shadow: 0 0 8px rgba(63, 216, 255, 0.7);
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .btn.btn--principal {
+  padding: 18px 46px;
+  border: 2px solid rgba(255, 214, 150, 0.85);
+  background: linear-gradient(180deg, #ffa23a 0%, #ff7a12 55%, #f25c00 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 0 26px rgba(255, 130, 20, 0.7),
+    0 0 50px rgba(255, 110, 0, 0.35),
+    0 10px 22px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: clamp(17px, 1.8vw, 21px);
+  font-weight: 800;
+}
+
+:root[data-da='blue-sky'][data-saison='cyber-monday'] .final__fleche {
+  display: inline-block;
+  margin-left: 12px;
+  font-weight: 900;
+}
+
+@media (max-width: 560px) {
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p { gap: 10px; }
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .final .btn.btn--principal { padding: 14px 28px; }
 }
 
 /* ===================================================== pages applicatives */
@@ -9221,6 +9312,27 @@ html.defilement-bloque body {
    Le bas garde plus que les côtés : la baguette de bois y fait dix pixels, et
    une figure qui la touche a l'air posée dessus. */
 .ardoise__surface--figure { padding: 12px 12px 20px; }
+
+/* UNE FIGURE ET SON ÉNONCÉ (29/11/2026) : la figure en haut, à sa taille, le texte dessous ; la surface défile si
+   l'énoncé est long. Préfixe `ardoise__figure-et-texte`, libre. */
+.ardoise__surface--figure-texte { padding: 14px 18px 24px; overflow-y: auto; }
+
+.ardoise__figure-et-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-height: 0;
+}
+
+.ardoise__figure-et-texte__dessin {
+  flex: 0 0 auto;
+  height: clamp(180px, 38vh, 340px);
+  display: flex;
+  justify-content: center;
+}
+
+.ardoise__figure-et-texte__dessin > * { max-width: 100%; max-height: 100%; }
 
 .ardoise__surface::after {
   content: '';
@@ -24695,11 +24807,62 @@ html.defilement-bloque body {
 .epreuve-date__titre { font-size: 15px; line-height: 1.3; }
 .epreuve-date__horaire { font-size: 14px; color: var(--encre-douce); }
 
-.epreuve-date__rebours { display: grid; justify-items: end; flex-shrink: 0; text-align: right; line-height: 1.15; }
+/* PASSE À LA LIGNE QUAND LA PLACE MANQUE (28/11/2026) : sur une carte étroite, le compte à rebours écrasait la date
+   (« Du / samedi / 28 / novembre… », un mot par ligne). Il descend sous la date, toujours calé à droite. */
+.epreuve-date { flex-wrap: wrap; row-gap: 8px; }
+.epreuve-date__rebours { display: grid; justify-items: end; flex-shrink: 0; margin-left: auto; text-align: right; line-height: 1.15; }
 .epreuve-date__nombre { font-size: 22px; font-weight: 800; }
 .epreuve-date__unite { font-size: 13px; color: var(--encre-douce); }
 .epreuve-date__rebours.est-bientot .epreuve-date__nombre { color: #f5c451; }
 .epreuve-date__rebours.est-proche .epreuve-date__nombre { color: #ff8a6b; }
+/* LA MATIÈRE DU JOUR (28/11/2026, Camara : « le titre de la matière d'une autre couleur avec un effet ») : sur une
+   carte à plusieurs matières (examen blanc, épreuve officielle), celle qui se passe aujourd'hui prend le corail de la
+   pastille « Aujourd'hui » et luit doucement. Immobile pour qui a réduit les animations. */
+.matiere-du-jour {
+  color: #ff9b7d;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(255, 138, 107, 0.6);
+  animation: matiere-du-jour-lueur 1.8s ease-in-out infinite;
+}
+
+@keyframes matiere-du-jour-lueur {
+  0%, 100% { text-shadow: 0 0 5px rgba(255, 138, 107, 0.4); }
+  50% { text-shadow: 0 0 14px rgba(255, 138, 107, 0.95), 0 0 2px rgba(255, 200, 180, 0.9); }
+}
+
+/* PLUS FORT QUE LES COULEURS DES CARTES : les noms des pastilles d'un examen blanc et des matières d'une épreuve ont
+   leur couleur posée par des règles très précises (controlesIllustre.css, examensBlancs.css). */
+:root body .matiere-du-jour.matiere-du-jour.matiere-du-jour.matiere-du-jour {
+  color: #ff9b7d;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matiere-du-jour { animation: none; }
+}
+
+/* Pour les lecteurs d'écran seulement (« Français (aujourd'hui) ») : invisible à l'écran. */
+.lecteur-seul {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* « Aujourd'hui » : une pastille corail, à la taille d'une étiquette (28/11/2026) — le style du chiffre la rendait
+   énorme et la faisait déborder sur la date. */
+.epreuve-date__aujourdhui {
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 138, 107, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 138, 107, 0.16);
+  color: #ff8a6b;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 /* LE BLOC ÉTROIT (cartes de contrôle du carrousel, téléphone) : il se resserre de lui-même, d'après SA largeur et non
    celle de l'écran (requête de conteneur) — calendrier plus petit, « jours restants » sur deux lignes. */
@@ -24711,6 +24874,9 @@ html.defilement-bloque body {
   .epreuve-date__horaire { font-size: 12.5px; }
   .epreuve-date__nombre { font-size: 19px; }
   .epreuve-date__unite { max-width: 4.6em; font-size: 11px; line-height: 1.15; }
+  /* « Aujourd'hui » se met sous la date, alignée sur son texte, plutôt que de lui prendre sa largeur. */
+  .epreuve-date__rebours:has(.epreuve-date__aujourdhui) { flex-basis: 100%; justify-items: start; padding-left: 66px; }
+  .epreuve-date__mois { font-size: 8px; letter-spacing: 0.02em; }
 }
 
 @media (max-width: 420px) {
@@ -24766,6 +24932,9 @@ html.defilement-bloque body {
 }
 
 .session-bandeau__rebours.est-proche { border-color: #ff8a6b; color: #ff8a6b; box-shadow: 0 0 12px rgba(255, 138, 107, 0.35); }
+
+/* « Aujourd'hui » : un mot, pas un « J-12 » — plus petit, comme la pastille des cartes (28/11/2026). */
+.session-bandeau__rebours.est-aujourdhui { padding: 5px 12px; font-size: 13px; font-weight: 700; }
 
 @media (max-width: 560px) {
   .session-bandeau { flex-wrap: wrap; justify-content: center; padding: 14px; gap: 10px 14px; }
@@ -36523,78 +36692,77 @@ body:has(.cookies) .bouton-signalement { display: none; }
   }
 
 /* ------------------------------------------------------------ CYBER MONDAY
-     Ajoutée le 15/11/2026 (Camara). Nuit violette, néons MAGENTA à gauche et
-     CYAN à droite — le gabarit commun des fonds, recoloré. Cartes indigo,
-     liseré et liens magenta, accent secondaire cyan, boutons magenta profond
-     (texte blanc lisible : 5,2:1). */
+     Refait le 29/11/2026 d'après la maquette de Camara (fond cyber.png) : nuit BLEUE au Japon, cerisiers roses,
+     néons BLEU ÉLECTRIQUE autour des cartes, boutons ORANGE lumineux, « pourquoi. » orange, accent secondaire
+     turquoise (« Voir la méthode »). Remplace la nuit violette à néons magenta du 15/11/2026. */
   :root[data-da='blue-sky'][data-saison='cyber-monday'] {
-    --marque: #120a2e;
-    --papier: #0b0620;
-    --surface: #1b1245;
+    --marque: #061852;
+    --papier: #041140;
+    --surface: #0b2268;
     --surface-2: rgba(255, 255, 255, 0.06);
-    --encre-douce: #cfc8ee;
-    --trait: rgba(150, 220, 255, 0.26);
-    --trait-bouton: rgba(207, 200, 238, 0.5);
-    --contour: rgba(207, 200, 238, 0.42);
-    --corail: #ff3fd2;
-    --corail-sombre: #f01fc0;
-    --corail-texte: #ff7ae3;
-    --corail-btn: #c2187f;
-    --corail-btn-survol: #a01268;
-    /* Le cyan des néons : « Voir la méthode », les coches, le chiffre des heures. */
-    --sarcelle: #5cf2ff;
-    --ombre: 0 18px 50px rgba(5, 0, 20, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --ombre-l: 0 30px 80px rgba(5, 0, 20, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    --encre-douce: #c9d6f5;
+    --trait: rgba(96, 170, 255, 0.55);
+    --trait-bouton: rgba(201, 214, 245, 0.5);
+    --contour: rgba(201, 214, 245, 0.42);
+    /* L'orange des appels à l'action et du « pourquoi. ». Texte blanc gras sur #e8600c : 3,6:1 (grands textes). */
+    --corail: #ff8a1e;
+    --corail-sombre: #ff6a0a;
+    --corail-texte: #ffa04a;
+    --corail-btn: #e8600c;
+    --corail-btn-survol: #cc4f06;
+    /* Le turquoise : « Voir la méthode », les coches, le chiffre des heures. */
+    --sarcelle: #3fe6d6;
+    --ombre: 0 18px 50px rgba(0, 6, 30, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --ombre-l: 0 30px 80px rgba(0, 6, 30, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 
-    /* Un peu plus sombre (0,28 → 0,38) : Camara, le 26/11/2026, « assombrir un peu le background ». */
-    --bs-voile-fond: linear-gradient(rgba(5, 0, 20, 0.38), rgba(5, 0, 20, 0.38));
-    --bs-fond-bloc: #130b34;
-    --bs-degrade-bloc: linear-gradient(170deg, #22175a 0%, #1a114a 55%, #120a36 100%);
-    --bs-fond-carte: #1a1148;
-    --bs-degrade-carte: linear-gradient(170deg, #2e1f7a 0%, #24186a 38%, #1b1252 72%, #120a38 100%);
+    --bs-voile-fond: linear-gradient(rgba(2, 10, 40, 0.62), rgba(2, 10, 40, 0.62));
+    --bs-fond-bloc: #0a1f62;
+    --bs-degrade-bloc: linear-gradient(170deg, rgba(14, 42, 120, 0.92) 0%, rgba(10, 32, 100, 0.92) 55%, rgba(6, 22, 76, 0.94) 100%);
+    --bs-fond-carte: #0b2268;
+    --bs-degrade-carte: linear-gradient(170deg, #123290 0%, #0e2a7e 38%, #0a2068 72%, #071852 100%);
 
-    --bs-lueur: 120 230 255;
-    --bs-lueur-2: 190 170 255;
-    --bs-lueur-3: 34 228 255;
-    /* Le halo du survol en MAGENTA, sur des cartes indigo. */
-    --bs-halo: 255 63 210;
-    --bs-halo-titre: 34 200 255;
-    --bs-nuit: 14 8 40;
-    --bs-nuit-2: 15 9 44;
-    --bs-nuit-3: 17 10 48;
-    --bs-barre: 10 6 30;
-    --bs-pied: 8 5 24;
-    --bs-ombre-rgb: 5 0 20;
-    --bs-marine: 40 20 100;
-    --bs-accent: 255 63 210;
-    --bs-encre-douce-rgb: 207 200 238;
-    --bs-bandeau-base: #140c36;
-    --bs-lisere: #3b2a85;
-    --bs-bleu-fonce: #1a1048;
-    --bs-encre-marine: #160d40;
-    --bs-encre-marine-2: #1c1250;
-    --bs-accent-plein: #ff3fd2;
-    --bs-accent-clair: #ffc4f2;
-    --bs-vert: #5cf2ff;
-    --bs-encre-teintee: #efeaff;
-    --bs-encre-teintee-2: #f4f0ff;
-    --bs-encre-teintee-3: #d4ccf2;
-    --bs-verre-haut: 110 80 230;
-    --bs-verre-milieu: 50 30 140;
-    --bs-verre-bas: 22 12 75;
-    --bs-encre-claire-rgb: 240 236 255;
-    --bs-lueur-4: 190 170 255;
-    --bs-demo-haut: #2e1f7a;
-    --bs-demo-milieu: #24186a;
-    --bs-demo-bas: #1b1252;
-    --bs-chat-fil: #0d0824;
-    --bs-chat-haut: #2e1f7a;
-    --bs-chat-milieu: #24186a;
-    --bs-chat-bas: #1a1150;
-    --bs-chat-bulle: #24186a;
-    --bs-encre-douce-plein: #cfc8ee;
-    --bs-encre-marine-3: #0f0828;
-    --bs-encre-teintee-4: #e2dcf8;
+    /* Les néons des cartes : bleu électrique, halo bleu clair. */
+    --bs-lueur: 70 160 255;
+    --bs-lueur-2: 110 190 255;
+    --bs-lueur-3: 60 220 255;
+    --bs-halo: 70 160 255;
+    --bs-halo-titre: 60 220 255;
+    --bs-nuit: 4 14 50;
+    --bs-nuit-2: 5 16 56;
+    --bs-nuit-3: 6 18 62;
+    --bs-barre: 4 14 52;
+    --bs-pied: 3 10 40;
+    --bs-ombre-rgb: 0 6 30;
+    --bs-marine: 14 40 120;
+    --bs-accent: 255 138 30;
+    --bs-encre-douce-rgb: 201 214 245;
+    --bs-bandeau-base: #071a58;
+    --bs-lisere: #2a5fd0;
+    --bs-bleu-fonce: #0a1f62;
+    --bs-encre-marine: #081a54;
+    --bs-encre-marine-2: #0b2066;
+    --bs-accent-plein: #ff8a1e;
+    --bs-accent-clair: #ffd2a8;
+    --bs-vert: #3fe6d6;
+    --bs-encre-teintee: #eaf1ff;
+    --bs-encre-teintee-2: #f2f6ff;
+    --bs-encre-teintee-3: #ccd9f5;
+    --bs-verre-haut: 60 130 255;
+    --bs-verre-milieu: 20 60 170;
+    --bs-verre-bas: 8 26 90;
+    --bs-encre-claire-rgb: 236 242 255;
+    --bs-lueur-4: 110 190 255;
+    --bs-demo-haut: #123290;
+    --bs-demo-milieu: #0e2a7e;
+    --bs-demo-bas: #0a2068;
+    --bs-chat-fil: #040f38;
+    --bs-chat-haut: #123290;
+    --bs-chat-milieu: #0e2a7e;
+    --bs-chat-bas: #0a1f62;
+    --bs-chat-bulle: #0e2a7e;
+    --bs-encre-douce-plein: #c9d6f5;
+    --bs-encre-marine-3: #06123f;
+    --bs-encre-teintee-4: #dbe6fb;
   }
 
 /* ---------------------------------------------------------- BACK TO SCHOOL
@@ -36702,6 +36870,55 @@ body:has(.cookies) .bouton-signalement { display: none; }
   :root[data-da='blue-sky'][data-saison='cyber-monday'] .maintenance.maintenance--blue-sky {
     background-image: var(--bs-voile-fond), url('./assets/saisons/cyber_monday_bg.webp');
   }
+
+  /* CYBER MONDAY, LES DÉTAILS DE LA MAQUETTE (29/11/2026) : les boutons secondaires de la barre en néon BLEU (l'orange
+     reste à l'appel principal), la pastille « Offre Cyber Monday » à bord rose et texte cyan, l'offre en cyan, le
+     badge du haut de l'accueil en contour blanc. */
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .navbar__right > .btn-ghost {
+    border-color: rgba(110, 185, 255, 0.8);
+    box-shadow: 0 0 12px rgba(70, 160, 255, 0.35);
+  }
+
+  /* Le bandeau du compte à rebours a son propre habit Cyber Monday : voir reboursIllustre.css. */
+
+  /* LE LISERÉ NÉON DÉGRADÉ DES CARTES — Camara, le 29/11/2026 (maquette) : « y'a un petit effet sur les cards, j'aimerais
+     bien que tu le mettes ». Un liseré cyan → bleu → violet et une double lueur bleue et violette. Technique : bordure
+     transparente, le dégradé peint sous la carte (`border-box`) et le fond de la carte par-dessus (`padding-box`) —
+     ce fond doit donc être OPAQUE, sinon le dégradé transparaît dans la carte. */
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing :is(.demo, .preuve, .exercices__carte, .prix-phare, .avis__carte) {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(170deg, #0c2470 0%, #091c5a 55%, #061445 100%) padding-box,
+      linear-gradient(135deg, #3fd8ff 0%, #4f8bff 32%, #9b5cff 66%, #e64dff 100%) border-box;
+    box-shadow:
+      0 0 0 1px rgba(90, 190, 255, 0.18),
+      0 0 22px rgba(70, 160, 255, 0.42),
+      0 0 36px rgba(190, 80, 255, 0.22),
+      0 24px 60px rgba(0, 4, 24, 0.45);
+  }
+
+  /* La démo garde son fil de discussion plus sombre. */
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing .demo {
+    background:
+      linear-gradient(180deg, #071856 0%, #05103e 100%) padding-box,
+      linear-gradient(135deg, #3fd8ff 0%, #4f8bff 32%, #9b5cff 66%, #e64dff 100%) border-box;
+  }
+
+  /* Les pastilles du haut de l'accueil : contour violet néon. */
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing :is(.etiquette, .hero__programmes) {
+    border: 1.5px solid #a45cff;
+    background: rgba(110, 50, 220, 0.16);
+    box-shadow: 0 0 12px rgba(170, 90, 255, 0.45), inset 0 0 8px rgba(170, 90, 255, 0.2);
+    color: #fff;
+  }
+
+  /* « Voir la méthode » : turquoise lumineux. */
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing .btn.btn--fantome {
+    border-color: #3fe6d6;
+    box-shadow: 0 0 14px rgba(63, 230, 214, 0.45), inset 0 0 10px rgba(63, 230, 214, 0.15);
+  }
+
+  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing .etiquette { border-color: rgba(255, 255, 255, 0.55); }
 
   :root[data-da='blue-sky'][data-saison='back-to-school'] body,
   :root[data-da='blue-sky'][data-saison='back-to-school'] .maintenance.maintenance--blue-sky {

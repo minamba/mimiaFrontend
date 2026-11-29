@@ -5,9 +5,9 @@
 import { render } from '@testing-library/react';
 import Schema from '../components/Schema';
 import {
-  construireFigure, envelopperFigures, estUneFigure, lignesIncomprises, simplifierLigne, svgDeFigure,
+  construireFigure, envelopperFigures, estUneFigure, figureAvecTexte, lignesIncomprises, simplifierLigne, svgDeFigure,
 } from '../lib/figureGeo';
-import { analyserSchema, estUnSchema } from '../lib/storage/schemaSvg';
+import { analyserSchema, dessinAvecTexte, estUnSchema } from '../lib/storage/schemaSvg';
 import { decouper, extraireArdoises, texteParle, ardoiseOuverte } from '../lib/storage/ardoise';
 
 const proche = (a, b, e = 1e-6) => Math.abs(a - b) < e;
@@ -243,5 +243,44 @@ describe('au tableau, jamais dans la voix', () => {
     const enCours = 'Je te la trace.\n[FIGURE]\npoint A\npoint B\nperpendic';
     expect(texteParle(enCours)).not.toMatch(/point|perpendic/);
     expect(ardoiseOuverte(enCours)).toBe(true);
+  });
+});
+
+// 29/11/2026, Camara : « c'est un exercice, là ? Y'a aucune question, juste un dessin ». La figure de Thalès PUIS
+// l'énoncé, dans le même tableau : les deux s'affichent.
+describe('une figure et son énoncé sur le même tableau', () => {
+  const TABLEAU = '[FIGURE]\ntriangle ABC\npoint D sur [AB]\n[/FIGURE]\n\nExercice (4 points)\n1. Calculer AE.';
+
+  test('la figure et le texte sont séparés, le texte garde ses lignes', () => {
+    const parts = figureAvecTexte(TABLEAU);
+    expect(parts.figure).toBe('[FIGURE]\ntriangle ABC\npoint D sur [AB]\n[/FIGURE]');
+    expect(parts.texte).toBe('Exercice (4 points)\n1. Calculer AE.');
+    expect(svgDeFigure(parts.figure)).toContain('<svg');
+  });
+
+  test('une figure seule reste un dessin, un texte seul reste du texte', () => {
+    expect(figureAvecTexte('[FIGURE]\ntriangle ABC\n[/FIGURE]\n')).toBeNull();
+    expect(figureAvecTexte('A = 7/2 + 10/4')).toBeNull();
+  });
+
+  test('un texte écrit AVANT la figure compte aussi', () => {
+    expect(figureAvecTexte('Voici la figure :\n[FIGURE]\ntriangle ABC\n[/FIGURE]').texte).toBe('Voici la figure :');
+  });
+
+  // « Valable pour tout type d'exercice » : un schéma de la bibliothèque ou un SVG suivi d'un énoncé aussi.
+  test('un schéma de la bibliothèque suivi de questions', () => {
+    const parts = dessinAvecTexte('SCHEMA:sc-cycle-vie-plante\n\n1. Nomme les étapes.\n2. Que devient la fleur ?');
+    expect(parts.figure).toBe('SCHEMA:sc-cycle-vie-plante');
+    expect(parts.texte).toBe('1. Nomme les étapes.\n2. Que devient la fleur ?');
+    expect(estUnSchema(parts.figure)).toBe(true);
+  });
+
+  test('un SVG dessiné suivi de questions, et les dessins seuls inchangés', () => {
+    const parts = dessinAvecTexte('<svg viewBox="0 0 10 10"><circle r="3"/></svg>\nQuestion : quel est le rayon ?');
+    expect(parts.figure).toBe('<svg viewBox="0 0 10 10"><circle r="3"/></svg>');
+    expect(parts.texte).toBe('Question : quel est le rayon ?');
+    expect(dessinAvecTexte('SCHEMA:sc-cycle-vie-plante')).toBeNull();
+    expect(dessinAvecTexte('<svg viewBox="0 0 10 10"></svg>')).toBeNull();
+    expect(dessinAvecTexte('SCHEMA:cle-inventee\n1. Question')).toBeNull();
   });
 });

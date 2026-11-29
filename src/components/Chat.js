@@ -94,7 +94,7 @@ import {
 } from '../lib/storage/appuiPourParler';
 import { formeDuNombre, libelleDuNombre } from '../lib/nombresALire';
 import { delaiAssemblage, doitAttendreAvantEnvoi, amorceSeule, gardienDoitEnvoyer, demandeSonTenu, SON_TENU_MIN_S, demandeUnMotDit, MOT_COURT_MIN_S, PAS_BIEN_ENTENDU } from '../lib/storage/tourEleve';
-import { estUnSchema } from '../lib/storage/schemaSvg';
+import { dessinAvecTexte, estUnSchema } from '../lib/storage/schemaSvg';
 import {
   decouper,
   texteParle,
@@ -626,6 +626,9 @@ function Ardoise({
   // pas pour lire. L'agrandissement n'est donc pas un confort, c'est ce qui
   // rend la figure exploitable.
   const [agrandi, setAgrandi] = useState(false);
+  // UN DESSIN ET SON ÉNONCÉ (29/11/2026), tout exercice : le dessin en haut, le texte dessous — voir `dessinAvecTexte`.
+  const mixte = contenu ? dessinAvecTexte(contenu) : null;
+  const dessin = mixte ? mixte.figure : contenu;
 
   /**
    * LE TABLEAU SE REPLIE SUR TÉLÉPHONE — Camara, le 23/09/2026 : « on perd
@@ -794,7 +797,7 @@ function Ardoise({
           onClick={() => setAgrandi(false)}
         >
           <div className="tableau-plein__surface" onClick={(e) => e.stopPropagation()}>
-            {estUnSchema(contenu) ? (
+            {dessin && estUnSchema(dessin) ? (
               // Montrer marche AUSSI en plein écran, et c'est même là qu'on
               // vise le mieux : une carte de France dans un panneau de trois
               // cents pixels ne se pointe pas au doigt.
@@ -805,7 +808,7 @@ function Ardoise({
               <ZoomSchema>
                 {(zoome) => (
                   <Schema
-                    contenu={contenu}
+                    contenu={dessin}
                     point={pointMontre}
                     onPoint={setPointMontre}
                     // ZOOMÉ, ON NE MONTRE PLUS : ON DÉPLACE.
@@ -866,7 +869,7 @@ function Ardoise({
           Sur sa propre ligne, il ne peut plus recouvrir quoi que ce soit,
           quelle que soit l'image. Il ne coûte cette ligne que lorsqu'il
           existe, c'est-à-dire quand le professeur a dessiné. */}
-      {contenu && estUnSchema(contenu) && !montrerImage && (
+      {dessin && estUnSchema(dessin) && !montrerImage && (
         <div className="ardoise__outils">
           {/* UNE ICÔNE ILLUSTRÉE, ET SEULEMENT ELLE — Camara, le 23/09/2026 :
               « mets l'icône agrandir.png dans le coin droit du tableau ».
@@ -897,10 +900,11 @@ function Ardoise({
         ref={surfaceRef}
         className={[
           'ardoise__surface',
-          contenu && estUnSchema(contenu) && !montrerImage ? 'ardoise__surface--figure' : '',
+          contenu && !mixte && estUnSchema(contenu) && !montrerImage ? 'ardoise__surface--figure' : '',
+          mixte && !montrerImage ? 'ardoise__surface--figure-texte' : '',
           montrerImage ? 'ardoise__surface--image' : '',
           // LA LECTURE À VOIX HAUTE (06/11/2026) : le texte à lire, en gros, pour un enfant qui apprend à lire.
-          lecture && !montrerImage && contenu && !estUnSchema(contenu) ? 'ardoise__surface--lecture' : '',
+          lecture && !montrerImage && contenu && !mixte && !estUnSchema(contenu) ? 'ardoise__surface--lecture' : '',
           defile ? 'ardoise__surface--defile' : '',
         ].filter(Boolean).join(' ')}
       >
@@ -930,6 +934,24 @@ function Ardoise({
                 Celle d'un son anglais aussi (« cAt / Chat »). */}
             {imageMot.type === 'mot' && <figcaption className="image-mot__mot">{imageMot.mot}</figcaption>}
           </figure>
+        ) : mixte ? (
+          <div className="ardoise__figure-et-texte">
+            <div className="ardoise__figure-et-texte__dessin">
+              <Schema
+                contenu={mixte.figure}
+                key={mixte.figure}
+                onMontrer={onMontrer}
+                point={pointMontre}
+                onPoint={setPointMontre}
+              />
+            </div>
+            <ContenuTableau
+              contenu={mixte.texte}
+              copieReference={copieReference}
+              tableauxPrecedents={tableauxPrecedents}
+              key={mixte.texte}
+            />
+          </div>
         ) : contenu && estUnSchema(contenu) ? (
           <Schema
             contenu={contenu}

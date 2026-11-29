@@ -1,5 +1,5 @@
 import { cleSchema, schemaDeLaBibliotheque } from './schemas';
-import { estUneFigure, svgDeFigure } from '../figureGeo';
+import { estUneFigure, figureAvecTexte, svgDeFigure } from '../figureGeo';
 
 /**
  * Le schéma que le professeur trace au tableau.
@@ -78,6 +78,38 @@ const CADRE_DEFAUT = '0 0 400 300';
 export function estUnSchema(contenu) {
   if (typeof contenu !== 'string') return false;
   return contenu.trimStart().startsWith('<svg') || cleSchema(contenu) !== null || estUneFigure(contenu);
+}
+
+/**
+ * UN DESSIN ET SON ÉNONCÉ SUR LE MÊME TABLEAU — Camara, le 29/11/2026 : « valable pour tout type d'exercice, examen
+ * ou non ». Les trois sortes de dessins du tableau (figure de géométrie, schéma de la bibliothèque `SCHEMA: …`, SVG
+ * dessiné) faisaient pareil : un contenu qui COMMENÇAIT par le dessin était pris en entier pour un dessin, et l'énoncé
+ * écrit avec lui disparaissait. Rend `{ figure, texte }` (le dessin, et tout le texte autour, avant comme après) quand
+ * un dessin côtoie du texte ; null pour un dessin seul ou un texte seul.
+ */
+export function dessinAvecTexte(contenu) {
+  if (typeof contenu !== 'string') return null;
+
+  const figure = figureAvecTexte(contenu);
+  if (figure) return figure;
+  if (contenu.includes('[FIGURE]')) return null;
+
+  const separer = (debut, fin) => {
+    const texte = `${contenu.slice(0, debut)}\n${contenu.slice(fin)}`.replace(/^\s+/, '').replace(/\s+$/, '');
+    const dessin = contenu.slice(debut, fin).trim();
+    return texte && dessin ? { figure: dessin, texte } : null;
+  };
+
+  // Un schéma de la bibliothèque : une ligne « SCHEMA: cle », n'importe où dans le tableau.
+  const ligne = /^[ \t`]*SCHEMA:[^\n]*$/im.exec(contenu);
+  if (ligne && cleSchema(ligne[0]) !== null) return separer(ligne.index, ligne.index + ligne[0].length);
+
+  // Un SVG dessiné : de « <svg » à « </svg> ».
+  const debutSvg = contenu.search(/<svg[\s>]/i);
+  const finSvg = contenu.search(/<\/svg>/i);
+  if (debutSvg !== -1 && finSvg > debutSvg) return separer(debutSvg, finSvg + '</svg>'.length);
+
+  return null;
 }
 
 /**

@@ -30,5 +30,6 @@ Disallow: /callback
 Disallow: /silent-renew
 Disallow: /desabonnement
 Disallow: /donner-mon-avis
+Disallow: /connexion
 
 Sitemap: https://mimia.fr/sitemap.xml

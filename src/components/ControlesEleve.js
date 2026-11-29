@@ -9,7 +9,8 @@ import Loader from './Loader';
 import Onglets from './Onglets';
 import OuvertureSeance from './OuvertureSeance';
 import { ControleCarte } from './MesControles';
-import ExamenBlancCarte, { joursAvant } from './ExamenBlancCarte';
+import ExamenBlancCarte from './ExamenBlancCarte';
+import { estPasse } from '../lib/datesExamenBlanc';
 import ExamenBlancForm from './ExamenBlancForm';
 import { getExamensBlancs, getTypeExamenBlanc } from '../lib/api/examensBlancsApi';
 import { useAffichageEleve } from '../lib/besoins';
@@ -191,8 +192,9 @@ export default function ControlesEleve() {
 
   const groupes = controles !== null ? grouperParMatiere(controles) : [];
   const examensDeLOnglet = examensBlancs.filter((e) => (onglet === 'passes'
-    ? joursAvant(e.dateExamen) < 0
-    : joursAvant(e.dateExamen) >= 0));
+    // Passé quand son DERNIER jour l'est (28/11/2026, une date par matière).
+    ? estPasse(e)
+    : !estPasse(e)));
 
   // LA VUE ILLUSTRÉE DE L'ENFANT — Camara, le 15/11/2026 (maquette « Mes contrôles », onglets À venir / Passés) :
   // le décor commun des pages de l'enfant et cette page restylée (controlesPageIllustre.css, préfixe `cpi`).

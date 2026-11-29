@@ -14,6 +14,7 @@ import { universDeMatiere } from '../lib/carteIllustree';
 import { iconeEpreuve } from './PreparationExamen';
 import './controleCarteIllustre.css';
 import ExamenBlancCarte from './ExamenBlancCarte';
+import { premierJour, prochainJour } from '../lib/datesExamenBlanc';
 import CarrouselControles from './CarrouselControles';
 import { BlocDateControle } from './BlocDate';
 
@@ -253,14 +254,15 @@ const parDate = (a, b) => dateDe(a).localeCompare(dateDe(b)) || (a.examen ? -1 :
 function toutesLesCartes(controles, examensBlancs) {
   return [
     ...controles.map((c) => ({ cle: `c${c.id}`, date: c.dateControle, controle: c })),
-    ...examensBlancs.map((e) => ({ cle: `e${e.id}`, date: e.dateExamen, examen: e })),
+    // Rangé à sa PROCHAINE épreuve (28/11/2026, une date par matière).
+    ...examensBlancs.map((e) => ({ cle: `e${e.id}`, date: prochainJour(e) ?? premierJour(e), examen: e })),
   ].sort(parDate);
 }
 
 function cartesAAfficher(controles, examensBlancs) {
   const tous = [
     ...controles.map((c) => ({ cle: `c${c.id}`, date: c.dateControle, controle: c })),
-    ...examensBlancs.map((e) => ({ cle: `e${e.id}`, date: e.dateExamen, examen: e })),
+    ...examensBlancs.map((e) => ({ cle: `e${e.id}`, date: prochainJour(e) ?? premierJour(e), examen: e })),
   ].sort(parDate);
 
   const premiers = tous.slice(0, MAX_CARTES);

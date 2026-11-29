@@ -23,6 +23,9 @@ export const TYPES_COURS = `${TYPES_ACCEPTES},.docx,.xlsx,.pptx,`
 /** L'état affiché à côté d'un document. */
 export const ETAT_PURGE = 'Effacé une semaine après le contrôle';
 
+/** Rien n'a pu en être lu (28/11/2026) : l'élève sait quoi renvoyer. */
+export const ETAT_ILLISIBLE = 'Illisible : envoie une photo nette ou un PDF';
+
 /** Le temps entre deux relevés, tant qu'un document est en cours de lecture. */
 const INTERVALLE_LECTURE = 3000;
 
@@ -181,6 +184,8 @@ export default function CoursDuControle({
   // une semaine après le contrôle (04/11/2026), et l'aperçu part avec lui.
   const etatDe = (d) => {
     if (d.purge) return ETAT_PURGE;
+    // RIEN N'A PU EN ÊTRE LU (28/11/2026) : ne plus l'annoncer « lu ».
+    if (d.illisible) return ETAT_ILLISIBLE;
     return d.lu ? 'Lu par ton professeur' : 'En lecture…';
   };
 
@@ -205,7 +210,7 @@ export default function CoursDuControle({
             <li key={cle} className="cours-controle__document">
               <Icone />
               <span className="cours-controle__nom">{nom}</span>
-              <span className={`cours-controle__etat${etat === 'Lu par ton professeur' ? ' est-lu' : ''}${etat === ETAT_PURGE ? ' est-purge' : ''}`}>
+              <span className={`cours-controle__etat${etat === 'Lu par ton professeur' ? ' est-lu' : ''}${etat === ETAT_PURGE ? ' est-purge' : ''}${etat === ETAT_ILLISIBLE ? ' est-illisible' : ''}`}>
                 {etat}
               </span>
               {consultable && (

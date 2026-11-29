@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { ajouterDocumentExamenBlanc, ajouterMatiereExamenBlanc } from '../lib/api/examensBlancsApi';
+import { useEffect, useState } from 'react';
+import { ajouterDocumentExamenBlanc, ajouterMatiereExamenBlanc, getExamensBlancs } from '../lib/api/examensBlancsApi';
+import { etendueExamen, examenProche, surPlusieursJours } from '../lib/datesExamenBlanc';
 import ChoixHeure from './ChoixHeure';
 import DocumentsExamenBlanc from './DocumentsExamenBlanc';
 import { IconeControle } from './ControleForm';
 import './controleFormIllustre.css';
+import './examensBlancs.css';
 
 /** Date locale (pas UTC) → « AAAA-MM-JJ ». */
 const versISODate = (date) => {
@@ -18,21 +20,29 @@ const versISODate = (date) => {
  * pas de description : l'enfant choisit sa matière et envoie tous ses documents ».
  *
  * UNE MATIÈRE À LA FOIS. La date range la matière dans l'examen blanc de ce jour-là : s'il existe, elle le rejoint ;
- * sinon il est créé. Ouverte depuis la page d'un examen blanc (« + Ajouter une matière »), la date est déjà fixée
- * (`dateFixee`) et les matières déjà ajoutées ne sont plus proposées.
+ * sinon il est créé. Ouverte depuis la page d'un examen blanc (« + Ajouter une matière », prop `examen`), la matière
+ * rejoint CET examen blanc, et les matières déjà ajoutées ne sont plus proposées.
+ *
+ * UNE DATE PAR MATIÈRE — Camara, le 28/11/2026 : « pour chaque matière du bloc, une date différente ». Depuis la page
+ * de l'examen blanc, sa date est proposée et se change (un brevet blanc tient souvent sur deux jours). Depuis le
+ * bouton « Brevet blanc », une date à moins d'une semaine d'un brevet blanc déjà prévu propose de l'y rattacher,
+ * plutôt que d'en créer un second.
  *
  * Les documents attendent ici et partent juste après l'ajout de la matière (il faut son numéro). Un document refusé
  * garde la fenêtre ouverte, avec le motif : la matière est bien ajoutée, l'enfant voit ce qui n'est pas passé.
  */
 export default function ExamenBlancForm({
-  eleveId, matieres: toutes, libelle = 'Examen blanc', dateFixee = null, heureFixee = null, dejaLa = [],
+  eleveId, matieres: toutes, libelle = 'Examen blanc', examen = null, dejaLa = [],
   jour = null, onEnregistre, onAnnule,
 }) {
   const matieres = (toutes ?? []).filter((m) => m.code !== 'ORIENTATION' && !dejaLa.includes(m.id));
 
   const [matiereId, setMatiereId] = useState('');
-  const [date, setDate] = useState(dateFixee ? dateFixee.slice(0, 10) : jour ? versISODate(jour) : '');
-  const [heure, setHeure] = useState(heureFixee?.slice(0, 5) ?? '');
+  const [date, setDate] = useState(examen ? examen.dateExamen.slice(0, 10) : jour ? versISODate(jour) : '');
+  const [heure, setHeure] = useState(examen?.heureExamen?.slice(0, 5) ?? '');
+  // SES EXAMENS BLANCS (bouton « Brevet blanc » seulement) : de quoi proposer le rattachement à un examen proche.
+  const [existants, setExistants] = useState([]);
+  const [rattacher, setRattacher] = useState(true);
   const [enAttente, setEnAttente] = useState([]);
   const [occupe, setOccupe] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -44,6 +54,29 @@ export default function ExamenBlancForm({
   const [cree, setCree] = useState(null);
   const [documentsCrees, setDocumentsCrees] = useState([]);
   const fige = Boolean(ajoute || cree);
+
+  useEffect(() => {
+    if (examen) return undefined;
+    let vivant = true;
+    getExamensBlancs(eleveId)
+      .then(({ data }) => { if (vivant) setExistants(Array.isArray(data) ? data : []); })
+      .catch(() => {});
+    return () => { vivant = false; };
+  }, [eleveId, examen]);
+
+  const proche = examen ? null : examenProche(existants, date);
+  const minuscule = libelle.toLowerCase();
+
+  /** Ce qui part au serveur : l'examen blanc désigné (sa page, ou le rattachement accepté), sinon la date seule. */
+  const donnees = () => {
+    const cible = examen?.id ?? (proche && rattacher ? proche.id : null);
+    return {
+      matiereId: Number(matiereId),
+      dateExamen: date,
+      heureExamen: heure ? `${heure}:00` : null,
+      ...(cible ? { examenBlancId: cible } : {}),
+    };
+  };
 
   const verifier = () => {
     const m = {};
@@ -65,11 +98,7 @@ export default function ExamenBlancForm({
     setErreur(null);
 
     try {
-      const { data } = await ajouterMatiereExamenBlanc(eleveId, {
-        matiereId: Number(matiereId),
-        dateExamen: date,
-        heureExamen: heure ? `${heure}:00` : null,
-      });
+      const { data } = await ajouterMatiereExamenBlanc(eleveId, donnees());
 
       const envoyes = [];
       for (const fichier of enAttente) {
@@ -104,11 +133,7 @@ export default function ExamenBlancForm({
     setErreur(null);
 
     try {
-      const { data } = await ajouterMatiereExamenBlanc(eleveId, {
-        matiereId: Number(matiereId),
-        dateExamen: date,
-        heureExamen: heure ? `${heure}:00` : null,
-      });
+      const { data } = await ajouterMatiereExamenBlanc(eleveId, donnees());
 
       // LES DOCUMENTS PARTENT APRÈS LA MATIÈRE. Un refus garde la fenêtre ouverte : la matière est là.
       for (const fichier of enAttente) {
@@ -138,7 +163,7 @@ export default function ExamenBlancForm({
           <IconeControle />
         </span>
         <span>
-          <strong className="controle-form__titre">{dateFixee ? 'Ajouter une matière' : libelle}</strong>
+          <strong className="controle-form__titre">{examen ? 'Ajouter une matière' : libelle}</strong>
           <span className="controle-form__soustitre">
             Envoie tes cours : ton professeur en tirera un programme de révision.
           </span>
@@ -173,9 +198,9 @@ export default function ExamenBlancForm({
         {manquants.matiere && <span className="champ__erreur" role="alert">{manquants.matiere}</span>}
       </div>
 
-      {!dateFixee && !jour && (
+      {!jour && (
         <div className={`champ${manquants.date ? ' champ--manquant' : ''}`}>
-          <label htmlFor="eb-date">Date de l’examen blanc</label>
+          <label htmlFor="eb-date">{examen ? 'Date de cette matière' : 'Date de l’examen blanc'}</label>
           <input
             id="eb-date"
             type="date"
@@ -186,14 +211,37 @@ export default function ExamenBlancForm({
             aria-invalid={Boolean(manquants.date)}
           />
           {manquants.date && <span className="champ__erreur" role="alert">{manquants.date}</span>}
-          <span className="champ__aide">
-            Une autre matière à la même date rejoindra le même {libelle.toLowerCase()}.
-          </span>
+          {examen ? (
+            <span className="champ__aide">
+              Celle de ton {minuscule} : change-la si cette matière se passe un autre jour.
+            </span>
+          ) : !proche && (
+            <span className="champ__aide">Une autre matière à la même date rejoindra le même {minuscule}.</span>
+          )}
         </div>
       )}
 
+      {/* UN EXAMEN BLANC TOUT PROCHE (28/11/2026) : la matière en fait-elle partie ? Oui par défaut — un brevet blanc
+          sur deux jours ne doit pas donner deux cartes. */}
+      {proche && !fige && (
+        <fieldset className="champ eb-rattacher">
+          <legend className="champ__libelle">
+            Ton {minuscule} {surPlusieursJours(proche) ? etendueExamen(proche) : `du ${etendueExamen(proche)}`} est tout
+            proche. Cette matière en fait partie ?
+          </legend>
+          <label className="eb-rattacher__choix">
+            <input type="radio" name="eb-rattacher" checked={rattacher} onChange={() => setRattacher(true)} />
+            Oui, l’ajouter à ce {minuscule}
+          </label>
+          <label className="eb-rattacher__choix">
+            <input type="radio" name="eb-rattacher" checked={!rattacher} onChange={() => setRattacher(false)} />
+            Non, c’est un autre {minuscule}
+          </label>
+        </fieldset>
+      )}
+
       {/* Masquée une fois la matière ajoutée pour le scan : rien ne l'enregistrerait plus. */}
-      {!dateFixee && !fige && (
+      {!fige && (
         <div className="champ">
           <span id="eb-heure-libelle" className="champ__libelle">
             Heure <span className="champ__option">(facultatif)</span>

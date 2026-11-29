@@ -1038,6 +1038,8 @@ export default function Accueil() {
             onClick={() => dispatch(login({ inscription: true }))}
           >
             Créer mon compte parent
+            {/* La flèche du Cyber Monday (29/11/2026) : cachée dans les autres saisons (App.css). */}
+            <span className="final__fleche" aria-hidden="true">→</span>
           </button>
         </section>
       </div>

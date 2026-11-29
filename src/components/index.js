@@ -40,6 +40,7 @@ export { default as ConditionsVente } from './ConditionsVente';
 export { default as TousLesAvis } from './TousLesAvis';
 export { default as Desabonnement } from './Desabonnement';
 export { default as DonnerAvis } from './DonnerAvis';
+export { default as ConnexionAuto } from './ConnexionAuto';
 export { default as BandeauInfo } from './BandeauInfo';
 export { default as BandeauPromo } from './BandeauPromo';
 export { default as CompteARebours } from './CompteARebours';

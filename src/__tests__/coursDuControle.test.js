@@ -132,6 +132,22 @@ test('un contrôle existant montre son cours, lu ou en lecture, et on peut en re
   expect(screen.getByText('page2.jpg')).toBeInTheDocument();
 });
 
+// 28/11/2026 : un Word fait de photos s'affichait « Lu par ton professeur » alors que le professeur n'avait rien.
+test('un document dont rien n’a pu être lu ne se dit plus « lu » et dit quoi renvoyer', async () => {
+  getCoursControle.mockResolvedValue({
+    data: [
+      { id: 1, nomFichier: 'cours.docx', lu: true, illisible: true },
+      { id: 2, nomFichier: 'page2.jpg', lu: true },
+    ],
+  });
+
+  render(<CoursDuControle eleveId="9" controleId={42} />);
+
+  expect(await screen.findByText('cours.docx')).toBeInTheDocument();
+  expect(screen.getAllByText('Lu par ton professeur')).toHaveLength(1);
+  expect(screen.getByText('Illisible : envoie une photo nette ou un PDF')).toBeInTheDocument();
+});
+
 test('sur un contrôle existant, un fichier part tout de suite', async () => {
   render(<CoursDuControle eleveId="9" controleId={42} />);
 
