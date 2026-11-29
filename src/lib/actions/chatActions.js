@@ -82,17 +82,19 @@ export const ouvrirConversation = (
  *   moment où le serveur redonne le vrai message avec sa pièce jointe.
  */
 /*
+ * @param ditAuMicro vrai quand le texte vient de la reconnaissance vocale (29/11/2026) : en cours de langue, le
+ *   serveur dit alors au professeur de juger le SON de la réponse, pas son orthographe. Tapé = faux.
  * @param sonJuste le verdict de la voix (04/11/2026) : vrai ou faux quand ce tour
  *   est un son demandé par le professeur et jugé par le serveur, null sinon. La
  *   bulle écrit alors « Bonne prononciation » ou « On réessaie » à la place du texte.
  */
 export const envoyerMessage = (
   conversationId, contenu, secondesRestantes = null, pieceJointeIds = null, piecesJointes = null,
-  vitesseEcoute = null, sonJuste = null,
+  vitesseEcoute = null, sonJuste = null, ditAuMicro = false,
 ) => ({
   type: MESSAGE_SEND_REQUEST,
   payload: {
-    conversationId, contenu, secondesRestantes, pieceJointeIds, piecesJointes, vitesseEcoute, sonJuste,
+    conversationId, contenu, secondesRestantes, pieceJointeIds, piecesJointes, vitesseEcoute, sonJuste, ditAuMicro,
   },
 });
 

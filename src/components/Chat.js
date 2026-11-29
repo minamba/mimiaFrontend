@@ -3955,7 +3955,7 @@ export default function Chat() {
   }, []);
 
   const envoyerTexte = useCallback(
-    (contenu, { sonJuste = null } = {}) => {
+    (contenu, { sonJuste = null, auMicro = false } = {}) => {
       // En pause, rien ne part : le texte reste, et repartira à la reprise.
       if (enPauseRef.current) return;
 
@@ -4123,9 +4123,14 @@ export default function Chat() {
           ? marquerEnonce(charge)
           : charge;
 
+      // DIT AU MICRO (29/11/2026) : la réponse vient de la reconnaissance vocale. En cours de langue, le serveur
+      // dit alors au professeur de juger le SON (« se » transcrit « C »), jamais pour un texte tapé — où
+      // l'orthographe compte (« yama » tapé pour « llama » reste faux). Pas pour un son déjà jugé ni un document.
+      const ditAuMicro = auMicro && sonJuste === null && !documentPret;
+
       dispatch(envoyerMessage(
         conversation.id, aEnvoyer, restantRef.current, documentsPrets, piecesJointesApercu,
-        vitesseEcouteRef.current, sonJuste,
+        vitesseEcouteRef.current, sonJuste, ditAuMicro,
       ));
       viderSaisie();
 
@@ -4302,7 +4307,7 @@ export default function Chat() {
         }
 
         assemblageRef.current = { texte: '', minuteur: null };
-        if (complet.trim()) envoyerTexte(complet);
+        if (complet.trim()) envoyerTexte(complet, { auMicro: true });
       };
 
       const minuteur = setTimeout(tenter, delai);
@@ -5006,7 +5011,8 @@ export default function Chat() {
     // Ce que le micro a encore en route décrit une parole déjà envoyée : il
     // ne doit pas la renvoyer en second message (26/10/2026).
     ecouteRef.current?.oublierLeTourEnCours?.();
-    envoyerTexte(saisie);
+    // Le champ rempli par le micro et jamais touché au clavier : c'est une réponse dite (29/11/2026).
+    envoyerTexte(saisie, { auMicro: !saisieTapeeRef.current });
   };
 
   const auClavier = (evenement) => {
@@ -5053,7 +5059,7 @@ export default function Chat() {
     ecouteRef.current?.oublierLeTourEnCours?.();
     // Entrée au clavier : le curseur reviendra dans le champ (voir `champSaisieRef`).
     rendreLeCurseurRef.current = true;
-    envoyerTexte(saisie);
+    envoyerTexte(saisie, { auMicro: !saisieTapeeRef.current });
   };
 
   /**
@@ -5576,7 +5582,7 @@ export default function Chat() {
           // moteur ne l'envoie pas à sa place — ni ne l'écrase.
           if (saisieTapeeRef.current) return;
 
-          envoyerTexte(enMaths(texte));
+          envoyerTexte(enMaths(texte), { auMicro: true });
           return;
         }
 
@@ -5748,7 +5754,7 @@ export default function Chat() {
       return;
     }
 
-    envoyerTexte(complet);
+    envoyerTexte(complet, { auMicro: true });
   };
 
   const envoyerParLeGardienRef = useRef(envoyerParLeGardien);
@@ -5900,7 +5906,7 @@ export default function Chat() {
       envoiParoleRef.current = false;
       setEnvoiParole(false);
 
-      if (texte) envoyerTexte(enMaths(texte));
+      if (texte) envoyerTexte(enMaths(texte), { auMicro: true });
       else setSaisie('');
     };
 

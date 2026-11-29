@@ -93,7 +93,7 @@ function* ouvrirConversationSaga(action) {
 function creerCanalStream(
   conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
   controleId, mode, epreuveCode, vitesseEcoute, sonJuste = null, figureIncomprise = null,
-  nouvelleSeance = false,
+  nouvelleSeance = false, ditAuMicro = false,
 ) {
   return eventChannel((emit) => {
     const controller = new AbortController();
@@ -140,7 +140,9 @@ function creerCanalStream(
     else {
       flux = envoyerMessageStream(
         conversationId, contenu,
-        { ...options, secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste, figureIncomprise },
+        {
+          ...options, secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste, figureIncomprise, ditAuMicro,
+        },
       );
     }
 
@@ -175,7 +177,7 @@ function* envoyerMessageSaga(action) {
     conversationId, contenu = null, annonce = null,
     secondesRestantes = null, pieceJointeIds = null, dureeChoisieMinutes = null,
     controleId = null, mode = null, epreuveCode = null, vitesseEcoute = null, sonJuste = null,
-    nouvelleSeance = false,
+    nouvelleSeance = false, ditAuMicro = false,
   } = action.payload;
 
   // LA FIGURE QUE L'ÉCRAN N'A PAS PU DESSINER (11/11/2026) : lue dans le dernier message du professeur, renvoyée avec
@@ -191,7 +193,7 @@ function* envoyerMessageSaga(action) {
   const canal = yield call(
     creerCanalStream,
     conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
-    controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise, nouvelleSeance,
+    controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise, nouvelleSeance, ditAuMicro,
   );
 
   try {

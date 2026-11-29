@@ -82,7 +82,8 @@ export const terminerForfait = (conversationId) =>
  */
 export const envoyerMessageStream = (conversationId, contenu, options = {}) => {
   const {
-    secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste = null, figureIncomprise = null, ...flux
+    secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste = null, figureIncomprise = null, ditAuMicro = false,
+    ...flux
   } = options;
 
   // Le chronomètre est tenu ici, dans le navigateur : le serveur ne sait pas
@@ -101,6 +102,8 @@ export const envoyerMessageStream = (conversationId, contenu, options = {}) => {
     {
       contenu, secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste,
       ...(figureIncomprise?.length ? { figureIncomprise } : {}),
+      // DIT AU MICRO (29/11/2026) : seulement quand c'est vrai — un message tapé n'envoie rien de plus.
+      ...(ditAuMicro ? { ditAuMicro: true } : {}),
     },
     flux,
   );
