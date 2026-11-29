@@ -189,3 +189,74 @@ describe('v2 : interpellations courtes — elles partent au professeur', () => {
     expect(estUnMessagePourLeProfesseur('Bonjour madame', 'Le chat dort.')).toBe(false);
   });
 });
+
+/**
+ * v3 — contrôle d'Omar du 23/11/2026, décisions du coordinateur : « dans le
+ * doute, c'est de la COPIE ». Une copie envoyée au professeur est le bug
+ * d'origine ; une question restée dans la copie, l'enfant la reposera.
+ */
+describe('v3 (B2) : sans interpellation, moins de quatre mots pleins = copie', () => {
+  test.each([
+    ['il fé bo', 'Il fait beau.'],
+    ['un bo kado', 'Un beau cadeau.'],
+    ['nou alon a lecol', 'Nous allons à l’école.'],
+    ['nou zalon a lécol', 'Nous allons à l’école.'],
+    ['le zenfan rigol', 'Les enfants rigolent.'],
+    ['ojourdui il plé', 'Aujourd’hui, il pleut.'],
+  ])('« %s » sous « %s »', (ligne, dicte) => {
+    expect(estUnMessagePourLeProfesseur(ligne, dicte)).toBe(false);
+  });
+
+  test('quatre mots pleins sans aucun mot dicté : message', () => {
+    expect(estUnMessagePourLeProfesseur('mamie viendra demain matin', 'Le chat dort.')).toBe(true);
+  });
+});
+
+describe('v3 (B1) : la dictée commence ainsi, fautes d’enfant comprises = copie', () => {
+  test.each([
+    ['je sais pas nagé', 'Je ne sais pas nager.'],
+    ['jai fini mes devoir', 'J’ai fini mes devoirs.'],
+    ['je nai pas faim', 'Je n’ai pas faim.'],
+    ['je suis perdue dans la foret', 'Je suis perdu dans la forêt.'],
+    ['je suis fatigue ce soir', 'Je suis fatiguée ce soir.'],
+  ])('« %s » sous « %s »', (ligne, dicte) => {
+    expect(estUnMessagePourLeProfesseur(ligne, dicte)).toBe(false);
+  });
+
+  test('la même ouverture sous une autre dictée reste un message', () => {
+    expect(estUnMessagePourLeProfesseur('je sais pas nagé', 'Le chat dort.')).toBe(true);
+    expect(estUnMessagePourLeProfesseur('est ce que chat prend un s', 'Les chats dorment.')).toBe(true);
+  });
+});
+
+describe('v3 (B6) : appels, hésitations, question en fin de ligne = message', () => {
+  test.each([
+    ['madame comment on écrit chat'],
+    ['maîtresse je sais pas'],
+    ['euh je sais pas'],
+    ['mais je comprends pas'],
+    ['chat ça s écrit comment'],
+    ['on écrit chat comment'],
+    ['je n’y arrive pas'],
+    ['j’y arrive pas'],
+    ['je ny arrive pas'],
+    ['madame je comprends pas chat'],
+    ['dis-moi comment on écrit chat'],
+  ])('« %s » pendant « Le chat dort. »', (ligne) => {
+    expect(estUnMessagePourLeProfesseur(ligne, 'Le chat dort.')).toBe(true);
+  });
+
+  test('le prénom du professeur en tête', () => {
+    expect(estUnMessagePourLeProfesseur('Nora comment on écrit chat', 'Le chat dort.', 'Nora')).toBe(true);
+    expect(estUnMessagePourLeProfesseur('dis Nora tu peux répéter', 'Le chat dort.', 'Nora')).toBe(true);
+    expect(partagerLeRendu([], 'Nora je sais pas', 'Le chat dort.', 'Nora').message).toBe('Nora je sais pas');
+  });
+
+  test('un appel que la dictée contient reste de la copie', () => {
+    expect(estUnMessagePourLeProfesseur('madame durand et gentille', 'Madame Durand est gentille.')).toBe(false);
+  });
+
+  test('« comment » en fin de ligne quand la dictée le contient : copie', () => {
+    expect(estUnMessagePourLeProfesseur('je sais pas comment', 'Je ne sais pas comment.')).toBe(false);
+  });
+});

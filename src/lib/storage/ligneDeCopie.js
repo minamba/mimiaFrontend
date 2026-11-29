@@ -27,8 +27,23 @@
  * commence ainsi.
  */
 
+/**
+ * Les élisions COLLÉES par un enfant qui oublie l'apostrophe (v3, contrôle
+ * d'Omar du 23/11/2026) : « jai » = « j ai », « nai » = « n ai », « cest » =
+ * « c est ». Liste fermée : on ne découpe que ces formes.
+ */
+const ELISIONS_COLLEES = new Map([
+  ['jai', ['j', 'ai']], ['nai', ['n', 'ai']], ['cest', ['c', 'est']],
+  ['ny', ['n', 'y']], ['jy', ['j', 'y']], ['jen', ['j', 'en']],
+  ['jarrive', ['j', 'arrive']], ['narrive', ['n', 'arrive']],
+]);
+
 /** Le texte réduit à ses mots nus : sans accents, sans ponctuation, en bas de casse. */
 function mots(texte) {
+  return motsBruts(texte).flatMap((m) => ELISIONS_COLLEES.get(m) ?? [m]);
+}
+
+function motsBruts(texte) {
   return (texte ?? '')
     // « sœur », « cœur », « ex æquo » : NFD ne décompose pas les ligatures,
     // qui seraient sinon effacées (« sœur » → « s ur »).
@@ -115,8 +130,8 @@ function estUnMotDicte(mot, dictes) {
  */
 const ADRESSE_AU_PROFESSEUR = new RegExp(
   '^\\s*(?:'
-  + "je\\s+(?:voudrais|veux|voulais|peux|comprends|n['’]?ai\\s+pas|ne\\s+comprends|sais\\s+pas|ne\\s+sais|suis\\s+(?:perdue?|fatigu[eé]e?)|ai\\s+fini|ai\\s+pas\\s+compris)"
-  + "|j['’]?\\s*(?:ai\\s+fini|ai\\s+pas\\s+compris|ai\\s+une\\s+question|arrive\\s+pas|comprends\\s+pas)"
+  + "je\\s+(?:voudrais|veux|voulais|peux|comprends|n['’]?ai\\s+pas|ne\\s+comprends|sais\\s+pas|ne\\s+sais|suis\\s+(?:perdue?|fatigu[eé]e?)|ai\\s+fini|ai\\s+pas\\s+compris|n['’]?\\s*y\\s+arrive|y\\s+arrive)"
+  + "|j['’]?\\s*(?:ai\\s+fini|ai\\s+pas\\s+compris|ai\\s+une\\s+question|arrive\\s+pas|comprends\\s+pas|y\\s+arrive)"
   + '|tu\\s+(?:peux|pourrais|veux)|peux[- ]tu|pourrais[- ]tu|est[- ]ce\\s+qu'
   + "|on\\s+(?:peut|pourrait|fait|arr[eê]te)|c['’]\\s*est\\s+(?:quoi|fini|termin[eé])|qu['’]\\s*est[- ]ce"
   + '|comment\\b|pourquoi\\b'
@@ -132,18 +147,91 @@ const ADRESSE_AU_PROFESSEUR = new RegExp(
  * SAUF si le texte dicté contient ce même début (« Raconte-moi une histoire,
  * dit Léa. » : l'élève recopie, il ne demande rien).
  */
-function interpelleLeProfesseur(ligne, texteDicte) {
-  const texte = ligne ?? '';
-  const debut = ADRESSE_AU_PROFESSEUR.exec(texte);
+/**
+ * Les mots qui APPELLENT le professeur (v3) : « madame comment on écrit
+ * chat », « Nora je sais pas ». En tête de ligne, ils font de la ligne un
+ * message à coup sûr — sauf si la dictée elle-même les contient.
+ */
+const APPELS = new Set(['madame', 'maitresse', 'monsieur', 'maitre', 'prof']);
+
+/**
+ * Les mots d'hésitation, en tête de ligne : « euh je sais pas », « mais je
+ * comprends pas », « dis tu peux répéter ». Ils ne disent rien à eux seuls :
+ * on les saute, et c'est la suite qui décide.
+ */
+const HESITATIONS = new Set(['euh', 'heu', 'bah', 'ben', 'mais', 'dis']);
+
+/** « chat ça s'écrit comment », « on écrit chat comment » : la question en fin de ligne. */
+const QUESTION_EN_FIN = /(?:^|[^\p{L}])(comment|pourquoi)[\s?!.]*$/iu;
+
+/**
+ * Retire les appels et les hésitations de tête. Rend le reste de la ligne
+ * (texte brut) et le mot d'appel trouvé, s'il y en a un.
+ */
+function sansLaTete(ligne, prenomProfesseur) {
+  const prenom = mots(prenomProfesseur)[0];
+  let reste = ligne ?? '';
+  let appel = null;
+
+  for (;;) {
+    // « dis-moi… » est déjà une demande : on ne saute pas son « dis ».
+    if (ADRESSE_AU_PROFESSEUR.test(reste)) break;
+    const tete = /^[\s,;:!.…-]*([\p{L}'’]+)[\s,;:!.…-]*/u.exec(reste);
+    if (!tete) break;
+    const mot = motsBruts(tete[1])[0];
+    if (APPELS.has(mot) || (prenom && mot === prenom)) appel = appel ?? mot;
+    else if (!HESITATIONS.has(mot)) break;
+    reste = reste.slice(tete[0].length);
+  }
+
+  return { reste, appel };
+}
+
+/**
+ * Chaque mot PLEIN de l'ouverture est-il un mot dicté (fautes comprises) ?
+ * « je sais pas nagé » sous « Je ne sais pas nager » : « sais » est dicté,
+ * l'enfant recopie. « ne » est ignoré (l'enfant l'oublie, ou le dicté l'omet).
+ *
+ * Une ouverture SANS mot plein (« est-ce qu ») garde la règle exacte : la
+ * suite de mots doit se trouver telle quelle dans la dictée.
+ */
+function ouvertureDictee(ouverture, texteDicte) {
+  const siens = mots(ouverture).filter((m) => m !== 'ne' && m !== 'n');
+  const dicte = mots(texteDicte).filter((m) => m !== 'ne' && m !== 'n');
+  const pleins = siens.filter((m) => !MOTS_OUTILS.has(m));
+
+  if (pleins.length === 0) {
+    return ` ${dicte.join(' ')} `.includes(` ${siens.join(' ')} `);
+  }
+
+  const dictes = new Set(dicte.filter((m) => !MOTS_OUTILS.has(m)));
+  return pleins.every((m) => estUnMotDicte(m, dictes));
+}
+
+function interpelleLeProfesseur(ligne, texteDicte, prenomProfesseur) {
+  const { reste, appel } = sansLaTete(ligne, prenomProfesseur);
+  const dictes = new Set(mots(texteDicte));
+
+  // UN APPEL EXPLICITE EN TÊTE (« madame… », « Nora… ») : c'est un message,
+  // même si la suite reprend la dictée — sauf si la dictée contient ce mot
+  // (« Madame Durand est gentille. »).
+  if (appel && !dictes.has(appel)) return mots(reste).length > 0;
+
+  // UNE QUESTION EN FIN DE LIGNE (« chat ça s'écrit comment ») — sauf si la
+  // dictée contient ce mot.
+  const fin = QUESTION_EN_FIN.exec(reste);
+  if (fin && !dictes.has(fin[1].toLowerCase())) return true;
+
+  const debut = ADRESSE_AU_PROFESSEUR.exec(reste);
   if (!debut) return false;
 
   // Jusqu'à la fin du dernier mot touché : « est-ce qu » → « est-ce que ».
-  let fin = debut.index + debut[0].length;
-  while (fin < texte.length && /\p{L}/u.test(texte[fin])) fin += 1;
+  let finOuverture = debut.index + debut[0].length;
+  while (finOuverture < reste.length && /\p{L}/u.test(reste[finOuverture])) finOuverture += 1;
 
-  const ouverture = mots(texte.slice(0, fin)).join(' ');
-  const dicte = ` ${mots(texteDicte).join(' ')} `;
-  return !dicte.includes(` ${ouverture} `);
+  // DANS LE DOUTE, C'EST DE LA COPIE (v3) : si la dictée commence ainsi,
+  // même avec les fautes d'un enfant, il recopie.
+  return !ouvertureDictee(reste.slice(0, finOuverture), texteDicte);
 }
 
 /**
@@ -153,8 +241,9 @@ function interpelleLeProfesseur(ligne, texteDicte) {
  * @param {string} ligne      ce que l'élève vient de taper
  * @param {string} texteDicte ce qui a été dicté depuis le début de la dictée
  *                            (vide ou absent s'il est inconnu)
+ * @param {string} [prenomProfesseur] le prénom du professeur (« Nora… »)
  */
-export function estUnMessagePourLeProfesseur(ligne, texteDicte) {
+export function estUnMessagePourLeProfesseur(ligne, texteDicte, prenomProfesseur) {
   const siens = mots(ligne);
 
   // Trois mots au moins : un mot isolé, deux mots, c'est de la copie — même
@@ -164,7 +253,7 @@ export function estUnMessagePourLeProfesseur(ligne, texteDicte) {
   // ELLE INTERPELLE LE PROFESSEUR (« je sais pas », « tu peux répéter le mot
   // chat », « c'est quoi un kangourou ») : c'est un message, même si elle
   // cite un mot dicté et même sans texte dicté connu.
-  if (interpelleLeProfesseur(ligne, texteDicte)) return true;
+  if (interpelleLeProfesseur(ligne, texteDicte, prenomProfesseur)) return true;
 
   const dictes = new Set(mots(texteDicte).filter((m) => !MOTS_OUTILS.has(m)));
 
@@ -172,8 +261,13 @@ export function estUnMessagePourLeProfesseur(ligne, texteDicte) {
   // interpelle le professeur quitte la copie.
   if (dictes.size === 0) return false;
 
+  // DANS LE DOUTE, C'EST DE LA COPIE (v3, contrôle d'Omar du 23/11/2026) :
+  // une copie envoyée au professeur est le bug d'origine. Sans interpellation,
+  // une ligne ne part que si elle a AU MOINS QUATRE mots pleins — « il fé
+  // bo », « un bo kado », « nou alon a lecol » restent de la copie, même si
+  // aucun de leurs mots ne ressemble à un mot dicté.
   const pleins = siens.filter((m) => !MOTS_OUTILS.has(m));
-  if (pleins.length < 2) return false;
+  if (pleins.length < 4) return false;
 
   // UN SEUL MOT DICTÉ SUFFIT POUR QUE CE SOIT DE LA COPIE. Un enfant de CP
   // écrit ce qu'il entend (« lé zanfan jou o balon ») : la plupart de ses
@@ -192,13 +286,13 @@ export function estUnMessagePourLeProfesseur(ligne, texteDicte) {
  *
  * @returns {{ copie: string[], message: string }} `message` vide s'il n'y en a pas
  */
-export function partagerLeRendu(lignes, reste, texteDicte) {
+export function partagerLeRendu(lignes, reste, texteDicte, prenomProfesseur) {
   const copie = (lignes ?? []).map((l) => (l ?? '').trim()).filter(Boolean);
   const derniere = (reste ?? '').trim();
 
   if (!derniere) return { copie, message: '' };
 
-  if (estUnMessagePourLeProfesseur(derniere, texteDicte)) return { copie, message: derniere };
+  if (estUnMessagePourLeProfesseur(derniere, texteDicte, prenomProfesseur)) return { copie, message: derniere };
 
   return { copie: [...copie, derniere], message: '' };
 }

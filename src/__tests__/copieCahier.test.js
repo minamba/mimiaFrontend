@@ -103,3 +103,12 @@ describe('marquerCopieAuClavier', () => {
     expect(retirerMarqueurCahier(marquerCopieAuCahier(copie))).toBe(copie);
   });
 });
+
+describe('[PENDANT LA DICTÉE AU CLAVIER] (v3, 23/11/2026)', () => {
+  test('joint en fin de message, retiré à l’affichage', () => {
+    const { marquerPendantDicteeAuClavier, retirerMarqueurCahier: retirer } = require('../lib/storage/copieCahier');
+    const charge = marquerPendantDicteeAuClavier('comment on écrit chat');
+    expect(charge).toBe('comment on écrit chat\n[PENDANT LA DICTÉE AU CLAVIER]');
+    expect(retirer(charge)).toBe('comment on écrit chat');
+  });
+});

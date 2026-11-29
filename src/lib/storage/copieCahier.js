@@ -90,11 +90,27 @@ export function marquerCopieAuClavier(texte) {
 }
 
 /**
+ * UN MESSAGE ÉCRIT PENDANT UNE DICTÉE AU CLAVIER (v3, contrôle d'Omar du
+ * 23/11/2026). L'élève, panneau « Ta copie » ouvert, demande « comment on
+ * écrit chat » : la phrase part au professeur (voir `ligneDeCopie.js`), et ce
+ * fait lui dit que la dictée est EN COURS. La règle qui va avec (répondre en
+ * une phrase, ne jamais écrire ni épeler un mot de la dictée, reprendre) est
+ * dans la consigne commune du serveur, au même nom.
+ */
+const MARQUEUR_PENDANT_CLAVIER = '[PENDANT LA DICTÉE AU CLAVIER]';
+const MOTIF_PENDANT_CLAVIER = /\n\[PENDANT LA DICTÉE AU CLAVIER\]$/;
+
+/** Joint le fait « dictée au clavier en cours » au message de l'élève. */
+export function marquerPendantDicteeAuClavier(texte) {
+  return `${texte}\n${MARQUEUR_PENDANT_CLAVIER}`;
+}
+
+/**
  * Retire le marqueur pour l'affichage.
  *
  * Il est écrit POUR LE PROFESSEUR. L'élève, lui, a dit « j'ai fini » — il n'a
  * pas récité un état technique, et sa bulle doit montrer ce qu'il a dit.
  */
 export function retirerMarqueurCahier(texte) {
-  return (texte ?? '').replace(MOTIF, '').replace(MOTIF_CLAVIER, '');
+  return (texte ?? '').replace(MOTIF, '').replace(MOTIF_CLAVIER, '').replace(MOTIF_PENDANT_CLAVIER, '');
 }

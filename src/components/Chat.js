@@ -28,6 +28,7 @@ import {
   marquerCopieAuCahier,
   marquerCopieAuClavier,
   retirerMarqueurCahier,
+  marquerPendantDicteeAuClavier,
 } from '../lib/storage/copieCahier';
 import {
   texteDicteDepuis,
@@ -3956,7 +3957,7 @@ export default function Chat() {
   }, []);
 
   const envoyerTexte = useCallback(
-    (contenu, { sonJuste = null, auMicro = false } = {}) => {
+    (contenu, { sonJuste = null, auMicro = false, pendantDicteeClavier = false } = {}) => {
       // En pause, rien ne part : le texte reste, et repartira à la reprise.
       if (enPauseRef.current) return;
 
@@ -4044,7 +4045,12 @@ export default function Chat() {
       // texte » rend celui du clavier : la question est close.
       if (texteAuCahier) setRangEcritRendu(rangEcritRef.current);
 
-      const charge = enAttenteDeCopie
+      // UN MESSAGE ÉCRIT PANNEAU « TA COPIE » OUVERT (v3, 23/11/2026) : le
+      // professeur doit savoir que la dictée est en cours — voir
+      // `marquerPendantDicteeAuClavier`.
+      const charge = pendantDicteeClavier && !documentPret
+        ? marquerPendantDicteeAuClavier(propre)
+        : enAttenteDeCopie
         ? marquerCopieAuCahier(propre)
         : copieAuClavier
           ? marquerCopieAuClavier(propre)
@@ -5036,10 +5042,10 @@ export default function Chat() {
       // copie de dictée. Une phrase qui ne reprend presque rien de ce qui a
       // été dicté est un message : elle part au professeur, la copie reste
       // telle quelle. Voir `ligneDeCopie.js`.
-      if (estUnMessagePourLeProfesseur(ligne, texteDicteEnCours())) {
+      if (estUnMessagePourLeProfesseur(ligne, texteDicteEnCours(), conversation?.profPrenom)) {
         ecouteRef.current?.oublierLeTourEnCours?.();
         rendreLeCurseurRef.current = true;
-        envoyerTexte(saisie);
+        envoyerTexte(saisie, { pendantDicteeClavier: true });
         return;
       }
 
@@ -5111,12 +5117,12 @@ export default function Chat() {
     // reste dans le champ n'est pris que s'il RESSEMBLE à la copie — même
     // règle qu'Entrée (22/11/2026) : une phrase pour le professeur ne part
     // jamais avec le marqueur de copie rendue. Voir `partagerLeRendu`.
-    const { copie: lignes, message } = partagerLeRendu(copieDictee, saisie, texteDicteEnCours());
+    const { copie: lignes, message } = partagerLeRendu(copieDictee, saisie, texteDicteEnCours(), conversation?.profPrenom);
 
     if (message && lignes.length === 0) {
       // Rien d'écrit pour la copie : c'est un message, la copie reste ouverte.
       ecouteRef.current?.oublierLeTourEnCours?.();
-      envoyerTexte(message);
+      envoyerTexte(message, { pendantDicteeClavier: true });
       return;
     }
 
