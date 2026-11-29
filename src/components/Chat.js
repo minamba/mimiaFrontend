@@ -16,7 +16,7 @@ import {
   mesurerEcoute, mesurerVoix, mesurerTrouVoix, nouvelleSeanceDeMesure,
 } from '../lib/api/mesuresApi';
 import {
-  departDeLaSeance, ecouleDepuisLeDepart, oublierLeDepart,
+  departDeLaSeance, departGarde, ecouleDepuisLeDepart, oublierLeDepart,
   pauseEnregistree, poserPause, leverPause,
 } from '../lib/storage/departSeance';
 import { sortirDeSeance } from '../lib/storage/sortieDeSeance';
@@ -1173,6 +1173,11 @@ export default function Chat() {
   const [secondes, setSecondes] = useState(
     () => ecouleDepuisLeDepart({ eleveId, matiereId, seance: 1 }),
   );
+
+  // UNE NOUVELLE SÉANCE, PAS UN RECHARGEMENT (signalement #74 v2) : aucun départ
+  // gardé pour elle (« Quitter » l'efface, un F5 le garde). Lu au PREMIER rendu,
+  // avant que le chronomètre n'en pose un — y compris au double montage de React.
+  const [nouvelleSeance] = useState(() => !departGarde({ eleveId, matiereId, seance: 1 }));
 
   // Numéro de la séance dans cette visite. Sert uniquement à faire repartir le
   // chronomètre quand l'élève en relance une : changer cette valeur suffit à
@@ -2783,7 +2788,7 @@ export default function Chat() {
 
     dispatch(ouvrirConversation(
       Number(eleveId), Number(matiereId), dejaFinie, dureeSeance, controleId,
-      modeSeance, epreuveCode,
+      modeSeance, epreuveCode, nouvelleSeance,
     ));
     if (liste.length === 0) dispatch(chargerEleves());
 

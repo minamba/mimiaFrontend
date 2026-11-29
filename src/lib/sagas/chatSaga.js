@@ -38,7 +38,7 @@ import {
 function* ouvrirConversationSaga(action) {
   const {
     eleveId, matiereId, seanceFinie, dureeChoisieMinutes, controleId,
-    mode = null, epreuveCode = null,
+    mode = null, epreuveCode = null, nouvelleSeance = false,
   } = action.payload;
 
   try {
@@ -71,7 +71,7 @@ function* ouvrirConversationSaga(action) {
       yield put({
         type: ACCUEIL_REQUEST,
         payload: {
-          conversationId: conversation.id, dureeChoisieMinutes, controleId, mode, epreuveCode,
+          conversationId: conversation.id, dureeChoisieMinutes, controleId, mode, epreuveCode, nouvelleSeance,
         },
       });
     }
@@ -93,6 +93,7 @@ function* ouvrirConversationSaga(action) {
 function creerCanalStream(
   conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
   controleId, mode, epreuveCode, vitesseEcoute, sonJuste = null, figureIncomprise = null,
+  nouvelleSeance = false,
 ) {
   return eventChannel((emit) => {
     const controller = new AbortController();
@@ -131,7 +132,7 @@ function creerCanalStream(
     if (annonce) flux = annonceStream(conversationId, annonce, options);
     else if (contenu === null) {
       flux = accueilStream(
-        conversationId, options, dureeChoisieMinutes, controleId, mode, epreuveCode,
+        conversationId, options, dureeChoisieMinutes, controleId, mode, epreuveCode, nouvelleSeance,
       );
     }
     // Le temps restant n'accompagne que le message de l'élève : les annonces
@@ -174,6 +175,7 @@ function* envoyerMessageSaga(action) {
     conversationId, contenu = null, annonce = null,
     secondesRestantes = null, pieceJointeIds = null, dureeChoisieMinutes = null,
     controleId = null, mode = null, epreuveCode = null, vitesseEcoute = null, sonJuste = null,
+    nouvelleSeance = false,
   } = action.payload;
 
   // LA FIGURE QUE L'ÉCRAN N'A PAS PU DESSINER (11/11/2026) : lue dans le dernier message du professeur, renvoyée avec
@@ -189,7 +191,7 @@ function* envoyerMessageSaga(action) {
   const canal = yield call(
     creerCanalStream,
     conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
-    controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise,
+    controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise, nouvelleSeance,
   );
 
   try {

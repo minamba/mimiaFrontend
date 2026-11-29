@@ -63,11 +63,11 @@ export const FORFAIT_ATTEINT = 'FORFAIT_ATTEINT';
  */
 export const ouvrirConversation = (
   eleveId, matiereId, seanceFinie = false, dureeChoisieMinutes = null, controleId = null,
-  mode = null, epreuveCode = null,
+  mode = null, epreuveCode = null, nouvelleSeance = false,
 ) => ({
   type: CONVERSATION_OPEN_REQUEST,
   payload: {
-    eleveId, matiereId, seanceFinie, dureeChoisieMinutes, controleId, mode, epreuveCode,
+    eleveId, matiereId, seanceFinie, dureeChoisieMinutes, controleId, mode, epreuveCode, nouvelleSeance,
   },
 });
 

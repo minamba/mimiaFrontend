@@ -122,6 +122,27 @@ export function ecouleDepuisLeDepart({ eleveId, matiereId, seance }) {
 }
 
 /**
+ * UN DÉPART EST-IL DÉJÀ GARDÉ POUR CETTE SÉANCE ? Sans rien enregistrer.
+ *
+ * Non : c'est une NOUVELLE séance (« Quitter » efface le départ, voir
+ * `oublierLeDepart`). Oui : un rechargement de la même séance. Le serveur ne
+ * sait pas faire cette différence quand l'élève revient moins d'une minute
+ * après « Quitter » (signalement #74 v2) : l'accueil la lui transmet.
+ */
+export function departGarde({ eleveId, matiereId, seance }) {
+  const enregistre = lire();
+
+  return Boolean(
+    enregistre
+    && enregistre.eleveId === eleveId
+    && enregistre.matiereId === matiereId
+    && enregistre.seance === seance
+    && typeof enregistre.depart === 'number'
+    && pasPerimee(enregistre, Date.now()),
+  );
+}
+
+/**
  * LA PAUSE SURVIT AU RECHARGEMENT, COMME LE DÉPART — Camara, le 03/11/2026. Un F5
  * pendant une pause la laisse en place : sans quoi le compteur repartirait tout
  * seul, et tout le temps de pause serait perdu d'un coup.

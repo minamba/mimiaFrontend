@@ -188,16 +188,18 @@ export const chargerPieceJointe = async (conversationId, pieceId) => {
  * @param mode d'où vient l'élève ('controle', 'bilan', 'examen') ; absent pour
  *   un cours normal, que le serveur pose alors lui-même.
  * @param epreuveCode l'épreuve préparée, en mode 'examen'.
+ * @param nouvelleSeance aucun départ gardé pour cette séance : ce n'est pas un
+ *   rechargement (signalement #74 v2). Envoyé seulement quand il est vrai.
  */
 export const accueilStream = (
   conversationId, options, dureeChoisieMinutes = null, controleId = null,
-  mode = null, epreuveCode = null,
+  mode = null, epreuveCode = null, nouvelleSeance = false,
 ) =>
   consommerFlux(
     `/conversations/${conversationId}/accueil`,
-    dureeChoisieMinutes || controleId || mode || epreuveCode
+    dureeChoisieMinutes || controleId || mode || epreuveCode || nouvelleSeance
       ? {
-        dureeChoisieMinutes, controleId, mode, epreuveCode,
+        dureeChoisieMinutes, controleId, mode, epreuveCode, ...(nouvelleSeance ? { nouvelleSeance: true } : {}),
       }
       : null,
     options,
