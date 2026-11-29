@@ -27,6 +27,15 @@ export const rejeterAnnale = (id) => httpClient.post(`${base}/${id}/rejeter`);
 
 export const supprimerAnnale = (id) => httpClient.delete(`${base}/${id}`);
 
+/** Les actions groupées (29/11/2026). Valider tout : `{ validees }`. */
+export const validerToutesAnnales = () => httpClient.post(`${base}/valider-tout`);
+
+/** Réécrire toutes les fiches, validées comprises (arrière-plan, ≈ 0,06 $ pièce). */
+export const regenererToutesAnnales = () => httpClient.post(`${base}/regenerer-tout`);
+
+/** Supprimer tous les sujets, fiches et PDF : `{ supprimes }`. */
+export const supprimerToutesAnnales = () => httpClient.delete(`${base}/tout`);
+
 /** Le PDF d'un sujet, en blob (route réservée aux administrateurs). */
 export const getPdfAnnale = (id, documentId) =>
   httpClient.get(`${base}/${id}/documents/${documentId}`, { responseType: 'blob' });

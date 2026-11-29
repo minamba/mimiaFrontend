@@ -55,6 +55,8 @@
   font-weight: 700;
 }
 
+.annx-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+
 .annx-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 .annx-filtres label { display: grid; gap: 4px; font-size: 14px; }
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   chercherAnnales, deposerAnnale, genererFicheAnnale, genererToutesFiches, getAnnales, getPdfAnnale,
-  modifierFicheAnnale, rejeterAnnale, supprimerAnnale, validerAnnale,
+  modifierFicheAnnale, regenererToutesAnnales, rejeterAnnale, supprimerAnnale, supprimerToutesAnnales,
+  validerAnnale, validerToutesAnnales,
 } from '../lib/api/annalesApi';
 import Loader from './Loader';
 import './annales.css';
@@ -91,12 +92,13 @@ function Sujet({ sujet, occupe, onAction }) {
             Valider
           </button>
         )}
-        {sujet.statut !== 'VALIDEE' && (
-          <button type="button" className="btn-ghost" disabled={occupe}
-            onClick={() => onAction(() => genererFicheAnnale(sujet.id), true)}>
-            {sujet.fiche ? 'Réécrire la fiche' : 'Écrire la fiche'} (≈ 0,06 $)
-          </button>
-        )}
+        {/* SUR TOUTES LES FICHES, validées comprises (29/11/2026, Camara : « refaire la description »). Une fiche
+            validée réécrite repasse « à valider ». */}
+        <button type="button" className="btn-ghost" disabled={occupe}
+          title={sujet.statut === 'VALIDEE' ? 'La fiche réécrite repassera « à valider »' : undefined}
+          onClick={() => onAction(() => genererFicheAnnale(sujet.id), true)}>
+          {sujet.fiche ? 'Réécrire la fiche' : 'Écrire la fiche'} (≈ 0,06 $)
+        </button>
         {sujet.statut === 'A_VALIDER' && (
           <button type="button" className="btn-ghost" disabled={occupe}
             onClick={() => onAction(() => rejeterAnnale(sujet.id))}>
@@ -173,6 +175,9 @@ export default function AnnalesAdmin() {
   // LE FILTRE PAR DIPLÔME (29/11/2026, Camara) : 43 épreuves d'un coup, c'est illisible.
   const [diplome, setDiplome] = useState('');
   const [statut, setStatut] = useState('');
+  // Les actions groupées qui coûtent ou détruisent se confirment d'un second clic.
+  const [confirmation, setConfirmation] = useState(null);
+  const [bilan, setBilan] = useState(null);
 
   const charger = useCallback(async () => {
     try {
@@ -299,6 +304,57 @@ export default function AnnalesAdmin() {
       <h3 className="annx-titre">
         Sujets {aValider > 0 && <span className="annx-compte">{aValider} à valider</span>}
       </h3>
+
+      {/* LES ACTIONS GROUPÉES (29/11/2026) — Camara : « valider toutes les fiches d'un coup, c'est trop long à la
+          main », « tout refaire », « supprimer toutes les fiches d'un coup ». */}
+      {sujets.length > 0 && (
+        <div className="annx-groupe">
+          <button type="button" className="btn btn--compact" disabled={bloque || aValider === 0}
+            onClick={() => agir(async () => {
+              const { data } = await validerToutesAnnales();
+              setBilan(`${data?.validees ?? 0} fiche(s) validée(s).`);
+            })}>
+            Valider toutes les fiches ({aValider})
+          </button>
+
+          {confirmation === 'regenerer' ? (
+            <>
+              <span className="annx-doux">Réécrire les {sujets.length} fiches, validées comprises (≈ {(sujets.length * 0.06).toFixed(2).replace('.', ',')} $) ?</span>
+              <button type="button" className="btn btn--compact" disabled={bloque}
+                onClick={() => { setConfirmation(null); agir(regenererToutesAnnales); }}>
+                Oui, tout réécrire
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => setConfirmation(null)}>Annuler</button>
+            </>
+          ) : (
+            <button type="button" className="btn-ghost" disabled={bloque} onClick={() => setConfirmation('regenerer')}>
+              Réécrire toutes les fiches
+            </button>
+          )}
+
+          {confirmation === 'supprimer' ? (
+            <>
+              <span className="annx-doux">Supprimer les {sujets.length} sujets, leurs fiches et leurs PDF ?</span>
+              <button type="button" className="btn btn--compact btn--danger" disabled={bloque}
+                onClick={() => {
+                  setConfirmation(null);
+                  agir(async () => {
+                    const { data } = await supprimerToutesAnnales();
+                    setBilan(`${data?.supprimes ?? 0} sujet(s) supprimé(s). « Chercher les sujets » les retélécharge.`);
+                  });
+                }}>
+                Oui, tout supprimer
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => setConfirmation(null)}>Annuler</button>
+            </>
+          ) : (
+            <button type="button" className="btn-ghost annx-supprimer" disabled={bloque} onClick={() => setConfirmation('supprimer')}>
+              Supprimer toutes les fiches
+            </button>
+          )}
+        </div>
+      )}
+      {bilan && <p className="annx-doux" role="status">{bilan}</p>}
       {sujets.length > 0 && (
         <div className="annx-filtres">
           <label>
