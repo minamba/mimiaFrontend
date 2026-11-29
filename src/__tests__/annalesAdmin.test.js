@@ -96,3 +96,27 @@ test('un lien collé remplace la recherche automatique', async () => {
 
   expect(chercherAnnales).toHaveBeenCalledWith(2026, 'https://www.education.gouv.fr/page-des-sujets');
 });
+
+test('#92 : une fiche coupée est signalée, ne se valide pas et sort du compte « à valider »', async () => {
+  getAnnales.mockResolvedValue({
+    data: {
+      ...DONNEES,
+      sujets: [
+        ...DONNEES.sujets,
+        {
+          id: 4, annee: 2026, epreuveCode: 'DNB_2027_HG_EMC', epreuve: 'Brevet d’histoire-géographie', diplome: 'Brevet',
+          statut: 'A_VALIDER', fiche: '## 1. Déroulé\ncroquis/schéma/fr', alerte: 'la partie « Gabarit » manque',
+          documents: [], source: 'page officielle',
+        },
+      ],
+    },
+  });
+  render(<AnnalesAdmin />);
+
+  expect(await screen.findByText(/Fiche coupée \(la partie « Gabarit » manque\)/)).toBeInTheDocument();
+  expect(screen.getByText('1 à valider')).toBeInTheDocument();
+  const boutons = screen.getAllByRole('button', { name: 'Valider' });
+  expect(boutons).toHaveLength(2);
+  expect(boutons.filter((b) => b.disabled)).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Valider toutes les fiches (1)' })).toBeEnabled();
+});

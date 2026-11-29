@@ -61,6 +61,12 @@ function Sujet({ sujet, occupe, onAction }) {
       </p>
 
       {sujet.erreur && <div className="alert">{sujet.erreur}</div>}
+      {/* #92 : une fiche coupée (calculée par le serveur) ne se valide pas : la compléter ou la réécrire. */}
+      {sujet.alerte && (
+        <div className="alert" role="alert">
+          Fiche coupée ({sujet.alerte}) : complétez-la à la main ou réécrivez-la avant de la valider.
+        </div>
+      )}
 
       {sujet.statut !== 'A_GENERER' || sujet.fiche ? (
         <details className="annx-fiche" open={sujet.statut === 'A_VALIDER'}>
@@ -86,8 +92,8 @@ function Sujet({ sujet, occupe, onAction }) {
 
       <div className="annx-actions">
         {sujet.statut === 'A_VALIDER' && (
-          <button type="button" className="btn btn--compact" disabled={occupe || modifiee}
-            title={modifiee ? 'Enregistrez d’abord la fiche' : undefined}
+          <button type="button" className="btn btn--compact" disabled={occupe || modifiee || Boolean(sujet.alerte)}
+            title={modifiee ? 'Enregistrez d’abord la fiche' : sujet.alerte ? 'Fiche coupée : à compléter ou réécrire' : undefined}
             onClick={() => onAction(() => validerAnnale(sujet.id))}>
             Valider
           </button>
@@ -223,7 +229,8 @@ export default function AnnalesAdmin() {
   const sujets = [...donnees.sujets].sort(
     (a, b) => ORDRE.indexOf(a.statut) - ORDRE.indexOf(b.statut) || b.annee - a.annee || a.epreuve.localeCompare(b.epreuve),
   );
-  const aValider = sujets.filter((s) => s.statut === 'A_VALIDER').length;
+  // Les fiches coupées (#92) ne comptent pas : « Valider toutes les fiches » les laisse de côté.
+  const aValider = sujets.filter((s) => s.statut === 'A_VALIDER' && !s.alerte).length;
   const diplomes = [...new Set(sujets.map((s) => s.diplome))].sort((a, b) => a.localeCompare(b, 'fr'));
   const visibles = sujets.filter((s) => (!diplome || s.diplome === diplome) && (!statut || s.statut === statut));
   const aEcrire = sujets.filter((s) => s.statut === 'A_GENERER' && s.annee === annee).length;
