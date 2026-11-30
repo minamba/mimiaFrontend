@@ -268,3 +268,28 @@ describe('#110 v4 — modèles à imiter et messages ordinaires (FR et ES) : AFF
     expect(extraireArdoises(message)).toEqual(['hermana']);
   });
 });
+
+/**
+ * v5 (CORRIGER d'Omar, lot 8) : l'héritage depuis le passage précédent ne lit que sa DERNIÈRE PHRASE, et en espagnol
+ * seuls l'impératif « escucha(d) » et les annonces de lecture comptent. Les 6 messages relevés par Omar s'affichent.
+ */
+describe('#110 v5 — messages ordinaires de Lucía (relevés par Omar) : AFFICHÉS', () => {
+  it.each([
+    ['[ES]¡Muy bien, Adam! Te escucho.[/ES] [ES]¿Cómo se dice "chien" en español?[/ES]', '¿Cómo se dice "chien" en español?'],
+    ['[ES]Hola Adam, hoy vamos a practicar la comprensión oral y el vocabulario.[/ES] [ES]Primero, dime cómo estás.[/ES] [ES]¿Qué tal?[/ES]', 'Primero, dime cómo estás.'],
+    ['[ES]Hola Adam, hoy vamos a practicar la comprensión oral y el vocabulario.[/ES] [ES]Primero, dime cómo estás.[/ES] [ES]¿Qué tal?[/ES]', '¿Qué tal?'],
+    ['[ES]¿Has escuchado bien?[/ES] [ES]Ahora responde a la pregunta.[/ES]', 'Ahora responde a la pregunta.'],
+    ['[ES]Escuchar es muy importante.[/ES] [ES]Hoy aprendemos el pretérito.[/ES]', 'Hoy aprendemos el pretérito.'],
+    ['Te lo repito: se dice [ES]fui[/ES].', 'se dice fui'],
+    ['[ES]Casi. Te lo repito: se dice "fui".[/ES] [ES]Yo fui al cine ayer.[/ES]', 'Yo fui al cine ayer.'],
+  ])('%s → « %s » affiché, sans carte de vitesse', (message, attendu) => {
+    expect(affiche(message)).toContain(attendu);
+    expect(extraireEcoutes(message)).toBe('');
+  });
+
+  it('les annonces d\'Adam restent reconnues dans la DERNIÈRE phrase du passage précédent', () => {
+    expect(affiche('[ES]¡Muy bien! Te escucho. Escucha bien.[/ES] [ES]Marta vive en Sevilla.[/ES]')).not.toContain('Marta');
+    expect(affiche('[ES]Casi. Te lo repito:[/ES] [ES]Yo fui al cine ayer.[/ES]')).not.toContain('Yo fui');
+    expect(affiche('[ES]Escucha bien. Hoy aprendemos el pretérito.[/ES] [ES]Ser se usa para la identidad.[/ES]')).toContain('Ser se usa');
+  });
+});

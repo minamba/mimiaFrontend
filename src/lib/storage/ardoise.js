@@ -218,8 +218,12 @@ export function extraireEcoutes(texte) {
  * (seul « redis », « répète » adressé à l'élève l'est). « Écoute, » suivi d'une virgule reste une interjection, sauf si
  * la phrase annonce un texte (« voici », « le texte », « la phrase », « l'histoire », « le dialogue », « je vais »).
  */
-const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale|(?<![\p{L}])voici\s+(?:le\s+(?:premier|prochain)\s+mot|la\s+(?:premi[èe]re|prochaine)\s+syllabe)(?![\p{L}])|(?<![\p{L}])je\s+te\s+(?:(?:l[ea]\s+|les\s+)?redis|(?:l[ea]|les)\s+r[ée]p[èe]te)(?![\p{L}])|(?<![\p{L}])esc[uú]ch\p{L}*(?![\p{L}])(?!\s*,)|(?<![\p{L}])voy\s+a\s+(?:volver\s+a\s+)?(?:re)?leer(?![\p{L}])|(?<![\p{L}])vuelvo\s+a\s+leer(?![\p{L}])|(?<![\p{L}])(?:te|os)\s+(?:lo\s+|la\s+)?(?:re)?leo(?![\p{L}])|(?<![\p{L}])te\s+(?:lo|la)\s+repito(?![\p{L}])|comprensi[oó]n\s+(?:oral|auditiva)/iu;
-const ECOUTE_SUIVIE_D_UNE_VIRGULE = /(?:(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?|(?<![\p{L}])esc[uú]ch\p{L}*)\s*,/iu;
+const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale|(?<![\p{L}])voici\s+(?:le\s+(?:premier|prochain)\s+mot|la\s+(?:premi[èe]re|prochaine)\s+syllabe)(?![\p{L}])|(?<![\p{L}])je\s+te\s+(?:(?:l[ea]\s+|les\s+)?redis|(?:l[ea]|les)\s+r[ée]p[èe]te)(?![\p{L}])|(?<![\p{L}])esc[uú]chad?(?:\s+(?:bien|atentamente|con\s+atenci[oó]n|otra\s+vez|(?:el|este|la|esta)\s+(?:texto|historia|di[aá]logo))(?![\p{L}])|\s*:|\s*[.!]?\s*$)|(?<![\p{L}])voy\s+a\s+(?:volver\s+a\s+)?(?:re)?leer(?![\p{L}])|(?<![\p{L}])vuelvo\s+a\s+leer(?![\p{L}])|(?<![\p{L}])(?:te|os)\s+(?:lo\s+|la\s+)?(?:re)?leo(?![\p{L}])|(?<![\p{L}])te\s+(?:lo|la)\s+repito\s*[:.!]?\s*$/iu;
+// v5 (lot 8, Omar) : en espagnol, seuls l'impératif « escucha(d) » (+ bien / atentamente / con atención / otra vez / le texte,
+// ou « escucha: », ou en fin de consigne) et les annonces de lecture comptent. « escucho », « escuchar », « escuchado »
+// et « comprensión oral » seule (programme de la séance) ne sont pas des annonces. « te lo repito » n'en est une que
+// s'il précède DIRECTEMENT le passage (« Te lo repito: [ES]fui[/ES] ») ; « Te lo repito: se dice [ES]fui[/ES] » est une correction.
+const ECOUTE_SUIVIE_D_UNE_VIRGULE = /(?:(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?|(?<![\p{L}])esc[uú]chad?)\s*,/iu;
 const ANNONCE_D_UN_TEXTE = /(?<![\p{L}])(?:voici|le\s+texte|la\s+phrase|l['’]histoire|le\s+dialogue|je\s+vais|voy\s+a|el\s+texto|un\s+texto|la\s+frase|la\s+historia|el\s+di[aá]logo|aqu[ií]\s+tienes)(?![\p{L}])/iu;
 // v4 (lot 8) : « Réessaie en m'écoutant bien : [ES]carro[/ES] » est un modèle à imiter (gérondif « en écoutant »).
 const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononc|pronunci|diff[ée]rence|diferencia|(?<![\p{L}])en\s+(?:m['’]\s*)?[ée]coutant(?![\p{L}])/iu;
@@ -277,8 +281,15 @@ export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(t
 
   // v4 (lot 8) : l'annonce peut être DITE DANS LA LANGUE, dans le passage d'avant (« [ES]Escucha bien, te voy a leer
   // un texto corto.[/ES] [ES]Pedro se levantó…[/ES] ») : ce passage-là s'affiche (c'est la consigne), le suivant s'écoute.
+  // v5 (Omar) : seule la DERNIÈRE PHRASE de ce passage compte (c'est la consigne qui introduit le suivant) ; un mot
+  // courant plus haut (« ¡Muy bien! Te escucho. », « hoy vamos a practicar la comprensión oral… ») n'annonce rien.
   return estPassageAEcouter(texte, precedent, passages)
-    || estAnnonceDEcoute(texte.slice(precedent.debutContenu, precedent.finContenu));
+    || estAnnonceDEcoute(dernierePhrase(texte.slice(precedent.debutContenu, precedent.finContenu)));
+}
+
+function dernierePhrase(texte) {
+  const phrases = texte.trim().split(/(?<=[.!?…])\s+/u);
+  return phrases[phrases.length - 1] ?? '';
 }
 
 function estAnnonceDEcoute(contexte) {
