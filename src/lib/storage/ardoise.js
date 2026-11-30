@@ -201,12 +201,18 @@ export function extraireEcoutes(texte) {
  * passage (« Écoute bien, je te lis… », « Réécoute juste la fin. ») — c'est sa consigne. Tout le reste
  * s'affiche ET se prononce. Un modèle à répéter (« Écoute, puis répète : … ») s'affiche aussi.
  *
- * Le contexte regardé : le texte du message AVANT le passage, hors autres passages, sur les derniers
- * caractères (une série de passages après une seule annonce reste cachée en entier). Seulement l'avant :
+ * PORTÉE DE L'ANNONCE (v2, contrôle d'Omar) : elle vaut pour le passage qui la suit et pour les passages
+ * enchaînés juste après (séparés seulement par des espaces, de la ponctuation, « et », « puis », « ou »).
+ * Dès qu'une phrase en français s'intercale (« Maintenant, réponds : »), l'annonce s'arrête : le passage
+ * suivant est jugé sur cette seule phrase (la question posée en [ES] après la lecture reste donc affichée).
+ * Le premier passage est jugé sur les derniers caractères du texte qui le précède. Seulement l'avant :
  * pendant le flux, la suite n'est pas encore arrivée, et un passage ne doit pas apparaître puis disparaître.
+ * « Écoute, c'est presque ça : … » (interjection suivie d'une virgule) et « Écoute la différence entre… »
+ * (prononciation) ne sont pas des annonces d'écoute.
  */
-const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale/iu;
-const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononce/iu;
+const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale/iu;
+const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononc|diff[ée]rence/iu;
+const SIMPLE_ENCHAINEMENT = /^[\s\p{P}]*(?:(?:et|puis|ou)(?![\p{L}])[\s\p{P}]*)*$/iu;
 const CONTEXTE_D_ECOUTE = 160;
 
 /** Les passages balisés d'un texte, toutes langues, dans l'ordre ; un passage encore ouvert va jusqu'au bout. */
@@ -238,18 +244,26 @@ function passagesDeLangue(texte) {
 
 /** Ce passage est-il annoncé comme un passage à écouter (compréhension orale) ? Voir le commentaire au-dessus. */
 export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(texte)) {
-  let avant = '';
+  let precedent = null;
   let curseur = 0;
 
   for (const p of passages) {
     if (p.debut >= passage.debut) break;
     if (p.debut < curseur) continue;
-    avant += `${texte.slice(curseur, p.debut)} `;
+    precedent = p;
     curseur = p.fin;
   }
-  avant += texte.slice(curseur, passage.debut);
 
-  const proche = avant.slice(-CONTEXTE_D_ECOUTE);
+  if (!precedent) return estAnnonceDEcoute(texte.slice(0, passage.debut));
+
+  const entre = texte.slice(precedent.fin, passage.debut);
+  return SIMPLE_ENCHAINEMENT.test(entre)
+    ? estPassageAEcouter(texte, precedent, passages)
+    : estAnnonceDEcoute(entre);
+}
+
+function estAnnonceDEcoute(contexte) {
+  const proche = contexte.slice(-CONTEXTE_D_ECOUTE);
   return ANNONCE_D_ECOUTE.test(proche) && !MODELE_A_REPETER.test(proche);
 }
 
