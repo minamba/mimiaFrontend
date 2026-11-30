@@ -120,6 +120,29 @@ describe('#120 — la conclusion est déjà dite', () => {
       + '[RAPPORT]Adam a consolidé l\'accent écrit.[/RAPPORT]\n\n[FIN_SEANCE]')).toBe(false);
   });
 
+  // 🟠 v3 d'Omar : format réel de l'app — consigne, retour à la ligne, modèle
+  // balisé ; ou consigne dans la phrase PRÉCÉDENTE.
+  test.each([
+    'Écoute bien :\n\n[ES]¡Hasta luego, Pedro![/ES]',
+    'Répète après moi :\n[ES]¡Adiós![/ES]',
+    'Nouvelle phrase à écrire :\n\n[ES]Hasta mañana, profesor.[/ES]',
+    'Lis à voix haute :\n[ES]Nos vemos el lunes.[/ES]',
+    '[ES]Escucha bien:[/ES]\n\n[ES]Adiós, mamá.[/ES]',
+    'Répète après moi. [ES]¡Adiós, mamá![/ES]',
+    '[EN]Listen and repeat. Goodbye![/EN]',
+    '[ES]Repite conmigo. Hasta mañana.[/ES]',
+    'Lis bien la phrase du tableau. [ES]Nos vemos el lunes.[/ES]',
+    'Ta dernière phrase à traduire. [EN]Goodbye, see you soon.[/EN]',
+  ])('v3 — modèle à répéter après la consigne, pas une conclusion : %s', (message) => {
+    expect(clotureDejaDite(message)).toBe(false);
+  });
+
+  test('v3 — une vraie clôture sur plusieurs lignes compte toujours', () => {
+    expect(clotureDejaDite("On s'arrête là pour aujourd'hui.\n\n[ES]¡Hasta pronto, Adam![/ES]")).toBe(true);
+    expect(clotureDejaDite('Bravo Adam, tu as bien travaillé.\n[ES]¡Hasta pronto![/ES]')).toBe(true);
+    expect(clotureDejaDite('Voici ton bilan : tu maîtrises ser et estar.\n\nÀ bientôt, Adam !')).toBe(true);
+  });
+
   test('entrées vides', () => {
     expect(clotureDejaDite('')).toBe(false);
     expect(clotureDejaDite(null)).toBe(false);

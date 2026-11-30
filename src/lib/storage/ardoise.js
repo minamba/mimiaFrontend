@@ -1059,6 +1059,8 @@ const FIN_DU_JOUR_ANNONCEE = new RegExp([
  * (« Le temps est écoulé ! La réponse était 56. Suivante : 8 x 7 ? »).
  */
 const CONSIGNE_AVANT = /\b(repete[sz]?|repetons|lis|lisez|lit|ecris|ecrivez|traduis|traduisez|dis|dites|prononce[sz]?|comment (dit on|on dit|se dit)|read|repeat|say|write|translate|repite|repetid|lee|leed|escribe|escribid|traduce|traducid|como se dice|puedes decir|sprich|lies|schreib|ripeti|leggi|scrivi)\b/;
+// « Ta dernière phrase à traduire. », « Mot à répéter. » (phrase précédente).
+const CONSIGNE_A_FAIRE = /\ba (traduire|ecrire|lire|repeter|dire|prononcer)\b|\b(listen|escucha|ecoute|ecoutez)\b/;
 const MENTION = /\b(expression|veut dire|veulent dire|signifie|se dit|means|significa|quiere decir|bedeutet|significa)\b/;
 const CHRONO = /\b(le temps est ecoule|time ?s up|se (acabo|termino) el tiempo)\b/;
 const SUITE_D_EXERCICE = /\b(suivante?|pour cette question|la reponse etait|next (question|one)|for this question|the answer was|siguiente|para esta pregunta|la respuesta era)\b/;
@@ -1078,6 +1080,23 @@ function citee(propre, index, avecConsigne) {
   const devant = avant.slice(debut);
   if (devant.includes(':')) return true;
   if (avecConsigne && CONSIGNE_AVANT.test(devant)) return true;
+
+  // #120 v3 (Omar) — format réel de l'app : la consigne est écrite, puis le
+  // modèle balisé vient sur sa propre ligne ou dans la phrase suivante
+  // (« Écoute bien :⏎⏎[ES]¡Hasta luego, Pedro![/ES] », « Répète après moi.
+  // [ES]¡Adiós![/ES] »). Le texte non vide juste avant (balises déjà
+  // remplacées par des blancs) finit par « : » → cité ; et la garde consigne
+  // s'applique aussi à la phrase PRÉCÉDENTE.
+  const precedent = avant.slice(0, debut).trimEnd();
+  if (precedent.endsWith(':')) return true;
+  if (avecConsigne) {
+    let debutPrecedente = Math.max(precedent.length - 1, 0);
+    while (debutPrecedente > 0 && !FIN_PHRASE_120.test(precedent[debutPrecedente - 1])) {
+      debutPrecedente -= 1;
+    }
+    const phrasePrecedente = precedent.slice(debutPrecedente);
+    if (CONSIGNE_AVANT.test(phrasePrecedente) || CONSIGNE_A_FAIRE.test(phrasePrecedente)) return true;
+  }
 
   // La phrase entière parle du mot (« Time's up est une expression anglaise »).
   let fin = index;
