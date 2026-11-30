@@ -454,17 +454,25 @@ export function crediter(credit, echantillons, maintenant) {
  * @param credit     les versements (voir `crediter`) ; MODIFIÉE en place — le
  *                   périmé tombe, le consommé est retiré.
  * @param maintenant l'horloge du jugement, en millisecondes.
+ * @param voixJugee  le texte est un VERDICT DE LA VOIX (`son` du serveur), pas
+ *                   une transcription : jamais impossible (voir plus bas).
  * @returns `{ impossible, secondes }` — `secondes` : le crédit disponible au
  *          moment du jugement, pour le journal.
  */
-export function jugerTranscription(texte, credit, maintenant) {
+export function jugerTranscription(texte, credit, maintenant, { voixJugee = false } = {}) {
   while (credit.length > 0 && maintenant - credit[0].t > FENETRE_CREDIT_MS) credit.shift();
 
   const disponible = credit.reduce((somme, versement) => somme + versement.n, 0);
   const secondes = disponible / FREQUENCE;
 
+  // UN VERDICT DE LA VOIX N'EST PAS UNE PAROLE — #114, retest d'Adam du 30/11/2026 : « perro » dit
+  // en une seconde revenait en « J'ai essayé de prononcer « carro ». », 35 caractères écrits PAR LE
+  // SERVEUR après avoir écouté le son. Jugé au débit d'une bouche (25 car./s), il était déclaré
+  // impossible et jeté sans bruit : aucun message, la page restait sur « Je t'écoute… ». Le débit
+  // ne garde que des phrases INVENTÉES sur du silence ; un verdict, lui, a son audio derrière par
+  // construction. Il consomme quand même le crédit : ce son ne justifiera pas une phrase de plus.
   // eslint-disable-next-line no-use-before-define
-  if (debitImpossible(texte, secondes)) return { impossible: true, secondes };
+  if (!voixJugee && debitImpossible(texte, secondes)) return { impossible: true, secondes };
 
   const propre = (texte ?? '').trim();
   let besoin = Math.ceil((propre.length / CARACTERES_PAR_SECONDE_MAX) * FREQUENCE);
@@ -1396,7 +1404,9 @@ export const ecouteTempsReel = {
             // DE TOUR — voir `jugerTranscription`. L'appariement jetait une
             // justification entière dès que le fournisseur avait clos une
             // phrase avant nous.
-            const jugement = jugerTranscription(charge.texte, credit, performance.now());
+            const jugement = jugerTranscription(charge.texte, credit, performance.now(), {
+              voixJugee: Boolean(charge.son),
+            });
             const { secondes } = jugement;
 
             // Une phrase qu'aucune bouche n'a eu le temps de dire. Voir
