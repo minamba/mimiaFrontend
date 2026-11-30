@@ -226,7 +226,8 @@ const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(
 const ECOUTE_SUIVIE_D_UNE_VIRGULE = /(?:(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?|(?<![\p{L}])esc[uú]chad?)\s*,/iu;
 const ANNONCE_D_UN_TEXTE = /(?<![\p{L}])(?:voici|le\s+texte|la\s+phrase|l['’]histoire|le\s+dialogue|je\s+vais|voy\s+a|el\s+texto|un\s+texto|la\s+frase|la\s+historia|el\s+di[aá]logo|aqu[ií]\s+tienes)(?![\p{L}])/iu;
 // v4 (lot 8) : « Réessaie en m'écoutant bien : [ES]carro[/ES] » est un modèle à imiter (gérondif « en écoutant »).
-const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononc|pronunci|diff[ée]rence|diferencia|(?<![\p{L}])en\s+(?:m['’]\s*)?[ée]coutant(?![\p{L}])/iu;
+// #96 lot 13 : formes espagnoles accentuées « repítela / repítelo / repítemela » (« repite », « repetir » déjà prises).
+const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|(?<![\p{L}])rep[ií]te(?:l[oa]s?|mel[oa])(?![\p{L}])|\brepeat\b|prononc|pronunci|diff[ée]rence|diferencia|(?<![\p{L}])en\s+(?:m['’]\s*)?[ée]coutant(?![\p{L}])/iu;
 // Dit À l'élève (« je te le redis », « je te le répète », « te lo repito ») : pas une consigne de répétition, retiré avant MODELE_A_REPETER.
 const REDITE_DU_PROFESSEUR = /(?<![\p{L}])(?:je\s+te\s+(?:l[ea]\s+|les\s+)?(?:redis|r[ée]p[èe]te)|te\s+(?:lo|la)\s+repito)(?![\p{L}])/giu;
 // v4 (lot 8) : les annonces IMPOSÉES PAR LE BACK font foi pour ce qui les suit : « un petit mot à répéter. Voici le prochain mot. [EN]Yellow »
@@ -288,7 +289,11 @@ export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(t
   if (estPassageAEcouter(texte, precedent, passages)) {
     return !QUESTION_SUR_L_ECOUTE.test(texte.slice(passage.debutContenu, passage.finContenu));
   }
-  return estAnnonceDEcoute(dernierePhrase(texte.slice(precedent.debutContenu, precedent.finContenu)));
+  // #96 lot 13 (Adam) : l'ANNONCE se lit sur la dernière phrase, mais la DEMANDE DE RÉPÉTER se lit, comme en français,
+  // sur tout le contexte proche : « [ES]¿Puedes repetir la frase…?[/ES] [ES]Escucha otra vez, despacio.[/ES] [ES]modèle[/ES] »
+  // est un modèle à répéter (affiché, dit, sans carte de vitesse), pas une compréhension orale.
+  return estAnnonceDEcoute(dernierePhrase(texte.slice(precedent.debutContenu, precedent.finContenu)))
+    && !demandeDeRepeter(texte.slice(0, passage.debut));
 }
 
 // lot 10 (#110) : marques d'une consigne ADRESSÉE À L'ÉLÈVE sur ce qu'il vient d'entendre — pas une réplique du texte lu
@@ -304,11 +309,15 @@ function estAnnonceDEcoute(contexte) {
   const proche = contexte.slice(-CONTEXTE_D_ECOUTE);
   const annonce = ANNONCE_D_ECOUTE.test(proche)
     || (ECOUTE_SUIVIE_D_UNE_VIRGULE.test(proche) && ANNONCE_D_UN_TEXTE.test(proche));
-  if (!annonce) return false;
+  return annonce && !demandeDeRepeter(contexte);
+}
 
+/** Le contexte proche (160 derniers caractères, après la dernière annonce fixe du back) demande-t-il de répéter ? */
+function demandeDeRepeter(contexte) {
+  const proche = contexte.slice(-CONTEXTE_D_ECOUTE);
   const fixes = [...proche.matchAll(ANNONCE_FIXE)];
   const consigne = fixes.length ? proche.slice(fixes[fixes.length - 1].index) : proche;
-  return !MODELE_A_REPETER.test(consigne.replace(REDITE_DU_PROFESSEUR, ' '));
+  return MODELE_A_REPETER.test(consigne.replace(REDITE_DU_PROFESSEUR, ' '));
 }
 
 const pourComparer = (t) => t.replace(/\s+/g, ' ').trim().toLowerCase();
