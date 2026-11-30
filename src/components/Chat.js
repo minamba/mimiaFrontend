@@ -4132,8 +4132,10 @@ export default function Chat() {
 
       // DIT AU MICRO (29/11/2026) : la réponse vient de la reconnaissance vocale. En cours de langue, le serveur
       // dit alors au professeur de juger le SON (« se » transcrit « C »), jamais pour un texte tapé — où
-      // l'orthographe compte (« yama » tapé pour « llama » reste faux). Pas pour un son déjà jugé ni un document.
-      const ditAuMicro = auMicro && sonJuste === null && !documentPret;
+      // l'orthographe compte (« yama » tapé pour « llama » reste faux). Envoyé AUSSI avec un son déjà jugé ou un
+      // document (contrôle d'Omar, espagnol v2) : sinon le serveur prenait la transcription pour un texte tapé et
+      // comptait faux un mot juste mal transcrit. Le serveur garde, lui, le fait « juge le son » hors de ces deux cas.
+      const ditAuMicro = auMicro;
 
       dispatch(envoyerMessage(
         conversation.id, aEnvoyer, restantRef.current, documentsPrets, piecesJointesApercu,
@@ -5433,7 +5435,8 @@ export default function Chat() {
               });
             }
 
-            envoyerTexte(texte, { sonJuste: verdict.juste });
+            // Dit au micro (le relais l'a jugé) : même « non jugé », le serveur doit le savoir (contrôle d'Omar, espagnol v2).
+            envoyerTexte(texte, { sonJuste: verdict.juste, auMicro: true });
             return;
           }
 
