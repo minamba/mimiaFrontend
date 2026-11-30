@@ -455,7 +455,8 @@ export function crediter(credit, echantillons, maintenant) {
  *                   périmé tombe, le consommé est retiré.
  * @param maintenant l'horloge du jugement, en millisecondes.
  * @param voixJugee  le texte est un VERDICT DE LA VOIX (`son` du serveur), pas
- *                   une transcription : jamais impossible (voir plus bas).
+ *                   une transcription : jamais jugé au débit, mais impossible
+ *                   sans aucun son transmis récent (voir plus bas).
  * @returns `{ impossible, secondes }` — `secondes` : le crédit disponible au
  *          moment du jugement, pour le journal.
  */
@@ -471,8 +472,12 @@ export function jugerTranscription(texte, credit, maintenant, { voixJugee = fals
   // impossible et jeté sans bruit : aucun message, la page restait sur « Je t'écoute… ». Le débit
   // ne garde que des phrases INVENTÉES sur du silence ; un verdict, lui, a son audio derrière par
   // construction. Il consomme quand même le crédit : ce son ne justifiera pas une phrase de plus.
+  // MAIS seul le DÉBIT est exempté (CORRIGER d'Ismail, v2) : le serveur pose aussi `son: true` sur
+  // des verdicts bâtis à partir de la TRANSCRIPTION (lecture en images, écoute de mots/syllabes,
+  // lecture des nombres). Sans AUCUN son transmis récent (crédit nul ou périmé, ≥ 45 s), un tel
+  // verdict viendrait d'une phrase fantôme sur un silence : il reste écarté.
   // eslint-disable-next-line no-use-before-define
-  if (!voixJugee && debitImpossible(texte, secondes)) return { impossible: true, secondes };
+  if (voixJugee ? secondes <= 0 : debitImpossible(texte, secondes)) return { impossible: true, secondes };
 
   const propre = (texte ?? '').trim();
   let besoin = Math.ceil((propre.length / CARACTERES_PAR_SECONDE_MAX) * FREQUENCE);

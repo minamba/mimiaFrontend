@@ -172,7 +172,7 @@ test('garde-fou intact : la MÊME phrase en transcription ordinaire sur 0,6 s re
   expect(onFinal).not.toHaveBeenCalled();
 });
 
-test('jugerTranscription : un verdict de la voix n’est jamais impossible mais consomme le crédit', () => {
+test('jugerTranscription : un verdict de la voix n’est jamais jugé au débit mais consomme le crédit', () => {
   const credit = [];
   crediter(credit, 1.2 * FREQUENCE, 0);
 
@@ -183,4 +183,45 @@ test('jugerTranscription : un verdict de la voix n’est jamais impossible mais 
 
   // Le son a été consommé : il ne justifie pas en plus une phrase inventée.
   expect(jugerTranscription('Qu’est-ce que signifie « auxiliaire » ?', credit, 1100).impossible).toBe(true);
+});
+
+// v2 (CORRIGER d'Ismail) : `son: true` est aussi posé par le serveur sur des verdicts bâtis à partir
+// de la TRANSCRIPTION (écoute de mots, lecture en images, nombres). Une phrase fantôme sur un
+// silence ne doit pas devenir un verdict : seul le débit est exempté, pas l'absence de son.
+const ENTENDU_MERCI = "J'ai entendu le mot merci.";
+
+test('v2 : un verdict son:true SANS AUCUN son transmis reste écarté (phrase fantôme)', async () => {
+  const onFinal = jest.fn();
+  ecouteTempsReel.ecouter({ conversationId: 31, onFinal });
+  await respirer();
+
+  // Aucun direUnMot : pas un échantillon n'est parti.
+  derniere().repondre({ type: 'final', texte: ENTENDU_MERCI, son: true, juste: false });
+
+  expect(onFinal).not.toHaveBeenCalled();
+});
+
+test('v2 : un verdict son:true sur un crédit PÉRIMÉ (≥ 45 s) reste écarté', async () => {
+  const onFinal = jest.fn();
+  ecouteTempsReel.ecouter({ conversationId: 31, onFinal });
+  await respirer();
+
+  direUnMot(12);
+  maintenant += 46000;
+  horloge.mockReturnValue(maintenant);
+  derniere().repondre({ type: 'final', texte: ENTENDU_MERCI, son: true, juste: false });
+
+  expect(onFinal).not.toHaveBeenCalled();
+});
+
+test('v2 : jugerTranscription voixJugee — crédit nul ou périmé → impossible ; crédit présent → accepté', () => {
+  expect(jugerTranscription(ENTENDU_MERCI, [], 1000, { voixJugee: true }).impossible).toBe(true);
+
+  const perime = [];
+  crediter(perime, 1.2 * FREQUENCE, 0);
+  expect(jugerTranscription(ENTENDU_MERCI, perime, 46000, { voixJugee: true }).impossible).toBe(true);
+
+  const frais = [];
+  crediter(frais, 0.6 * FREQUENCE, 0);
+  expect(jugerTranscription(ENTENDU_MERCI, frais, 1000, { voixJugee: true }).impossible).toBe(false);
 });
