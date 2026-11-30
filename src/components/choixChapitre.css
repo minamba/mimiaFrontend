@@ -1,0 +1,225 @@
+/* « CHOISIR MON CHAPITRE » (30/11/2026) — préfixe `chapitre-`, libre dans App.css. */
+
+/* LA PASTILLE DE LA MAQUETTE — Camara, le 30/11/2026 : sur la ligne du chrono et du son, liseré doré,
+   « 📖 Chapitre : Le Vietnam ⌄ ». Le nom du chapitre se tronque avant que la pastille ne pousse le son. */
+.chapitre-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 280px;
+  height: 44px;
+  padding: 0 16px;
+  border: 2px solid #f2b33d;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface, #0b2268) 88%, transparent);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(242, 179, 61, 0.28);
+}
+
+.chapitre-bouton__icone { flex: none; font-size: 18px; line-height: 1; }
+
+.chapitre-bouton__texte {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chapitre-bouton__chevron { flex: none; width: 12px; height: 8px; margin-left: 2px; }
+
+/* Le haut-parleur, à la hauteur de la pastille. */
+.chat__etat:has(.chapitre-bouton) .chat__son { height: 44px; min-width: 56px; }
+
+/* LA LIGNE DE LA MAQUETTE — Camara, le 30/11/2026 : UNE rangée, [Quitter / Pause] | professeur | chrono, pastille, son.
+   Avec la pastille, l'en-tête ne répartit plus la place en deux moitiés égales autour d'une bulle centrée (elle faisait
+   passer tout le groupe de droite à la ligne) : les gestes prennent leur place, le professeur la sienne, et le groupe de
+   droite tout le reste, la pastille rétrécissant (nom tronqué) avant que quoi que ce soit ne passe à la ligne.
+   Sur grand écran seulement ; la relance de fin de séance garde sa propre rangée. */
+@media (min-width: 641px) {
+  .chat__entete:has(.chapitre-bouton):not(:has(.chat__relance)) { flex-wrap: nowrap; }
+
+  .chat__entete:has(.chapitre-bouton) .chat__gestes {
+    flex: none;
+    padding-right: 16px;
+    border-right: 1px solid rgba(150, 190, 255, 0.22);
+  }
+
+  .chat__entete:has(.chapitre-bouton) .chat__prof-ligne { flex: 0 1 auto; min-width: 0; }
+
+  /* Le chrono ne rétrécit jamais : serré, son horloge passait au-dessus de l'heure (Camara, 30/11/2026). */
+  .chat__entete:has(.chapitre-bouton) .chat__prof-chrono,
+  .chat__entete:has(.chapitre-bouton) .chat__prof-chrono .chrono {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Le prénom et la matière restent chacun sur UNE ligne (« Histoire-Géographie » se coupait au trait d'union). */
+  .chat__entete:has(.chapitre-bouton) .chat__titre,
+  .chat__entete:has(.chapitre-bouton) .chat__eleve {
+    white-space: nowrap;
+  }
+
+  .chat__entete:has(.chapitre-bouton) .chat__prof-chrono {
+    margin-left: 6px;
+    padding-left: 16px;
+    border-left: 1px solid rgba(150, 190, 255, 0.22);
+  }
+
+  .chat__entete:has(.chapitre-bouton) .chat__etat {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .chat__entete:has(.chapitre-bouton) .chapitre-bouton { flex: 0 1 auto; }
+}
+.chapitre-bouton:hover:not(:disabled) { background: color-mix(in srgb, #f2b33d 16%, var(--surface, #0b2268)); }
+.chapitre-bouton:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+
+.chapitre-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 30, 0.6);
+}
+
+.chapitre-fenetre {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: min(82vh, 760px);
+  border: 1px solid var(--trait, rgba(110, 190, 255, 0.4));
+  border-radius: 20px;
+  background: var(--papier, #071856);
+  color: var(--encre, #fff);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.chapitre-fenetre__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--trait, rgba(110, 190, 255, 0.3));
+}
+
+.chapitre-fenetre__tete h2 { margin: 0; font-size: 20px; }
+
+.chapitre-fenetre__fermer {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2, rgba(255, 255, 255, 0.08));
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chapitre-liste { overflow-y: auto; padding: 12px 16px 18px; display: grid; gap: 12px; }
+
+.chapitre-domaine {
+  padding: 10px 14px;
+  border: 1px solid var(--trait, rgba(110, 190, 255, 0.3));
+  border-radius: 14px;
+  background: var(--surface, #0b2268);
+}
+
+.chapitre-domaine__nom {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--encre-douce, #c9d6f5);
+}
+
+.chapitre-domaine ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+
+.chapitre-ligne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.chapitre-ligne__puce {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--encre-douce, #9fb3dc);
+  opacity: 0.6;
+}
+
+.chapitre-ligne.est-acquise .chapitre-ligne__puce { background: var(--sarcelle, #3fe6d6); opacity: 1; }
+.chapitre-ligne.est-en-cours .chapitre-ligne__puce { border: 2px solid var(--sarcelle, #3fe6d6); background: transparent; opacity: 1; }
+
+.chapitre-ligne__libelle { flex: 1; min-width: 0; line-height: 1.35; }
+
+.chapitre-ligne__choisir {
+  flex: none;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--corail-btn, #e8600c);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chapitre-ligne__choisir:hover { background: var(--corail-btn-survol, #cc4f06); }
+
+.chapitre-confirmation { padding: 20px; display: grid; gap: 10px; }
+.chapitre-confirmation p { margin: 0; line-height: 1.5; }
+.chapitre-confirmation__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+.chapitre-vide { padding: 20px; margin: 0; color: var(--encre-douce, #c9d6f5); }
+
+@media (max-width: 640px) {
+  /* Sur téléphone : plus compacte, le nom du chapitre se tronque. */
+  .chapitre-bouton { height: 36px; max-width: 170px; padding: 0 10px; gap: 6px; font-size: 13px; }
+  .chat__etat:has(.chapitre-bouton) .chat__son { height: 36px; min-width: 0; }
+}
+
+/* LA PASTILLE SOUS LE CHRONO QUAND LA COLONNE EST ÉTROITE — Camara, le 30/11/2026 (une grande image au tableau :
+   « Cha… » écrasé). Classe posée par ChoixChapitre sous 700 px d'en-tête.
+
+   UNE GRILLE, PAS UN PASSAGE À LA LIGNE : avec un retour à la ligne libre, un professeur au nom de matière long
+   (« Sciences et technologie ») faisait descendre le haut-parleur seul sur une deuxième ligne, la pastille sur une
+   troisième. Ici, chaque chose a sa place : ligne 1 = [Quitter / Pause] | professeur et chrono (qui se tronque) | son ;
+   ligne 2 = la pastille, centrée. Le groupe de droite s'efface (display: contents) pour que son et pastille soient
+   placés directement. */
+.chat__entete.chat__entete--chapitre-dessous:has(.chapitre-bouton) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.chat__entete--chapitre-dessous .chat__etat { display: contents; }
+.chat__entete--chapitre-dessous .chat__gestes { grid-column: 1; grid-row: 1; }
+.chat__entete--chapitre-dessous .chat__prof-ligne { grid-column: 2; grid-row: 1; min-width: 0; justify-content: flex-start; }
+.chat__entete--chapitre-dessous .chat__etat > .chat__son { grid-column: 3; grid-row: 1; }
+.chat__entete--chapitre-dessous .chat__relance { grid-column: 1 / -1; }
+
+.chat__entete.chat__entete--chapitre-dessous:has(.chapitre-bouton) .chapitre-bouton {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: center;
+  max-width: 100%;
+}

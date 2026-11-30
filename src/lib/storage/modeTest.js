@@ -48,6 +48,9 @@ const PAR_DEFAUT = {
 
   // LES FICHES DE RÉVISION DE L'ÉLÈVE (14/10/2026) : éteintes tant qu'on n'a rien lu.
   fichesRevision: false,
+
+  // « CHOISIR MON CHAPITRE » (30/11/2026) : éteint tant qu'on n'a rien lu.
+  choixChapitre: false,
   podcasts: false,
   podcastsTelechargement: false,
 
@@ -125,6 +128,7 @@ function interroger() {
 
           // La carte « Mes fiches de révision » de la grille de l'enfant.
           fichesRevision: Boolean(data?.fichesRevision),
+          choixChapitre: Boolean(data?.choixChapitre),
           podcasts: Boolean(data?.podcasts),
           podcastsTelechargement: Boolean(data?.podcastsTelechargement),
 
@@ -337,6 +341,11 @@ export function useBesoinsParticuliers() {
  */
 export function useFichesRevision() {
   return Boolean(useDrapeaux().fichesRevision);
+}
+
+/** Le bouton « Choisir mon chapitre » des cours classiques est-il allumé ? (30/11/2026) */
+export function useChoixChapitre() {
+  return Boolean(useDrapeaux().choixChapitre);
 }
 
 /** Les podcasts de l'élève sont-ils ouverts ? (15/11/2026) — la carte de la grille et les pages du module en dépendent. */

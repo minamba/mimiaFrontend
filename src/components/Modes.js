@@ -5,6 +5,7 @@ import {
   definirLangue,
   definirConseillere,
   definirBesoinsParticuliers,
+  definirChoixChapitre,
   definirFichesRevision,
   definirPodcasts,
   definirPodcastsTelechargement,
@@ -920,6 +921,7 @@ export default function Modes() {
     // Les besoins particuliers (11/10/2026) : éteints par défaut.
     besoinsParticuliers: false,
     fichesRevision: false,
+    choixChapitre: false,
     podcasts: false,
     podcastsTelechargement: false,
   });
@@ -1016,6 +1018,7 @@ export default function Modes() {
 
           besoinsParticuliers: Boolean(data?.besoinsParticuliers),
           fichesRevision: Boolean(data?.fichesRevision),
+          choixChapitre: Boolean(data?.choixChapitre),
           podcasts: Boolean(data?.podcasts),
           podcastsTelechargement: Boolean(data?.podcastsTelechargement),
         });
@@ -1146,6 +1149,21 @@ export default function Modes() {
       setReglages((etat) => ({ ...etat, fichesRevision: !etat.fichesRevision }));
     } catch {
       setErreur("Les fiches de révision n'ont pas pu être enregistrées.");
+    } finally {
+      setEnvoi(null);
+    }
+  };
+
+  /** « CHOISIR MON CHAPITRE » — Camara, le 30/11/2026. Éteint, le bouton disparaît des cours classiques. */
+  const basculerChoixChapitre = async () => {
+    setEnvoi('CHOIX_CHAPITRE');
+    setErreur(null);
+
+    try {
+      await definirChoixChapitre(!reglages.choixChapitre);
+      setReglages((etat) => ({ ...etat, choixChapitre: !etat.choixChapitre }));
+    } catch {
+      setErreur("Le choix du chapitre n'a pas pu être enregistré.");
     } finally {
       setEnvoi(null);
     }
@@ -1543,6 +1561,21 @@ export default function Modes() {
             'Le parent peut couper l’écran adapté ; l’enfant ne voit jamais les cases.',
           ]}
           note="DONNÉE DE SANTÉ. Éteint, les cases disparaissent et rien ne s’applique ; les coches déjà posées sont gardées, et reviennent si on rallume. La politique de confidentialité décrit leur traitement."
+        />
+
+        <Interrupteur
+          titre="« Choisir mon chapitre » dans les cours"
+          actif={reglages.choixChapitre}
+          connu={lus}
+          occupe={envoi === 'CHOIX_CHAPITRE'}
+          onBasculer={basculerChoixChapitre}
+          description="Dans les cours classiques, un bouton ouvre la liste des notions du programme de sa classe, par domaine, avec un bouton « Choisir ». Le professeur passe directement au chapitre choisi."
+          effets={[
+            'Toutes les matières et toutes les classes ; pas dans les préparations de contrôle, d’examen ou de brevet blanc.',
+            'Si la séance a déjà commencé, la fenêtre demande à l’enfant de confirmer ; confirmé, le professeur change sans discuter.',
+            'Grisé pendant un contrôle noté et pendant une pause.',
+            'Aucun coût : une ligne de consigne au tour du choix.',
+          ]}
         />
 
         <Interrupteur

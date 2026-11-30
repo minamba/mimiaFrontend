@@ -476,6 +476,10 @@ export const definirConseillere = (actif) =>
 export const definirBesoinsParticuliers = (actif) =>
   httpClient.put('/reglages/besoins-particuliers', { actif });
 
+/** Allume ou éteint le bouton « Choisir mon chapitre » des cours classiques — 30/11/2026. */
+export const definirChoixChapitre = (actif) =>
+  httpClient.put('/reglages/choix-chapitre', { actif });
+
 /** Allume ou éteint les fiches de révision que l'élève tire de son cours — 14/10/2026. */
 export const definirFichesRevision = (actif) =>
   httpClient.put('/reglages/fiches-revision', { actif });

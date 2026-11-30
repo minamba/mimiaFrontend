@@ -33,6 +33,13 @@ export const getProgression = (eleveId) =>
   httpClient.get(`/eleves/${eleveId}/progression`);
 
 /**
+ * « CHOISIR MON CHAPITRE » (30/11/2026) : les notions du programme de sa classe dans une matière, par domaine. Lue
+ * SANS marquer la visite de la carte : ouvrir la liste en cours ne consomme pas la fanfare de ses victoires.
+ */
+export const getChapitres = (eleveId, matiereId) =>
+  httpClient.get(`/eleves/${eleveId}/chapitres`, { params: { matiereId } });
+
+/**
  * L'enfant lance une partie : le serveur avance sa « dernière activité »
  * (au plus une fois par heure). Rien d'autre n'est envoyé (11/10/2026).
  */

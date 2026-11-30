@@ -10211,7 +10211,7 @@ html.defilement-bloque body {
 
 .alert--chat { margin: 0 0 10px; }
 
-/* « APPUIE ET PARLE », AU CP (12/11/2026) — un gros bouton qu'un enfant de six ans trouve sans chercher. Bleu pour
+/* « APPUIE ET PARLE », AU CP (12/11/2026) — un gros bouton qu'un enfant de six ans trouve sans chercher. Couleur d'action pour
    parler, vert pour « j'ai fini », avec un halo qui respire pendant qu'il parle. */
 .parole-cp {
   display: flex;
@@ -10233,10 +10233,23 @@ html.defilement-bloque body {
   font-size: 22px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #2f7bff, #1f56d6);
-  box-shadow: 0 8px 22px rgba(31, 86, 214, 0.35);
+  /* LA COULEUR D'ACTION DE LA SAISON, PLUS LE BLEU (30/11/2026) — Camara : « une autre couleur que le bleu pour éviter
+     le ton sur ton ». Le bleu sur le panneau bleu se fondait dans le décor ; il prend la couleur des boutons principaux
+     du site (corail par défaut, orange en Cyber Monday…). Le vert « J'ai fini » reste l'état d'écoute. */
+  background: linear-gradient(135deg, color-mix(in srgb, var(--corail-btn) 78%, #fff), var(--corail-btn));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--corail-btn) 45%, transparent);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* Les deux saisons dont la couleur d'action ne convient pas : bleue en soldes d'hiver (ton sur ton), or en Black
+   Friday (le blanc ne s'y lit pas, le texte passe en noir). */
+:root[data-da='blue-sky'][data-saison='soldes-hiver'] .parole-cp__bouton:not(.parole-cp__bouton--fini) {
+  background: linear-gradient(135deg, #ff8a3d, #e8600c);
+  box-shadow: 0 8px 22px rgba(232, 96, 12, 0.45);
+}
+:root[data-da='blue-sky'][data-saison='black-friday'] .parole-cp__bouton:not(.parole-cp__bouton--fini) {
+  color: #141414;
 }
 .parole-cp__bouton span { font-size: 26px; }
 .parole-cp__bouton:hover:not(:disabled) { transform: translateY(-1px); }

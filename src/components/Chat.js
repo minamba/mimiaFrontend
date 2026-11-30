@@ -170,6 +170,9 @@ import CameraVoix from './CameraVoix';
 import Loader from './Loader';
 import Controle from './Controle';
 import PauseCours from './PauseCours';
+import ChoixChapitre from './ChoixChapitre';
+import { useChoixChapitre } from '../lib/storage/modeTest';
+import { chapitreDeLaDerniereFiche } from '../lib/choixDuChapitre';
 import { useAffichageEleve } from '../lib/besoins';
 import { nombreEt } from '../lib/accord';
 import './coursIllustre.css';
@@ -1607,6 +1610,18 @@ export default function Chat() {
   // Un forfait épuisé et un au revoir ferment la séance de la même façon.
   const seanceTerminee =
     quota !== null || adieuFait || (restant === 0 && (!evaluationEnCours || rabEpuise));
+
+  // « CHOISIR MON CHAPITRE » (30/11/2026) : cours classique seulement (pas de `mode`), interrupteur des Modes.
+  // La séance « a commencé » dès que l'enfant a envoyé un message DANS CETTE SÉANCE : la fenêtre demande alors
+  // confirmation. `sujetChoisi` : le dernier chapitre choisi ici, pour lui rappeler ce qu'il quitte.
+  const choixChapitreActif = useChoixChapitre();
+  const [sujetChoisi, setSujetChoisi] = useState(null);
+  // Le chapitre affiché dans la pastille quand il n'a rien choisi ici : la notion de la dernière fiche du professeur.
+  const chapitreDeLaFiche = useMemo(() => chapitreDeLaDerniereFiche(messages), [messages]);
+  const debutSeanceMs = Date.now() - secondes * 1000 - 5000;
+  const seanceCommencee = messages.some(
+    (m) => m.role === 'user' && (!m.dateCreation || Date.parse(m.dateCreation ?? '') >= debutSeanceMs),
+  );
 
   // Doublon en référence : les rappels du micro se déclenchent hors rendu et
   // liraient sinon la valeur figée à la création de la fonction d'écoute.
@@ -6431,6 +6446,21 @@ export default function Chat() {
               <span className="chip-controle__pastille" aria-hidden="true" />
               Contrôle
             </span>
+          )}
+
+          {!modeSeance && choixChapitreActif && (
+            <ChoixChapitre
+              eleveId={eleveId}
+              matiereId={matiereId}
+              professeur={conversation?.profPrenom ?? 'ton professeur'}
+              desactive={evaluationEnCours || seanceTerminee || enPause || streaming}
+              seanceCommencee={seanceCommencee}
+              sujetActuel={sujetChoisi ?? chapitreDeLaFiche}
+              onChoisir={(texte, libelle) => {
+                setSujetChoisi(libelle);
+                envoyerTexte(texte);
+              }}
+            />
           )}
 
           <button
