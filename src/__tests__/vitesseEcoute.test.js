@@ -91,9 +91,11 @@ describe('extraireEcoutes', () => {
     expect(extraireEcoutes(`Écoute bien. ${borner('EN', 'The cat sleeps.')}`))
       .toBe('The cat sleeps.');
 
-    expect(extraireEcoutes(borner('ES', 'El gato duerme.'))).toBe('El gato duerme.');
-    expect(extraireEcoutes(borner('ZH', '我爱你。'))).toBe('我爱你。');
-    expect(extraireEcoutes(borner('FR', 'Le chat dort.'))).toBe('Le chat dort.');
+    // #110 : seul un passage ANNONCÉ à écouter compte (« Écoute bien… »).
+    expect(extraireEcoutes(`Écoute bien. ${borner('ES', 'El gato duerme.')}`)).toBe('El gato duerme.');
+    expect(extraireEcoutes(`Écoute bien. ${borner('ZH', '我爱你。')}`)).toBe('我爱你。');
+    expect(extraireEcoutes(`Écoute bien. ${borner('FR', 'Le chat dort.')}`)).toBe('Le chat dort.');
+    expect(extraireEcoutes(borner('ES', 'El gato duerme.'))).toBe('');
   });
 
   test('un bloc encore ouvert compte : c\'est AVANT la fin qu\'il faut demander', () => {

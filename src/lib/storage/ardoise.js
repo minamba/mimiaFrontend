@@ -182,24 +182,75 @@ export function contientDictee(texte) {
 export function extraireEcoutes(texte) {
   if (!texte) return '';
 
+  // #110 : seuls les passages ANNONCÉS À ÉCOUTER comptent — une phrase d'accueil ou une explication dite
+  // dans la langue ne demande pas la vitesse, et la voix ne doit pas s'arrêter devant elle.
+  const passages = passagesDeLangue(texte);
+
+  return passages
+    .filter((p) => estPassageAEcouter(texte, p, passages))
+    .map((p) => texte.slice(p.debutContenu, p.finContenu))
+    .join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * #110 (30/11/2026) — CE QUE LE PROFESSEUR DIT DANS LA LANGUE S'AFFICHE AUSSI, SAUF UN PASSAGE À ÉCOUTER.
+ *
+ * Adam, cours d'espagnol du lot 7 : Lucía mettait presque toutes ses phrases en [ES] (accueil, définition,
+ * question, correction) et la bulle n'affichait que des trous (« Hola Adam, . »). Le « dit mais pas écrit »
+ * n'a de sens que pour la COMPRÉHENSION ORALE, que le professeur annonce toujours en français avant le
+ * passage (« Écoute bien, je te lis… », « Réécoute juste la fin. ») — c'est sa consigne. Tout le reste
+ * s'affiche ET se prononce. Un modèle à répéter (« Écoute, puis répète : … ») s'affiche aussi.
+ *
+ * Le contexte regardé : le texte du message AVANT le passage, hors autres passages, sur les derniers
+ * caractères (une série de passages après une seule annonce reste cachée en entier). Seulement l'avant :
+ * pendant le flux, la suite n'est pas encore arrivée, et un passage ne doit pas apparaître puis disparaître.
+ */
+const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale/iu;
+const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononce/iu;
+const CONTEXTE_D_ECOUTE = 160;
+
+/** Les passages balisés d'un texte, toutes langues, dans l'ordre ; un passage encore ouvert va jusqu'au bout. */
+function passagesDeLangue(texte) {
   const passages = [];
 
   for (const [ouverture, fermeture] of LANGUES_ECOUTE) {
-    let reste = texte;
+    let depuis = 0;
 
     for (;;) {
-      const debut = reste.indexOf(ouverture);
+      const debut = texte.indexOf(ouverture, depuis);
       if (debut === -1) break;
 
-      const apres = reste.slice(debut + ouverture.length);
-      const fin = apres.indexOf(fermeture);
+      const debutContenu = debut + ouverture.length;
+      const finContenu = texte.indexOf(fermeture, debutContenu);
 
-      passages.push(fin === -1 ? apres : apres.slice(0, fin));
-      reste = fin === -1 ? '' : apres.slice(fin + fermeture.length);
+      if (finContenu === -1) {
+        passages.push({ debut, debutContenu, finContenu: texte.length, fin: texte.length });
+        break;
+      }
+
+      passages.push({ debut, debutContenu, finContenu, fin: finContenu + fermeture.length });
+      depuis = finContenu + fermeture.length;
     }
   }
 
-  return passages.join(' ').replace(/\s+/g, ' ').trim();
+  return passages.sort((a, b) => a.debut - b.debut);
+}
+
+/** Ce passage est-il annoncé comme un passage à écouter (compréhension orale) ? Voir le commentaire au-dessus. */
+export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(texte)) {
+  let avant = '';
+  let curseur = 0;
+
+  for (const p of passages) {
+    if (p.debut >= passage.debut) break;
+    if (p.debut < curseur) continue;
+    avant += `${texte.slice(curseur, p.debut)} `;
+    curseur = p.fin;
+  }
+  avant += texte.slice(curseur, passage.debut);
+
+  const proche = avant.slice(-CONTEXTE_D_ECOUTE);
+  return ANNONCE_D_ECOUTE.test(proche) && !MODELE_A_REPETER.test(proche);
 }
 
 /**
@@ -253,10 +304,26 @@ export function neutraliserBalisesDeQuestion(texte) {
   return sortie;
 }
 
+// #110 : un passage à écouter disparaît (même encore ouvert, pendant le flux) ; tout autre passage
+// garde son texte et perd seulement ses balises. Voir `estPassageAEcouter`.
 function retirerEcouteLangue(texte) {
+  const neutre = neutraliserBalisesDeQuestion(texte);
+  const passages = passagesDeLangue(neutre);
+  let sortie = '';
+  let curseur = 0;
+
+  for (const p of passages) {
+    if (p.debut < curseur) continue;
+    sortie += neutre.slice(curseur, p.debut);
+    if (!estPassageAEcouter(neutre, p, passages)) sortie += neutre.slice(p.debutContenu, p.finContenu);
+    curseur = p.fin;
+  }
+  sortie += neutre.slice(curseur);
+
+  // Une balise orpheline (fermeture sans ouverture, ou balise prise dans une autre) ne s'affiche pas.
   return LANGUES_ECOUTE.reduce(
-    (texteCourant, [ouverture, fermeture]) => retirerBloc(texteCourant, ouverture, fermeture),
-    neutraliserBalisesDeQuestion(texte),
+    (texteCourant, [ouverture, fermeture]) => texteCourant.split(fermeture).join('').split(ouverture).join(''),
+    sortie,
   );
 }
 
