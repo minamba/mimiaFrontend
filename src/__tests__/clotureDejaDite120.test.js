@@ -5,7 +5,7 @@
  * puis la forme balisée de la 3e (« [ES]…¡Hasta pronto![/ES] »).
  */
 
-import { clotureDejaDite, sembleDireAuRevoir } from '../lib/storage/ardoise';
+import { aQuelqueChoseAMontrer, clotureDejaDite, sembleDireAuRevoir } from '../lib/storage/ardoise';
 
 const BILAN_5E = '[ARDOISE]\nMi madre está cansada hoy. — estar : un état passager\n[/ARDOISE]\n\n'
   + '¡Perfecto, Adam! Está, con acento, y cansada, en femenino — todo correcto ahora.\n\n'
@@ -109,6 +109,15 @@ describe('#120 — la conclusion est déjà dite', () => {
   test('v2 — « à plus » au sens de « davantage » ne compte pas', () => {
     expect(clotureDejaDite('Dans ce panier, il y a plus de pommes que de poires.')).toBe(false);
     expect(clotureDejaDite('Bravo, tu as plus de points qu\'hier. Continue comme ça.')).toBe(false);
+  });
+
+  // ⚪ d'Omar : le message de la fin silencieuse, persisté réduit aux blocs, ne
+  // s'affiche pas au rechargement de la page (Chat.js filtre l'historique par
+  // aQuelqueChoseAMontrer) — ni bulle vide, ni 2e au revoir.
+  test('v2 — un message réduit aux blocs ne s\'affiche pas au retour', () => {
+    expect(aQuelqueChoseAMontrer('[FIN_SEANCE]')).toBe(false);
+    expect(aQuelqueChoseAMontrer('[FICHE]Ser y estar : ...[/FICHE]\n\n'
+      + '[RAPPORT]Adam a consolidé l\'accent écrit.[/RAPPORT]\n\n[FIN_SEANCE]')).toBe(false);
   });
 
   test('entrées vides', () => {
