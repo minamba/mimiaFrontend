@@ -218,12 +218,16 @@ export function extraireEcoutes(texte) {
  * (seul « redis », « répète » adressé à l'élève l'est). « Écoute, » suivi d'une virgule reste une interjection, sauf si
  * la phrase annonce un texte (« voici », « le texte », « la phrase », « l'histoire », « le dialogue », « je vais »).
  */
-const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale|(?<![\p{L}])voici\s+(?:le\s+(?:premier|prochain)\s+mot|la\s+(?:premi[èe]re|prochaine)\s+syllabe)(?![\p{L}])|(?<![\p{L}])je\s+te\s+(?:(?:l[ea]\s+|les\s+)?redis|(?:l[ea]|les)\s+r[ée]p[èe]te)(?![\p{L}])/iu;
-const ECOUTE_SUIVIE_D_UNE_VIRGULE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?\s*,/iu;
-const ANNONCE_D_UN_TEXTE = /(?<![\p{L}])(?:voici|le\s+texte|la\s+phrase|l['’]histoire|le\s+dialogue|je\s+vais)(?![\p{L}])/iu;
-const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononc|diff[ée]rence/iu;
-// Dit À l'élève (« je te le redis », « je te le répète ») : pas une consigne de répétition, retiré avant MODELE_A_REPETER.
-const REDITE_DU_PROFESSEUR = /(?<![\p{L}])je\s+te\s+(?:l[ea]\s+|les\s+)?(?:redis|r[ée]p[èe]te)(?![\p{L}])/giu;
+const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale|(?<![\p{L}])voici\s+(?:le\s+(?:premier|prochain)\s+mot|la\s+(?:premi[èe]re|prochaine)\s+syllabe)(?![\p{L}])|(?<![\p{L}])je\s+te\s+(?:(?:l[ea]\s+|les\s+)?redis|(?:l[ea]|les)\s+r[ée]p[èe]te)(?![\p{L}])|(?<![\p{L}])esc[uú]ch\p{L}*(?![\p{L}])(?!\s*,)|(?<![\p{L}])voy\s+a\s+(?:volver\s+a\s+)?(?:re)?leer(?![\p{L}])|(?<![\p{L}])vuelvo\s+a\s+leer(?![\p{L}])|(?<![\p{L}])(?:te|os)\s+(?:lo\s+|la\s+)?(?:re)?leo(?![\p{L}])|(?<![\p{L}])te\s+(?:lo|la)\s+repito(?![\p{L}])|comprensi[oó]n\s+(?:oral|auditiva)/iu;
+const ECOUTE_SUIVIE_D_UNE_VIRGULE = /(?:(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?|(?<![\p{L}])esc[uú]ch\p{L}*)\s*,/iu;
+const ANNONCE_D_UN_TEXTE = /(?<![\p{L}])(?:voici|le\s+texte|la\s+phrase|l['’]histoire|le\s+dialogue|je\s+vais|voy\s+a|el\s+texto|un\s+texto|la\s+frase|la\s+historia|el\s+di[aá]logo|aqu[ií]\s+tienes)(?![\p{L}])/iu;
+// v4 (lot 8) : « Réessaie en m'écoutant bien : [ES]carro[/ES] » est un modèle à imiter (gérondif « en écoutant »).
+const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononc|pronunci|diff[ée]rence|diferencia|(?<![\p{L}])en\s+(?:m['’]\s*)?[ée]coutant(?![\p{L}])/iu;
+// Dit À l'élève (« je te le redis », « je te le répète », « te lo repito ») : pas une consigne de répétition, retiré avant MODELE_A_REPETER.
+const REDITE_DU_PROFESSEUR = /(?<![\p{L}])(?:je\s+te\s+(?:l[ea]\s+|les\s+)?(?:redis|r[ée]p[èe]te)|te\s+(?:lo|la)\s+repito)(?![\p{L}])/giu;
+// v4 (lot 8) : les annonces IMPOSÉES PAR LE BACK font foi pour ce qui les suit : « un petit mot à répéter. Voici le prochain mot. [EN]Yellow »
+// → le mot reste caché. Seul ce qui vient APRÈS la dernière annonce fixe peut en faire un modèle à répéter.
+const ANNONCE_FIXE = /(?<![\p{L}])voici\s+(?:le\s+(?:premier|prochain)\s+mot|la\s+(?:premi[èe]re|prochaine)\s+syllabe)(?![\p{L}])/giu;
 const SIMPLE_ENCHAINEMENT = /^[\s\p{P}]*(?:(?:et|puis|ou)(?![\p{L}])[\s\p{P}]*)*$/iu;
 const CONTEXTE_D_ECOUTE = 160;
 
@@ -269,16 +273,35 @@ export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(t
   if (!precedent) return estAnnonceDEcoute(texte.slice(0, passage.debut));
 
   const entre = texte.slice(precedent.fin, passage.debut);
-  return SIMPLE_ENCHAINEMENT.test(entre)
-    ? estPassageAEcouter(texte, precedent, passages)
-    : estAnnonceDEcoute(entre);
+  if (!SIMPLE_ENCHAINEMENT.test(entre)) return estAnnonceDEcoute(entre);
+
+  // v4 (lot 8) : l'annonce peut être DITE DANS LA LANGUE, dans le passage d'avant (« [ES]Escucha bien, te voy a leer
+  // un texto corto.[/ES] [ES]Pedro se levantó…[/ES] ») : ce passage-là s'affiche (c'est la consigne), le suivant s'écoute.
+  return estPassageAEcouter(texte, precedent, passages)
+    || estAnnonceDEcoute(texte.slice(precedent.debutContenu, precedent.finContenu));
 }
 
 function estAnnonceDEcoute(contexte) {
   const proche = contexte.slice(-CONTEXTE_D_ECOUTE);
   const annonce = ANNONCE_D_ECOUTE.test(proche)
     || (ECOUTE_SUIVIE_D_UNE_VIRGULE.test(proche) && ANNONCE_D_UN_TEXTE.test(proche));
-  return annonce && !MODELE_A_REPETER.test(proche.replace(REDITE_DU_PROFESSEUR, ' '));
+  if (!annonce) return false;
+
+  const fixes = [...proche.matchAll(ANNONCE_FIXE)];
+  const consigne = fixes.length ? proche.slice(fixes[fixes.length - 1].index) : proche;
+  return !MODELE_A_REPETER.test(consigne.replace(REDITE_DU_PROFESSEUR, ' '));
+}
+
+const pourComparer = (t) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * v4 (lot 8) : le passage à écouter recopié AU TABLEAU dans le même message (« [ARDOISE]Esta mañana, mi hermana se
+ * levantó…[/ARDOISE] … [ES]Esta mañana, mi hermana se levantó…[/ES] ») soufflerait la compréhension orale : cette
+ * ardoise-là ne s'affiche pas. Seulement une ardoise d'au moins 20 caractères contenue dans un passage à écouter.
+ */
+function ardoiseQuiSouffleLEcoute(contenu, ecoutes) {
+  const ardoise = pourComparer(contenu);
+  return ardoise.length >= 20 && ecoutes.includes(ardoise);
 }
 
 /**
@@ -1170,7 +1193,9 @@ export function decouper(texte) {
   // reste : ce sont les seules choses du flux qui s’entendent sans jamais
   // se voir.
   // Une figure posée hors du tableau y est rangée (11/11/2026) — voir `envelopperFigures`.
-  let reste = retirerEcouteLangue(retirerDictees(retirerMarqueurs(envelopperFigures(texte))));
+  const prepare = retirerDictees(retirerMarqueurs(envelopperFigures(texte)));
+  const ecoutes = pourComparer(extraireEcoutes(neutraliserBalisesDeQuestion(prepare)));
+  let reste = retirerEcouteLangue(prepare);
 
   // UNE BALISE COUPÉE EN DEUX NE S'AFFICHE PAS.
   //
@@ -1203,7 +1228,7 @@ export function decouper(texte) {
       break;
     }
 
-    segments.push({ type: 'ardoise', contenu: apres.slice(0, fin) });
+    if (!ardoiseQuiSouffleLEcoute(apres.slice(0, fin), ecoutes)) segments.push({ type: 'ardoise', contenu: apres.slice(0, fin) });
     reste = apres.slice(fin + FERMETURE.length);
   }
 

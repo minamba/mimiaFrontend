@@ -1,4 +1,4 @@
-import { decouper, extraireEcoutes, texteParle } from '../lib/storage/ardoise';
+import { decouper, extraireArdoises, extraireEcoutes, texteParle } from '../lib/storage/ardoise';
 
 /**
  * #110 (Adam, espagnol lot 7) : ce que le professeur dit dans la langue ([ES], [EN]…) s'affiche dans la bulle
@@ -188,5 +188,83 @@ describe('#110 v3 — messages ordinaires : AFFICHÉS', () => {
     ['Je te redemande : comment dit-on chien ? C\'est [EN]dog[/EN].', 'dog'],
   ])('%s', (message, mot) => {
     expect(affiche(message)).toContain(mot);
+  });
+});
+
+/**
+ * v4 (retest lot 8, messages EXACTS d'Adam) : annonce de lecture DITE EN ESPAGNOL ; « à répéter » avant « Voici le prochain mot » ;
+ * « Réessaie en m'écoutant bien » ; passage recopié au tableau.
+ */
+describe('#110 v4 — annonce de lecture en espagnol : passage CACHÉ + carte de vitesse', () => {
+  it('Seconde : « [ES]¡Vale, vamos a hacer una comprensión oral! Escucha bien, te voy a leer un texto corto.[/ES] [ES]Pedro…[/ES] »', () => {
+    const message = '[ES]¡Vale, vamos a hacer una comprensión oral! Escucha bien, te voy a leer un texto corto.[/ES] '
+      + '[ES]Pedro se levantó temprano y fue al mercado con su abuela.[/ES]';
+    const vu = affiche(message);
+    expect(vu).toContain('te voy a leer un texto corto');
+    expect(vu).not.toContain('Pedro');
+    expect(extraireEcoutes(message)).toBe('Pedro se levantó temprano y fue al mercado con su abuela.');
+  });
+
+  it('3e : « Voy a leer otra vez el texto. Escucha bien. » puis le passage', () => {
+    const message = '[ES]¡Muy bien, Adam! "Me levanto a las siete" está perfecto.[/ES]\n\n[ARDOISE]\nMe levanto a las siete.\n[/ARDOISE]\n\n'
+      + '[ES]Ahora volvemos a la comprensión oral de antes. Voy a leer otra vez el texto. Escucha bien.[/ES]\n\n'
+      + '[ES]Todos los días, mi hermano se despierta a las siete y media. Se ducha rápido y desayuna con su madre antes de ir al instituto en autobús.[/ES]\n\n'
+      + '¿Qué hace el hermano por la mañana? Dis-moi ce que tu as compris, en espagnol si tu peux.';
+    const vu = affiche(message);
+    expect(vu).toContain('Voy a leer otra vez el texto. Escucha bien.');
+    expect(vu).toContain('está perfecto');
+    expect(vu).not.toContain('Todos los días');
+    expect(vu).toContain('¿Qué hace el hermano');
+    expect(extraireEcoutes(message)).toMatch(/^Todos los días/);
+  });
+
+  it('3e : « Escucha bien, voy a leer un texto corto. » — passage caché ET pas recopié au tableau', () => {
+    const message = '[ES]¡Muy bien, Adam! Lo has entendido todo.[/ES]\n\n'
+      + '[ARDOISE]\nEsta mañana, mi hermana se levantó temprano, se vistió deprisa y salió de casa sin desayunar.\n[/ARDOISE]\n\n'
+      + '[ES]Escucha bien, voy a leer un texto corto.[/ES]\n\n'
+      + '[ES]Esta mañana, mi hermana se levantó temprano, se vistió deprisa y salió de casa sin desayunar.[/ES]\n\n'
+      + '¿Qué hizo la hermana esta mañana? Dime en español lo que has entendido.';
+    expect(affiche(message)).not.toContain('Esta mañana');
+    expect(extraireArdoises(message)).toEqual([]);
+    expect(extraireEcoutes(message)).toMatch(/^Esta mañana/);
+  });
+
+  it('annonce en espagnol HORS balise : « Escucha bien. [ES]…[/ES] » est caché', () => {
+    expect(affiche('Escucha bien. [ES]Marta vive en Sevilla con sus padres.[/ES]')).not.toContain('Marta');
+    expect(affiche('Te lo repito: [ES]Marta vive en Sevilla.[/ES]')).not.toContain('Marta');
+  });
+});
+
+describe('#110 v4 — Marine CP : « à répéter » AVANT « Voici le prochain mot » → mot caché', () => {
+  it.each([
+    ["D'abord, un petit mot à répéter. Voici le prochain mot. [EN]Yellow[/EN] Qu'as-tu entendu ?", 'Yellow'],
+    ["D'accord, on continue avec un mot à répéter ! Voici le prochain mot. [EN]cow[/EN]", 'cow'],
+    ['On va répéter des syllabes. Voici la prochaine syllabe. [EN]ba[/EN]', 'ba'],
+  ])('%s', (message, mot) => {
+    expect(affiche(message)).not.toMatch(new RegExp(`(?<![\p{L}])${mot}(?![\p{L}])`, 'u'));
+  });
+
+  it('mais une consigne de répétition APRÈS l\'annonce fixe affiche le modèle', () => {
+    expect(affiche('Voici le prochain mot. Répète-le : [EN]cow[/EN]')).toContain('cow');
+  });
+});
+
+describe('#110 v4 — modèles à imiter et messages ordinaires (FR et ES) : AFFICHÉS', () => {
+  it.each([
+    ["Réessaie en m'écoutant bien : [ES]carro[/ES]", 'carro'],
+    ['Réessaie en écoutant bien : [ES]perro[/ES]', 'perro'],
+    ['[ES]Escucha y repite: el carro.[/ES]', 'el carro'],
+    ['[ES]Escucha la diferencia: pero, perro.[/ES]', 'pero, perro'],
+    ['[ES]Escucha, casi lo tienes.[/ES] [ES]Se dice fui.[/ES]', 'Se dice fui'],
+    ['[ES]¡Muy bien, Adam! Lo has entendido todo.[/ES] [ES]Ahora un ejercicio de vocabulario.[/ES]', 'Ahora un ejercicio'],
+    ['[ES]Vamos a leer juntos la regla.[/ES] [ES]Ser se usa para la identidad.[/ES]', 'Ser se usa'],
+    ['Bravo ! [ES]Muy bien.[/ES] [ES]Ahora conjuga el verbo ser.[/ES]', 'Ahora conjuga'],
+  ])('%s', (message, mot) => {
+    expect(affiche(message)).toContain(mot);
+  });
+
+  it('le tableau garde une ardoise ordinaire (même si un mot court du passage y figure)', () => {
+    const message = '[ARDOISE]\nhermana\n[/ARDOISE]\nÉcoute bien : [ES]Mi hermana se levantó temprano.[/ES]';
+    expect(extraireArdoises(message)).toEqual(['hermana']);
   });
 });
