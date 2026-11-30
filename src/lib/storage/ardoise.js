@@ -292,8 +292,34 @@ export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(t
   // #96 lot 13 (Adam) : l'ANNONCE se lit sur la dernière phrase, mais la DEMANDE DE RÉPÉTER se lit, comme en français,
   // sur tout le contexte proche : « [ES]¿Puedes repetir la frase…?[/ES] [ES]Escucha otra vez, despacio.[/ES] [ES]modèle[/ES] »
   // est un modèle à répéter (affiché, dit, sans carte de vitesse), pas une compréhension orale.
+  // lot 14 (Omar) : sur ce contexte large, seule une DEMANDE ADRESSÉE à l'élève compte (impératif ou question), pas une
+  // simple mention (« Ya sabes repetir », « lo has repetido », « hace falta repetir », « la pronunciación está mejor »).
   return estAnnonceDEcoute(dernierePhrase(texte.slice(precedent.debutContenu, precedent.finContenu)))
-    && !demandeDeRepeter(texte.slice(0, passage.debut));
+    && !demandeExpliciteDeRepeter(texte.slice(0, passage.debut));
+}
+
+// lot 14 (Omar) : demande de répéter ADRESSÉE à l'élève — impératif, question, « tu la répètes », « on travaille la prononciation ».
+const DEMANDE_EXPLICITE_DE_REPETER = new RegExp('(?<![\\p{L}])(?:'
+  + 'rep[ií]te(?:l[oa]s?|mel[oa])?|repetid(?:l[oa]s?)?|¿[^?¿]*repet[ií]r\\p{L}*[^?¿]*\\?|¿[^?¿]*repites[^?¿]*\\?'
+  + '|(?:puedes|podr[ií]as|quieres|vuelve\\s+a|intenta|trata\\s+de)\\s+(?:\\p{L}+\\s+)?repetir\\p{L}*'
+  + '|(?:trabajar|practicar|mejorar|ensayar)\\s+(?:la\\s+|tu\\s+)?pronunciaci[oó]n'
+  + '|r[ée]p[èé]te(?:z|-(?:la|le|les|moi))?|redis(?:-(?:la|le|les))?|redites'
+  + '|tu\\s+(?:l[ae]s?\\s+|l[\'’]\\s*)?r[ée]p[èé]tes|(?:peux|pourrais|veux)[-\\s]tu\\s+(?:l[ae]s?\\s+|me\\s+l[ae]\\s+)?r[ée]p[ée]ter'
+  + '|(?:essaie|essaye)\\s+de\\s+(?:l[ae]\\s+)?r[ée]p[ée]ter|(?:travailler|pratiquer|am[ée]liorer)\\s+(?:la\\s+|ta\\s+)?prononciation'
+  + '|repeat\\s+(?:after|it|this|the)|(?:can|could)\\s+you\\s+repeat'
+  + ')(?![\\p{L}])', 'giu');
+// Annonce de LECTURE explicite : placée après la demande de répéter, elle l'emporte (on passe à la compréhension orale).
+const ANNONCE_DE_LECTURE = /(?<![\p{L}])(?:voy\s+a\s+leer|te\s+(?:voy\s+a\s+)?leo|comprensi[oó]n\s+(?:oral|auditiva)|je\s+(?:vais\s+)?(?:te\s+|vous\s+)?(?:lis|lire)|compr[ée]hension\s+orale|I(?:'ll|\s+will|\s+am\s+going\s+to)\s+read)(?![\p{L}])/giu;
+
+function demandeExpliciteDeRepeter(contexte) {
+  const proche = contexte.slice(-CONTEXTE_D_ECOUTE);
+  const fixes = [...proche.matchAll(ANNONCE_FIXE)];
+  const consigne = (fixes.length ? proche.slice(fixes[fixes.length - 1].index) : proche).replace(REDITE_DU_PROFESSEUR, ' ');
+  const demandes = [...consigne.matchAll(DEMANDE_EXPLICITE_DE_REPETER)];
+  if (!demandes.length) return false;
+  const derniereDemande = demandes[demandes.length - 1].index;
+  const lectures = [...consigne.matchAll(ANNONCE_DE_LECTURE)];
+  return !(lectures.length && lectures[lectures.length - 1].index > derniereDemande);
 }
 
 // lot 10 (#110) : marques d'une consigne ADRESSÉE À L'ÉLÈVE sur ce qu'il vient d'entendre — pas une réplique du texte lu

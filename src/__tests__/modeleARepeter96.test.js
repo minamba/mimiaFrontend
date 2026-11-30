@@ -71,3 +71,34 @@ describe('#96 lot 13 — non-régression #110 : vraie compréhension orale annon
     expect(carte(message)).toBe(true);
   });
 });
+
+describe('#96 lot 14 (Omar) — faux négatifs : une MENTION de répétition ne transforme pas une vraie écoute en modèle', () => {
+  const TEXTE = 'Pedro se levantó temprano y fue al mercado con su hermana.';
+  const QUESTION = '¿Qué compró Pedro? Dime lo que has entendido.';
+  it.each([
+    ['a) « Ya sabes repetir. »', `[ES]¡Muy bien! Ya sabes repetir. Ahora escucha bien, voy a leer un texto.[/ES] [ES]${TEXTE}[/ES]`],
+    ['b) « lo has repetido muy bien »', `[ES]¡Perfecto, lo has repetido muy bien![/ES] [ES]Ahora escucha bien, voy a leer un texto corto.[/ES] [ES]${TEXTE}[/ES]`],
+    ['c) « Ya no hace falta repetir. »', `[ES]Ya no hace falta repetir.[/ES] [ES]Escucha otra vez, despacio.[/ES] [ES]${TEXTE}[/ES] [ES]${QUESTION}[/ES]`],
+    ['d) « La pronunciación está mejor. »', `[ES]La pronunciación está mejor. Ahora, comprensión oral: escucha bien.[/ES] [ES]${TEXTE}[/ES]`],
+    ['e) « Bravo pour la prononciation ! »', `Bravo pour la prononciation ! [ES]Ahora escucha bien, te leo un texto.[/ES] [ES]${TEXTE}[/ES]`],
+  ])('%s : texte CACHÉ + carte', (_, message) => {
+    expect(affiche(message)).not.toContain('Pedro se levantó');
+    expect(extraireEcoutes(message)).toBe(TEXTE);
+    expect(carte(message)).toBe(true);
+  });
+
+  it('c) la question posée après le texte reste affichée', () => {
+    const message = `[ES]Ya no hace falta repetir.[/ES] [ES]Escucha otra vez, despacio.[/ES] [ES]${TEXTE}[/ES] [ES]${QUESTION}[/ES]`;
+    expect(affiche(message)).toContain('¿Qué compró Pedro?');
+  });
+
+  it.each([
+    `[ES]¿Puedes repetir la frase?[/ES] [ES]Escucha otra vez, despacio.[/ES] [ES]${MODELE}[/ES]`,
+    `[ES]Escucha bien y repite conmigo.[/ES] [ES]${MODELE}[/ES]`,
+    `[ES]Escucha otra vez, despacio, y después repítela.[/ES] [ES]${MODELE}[/ES]`,
+    `[ES]Vamos a trabajar la pronunciación.[/ES] [ES]Escucha bien:[/ES] [ES]${MODELE}[/ES]`,
+  ])('modèle à répéter toujours AFFICHÉ : %s', (message) => {
+    expect(affiche(message)).toContain(MODELE);
+    expect(extraireEcoutes(message)).toBe('');
+  });
+});
