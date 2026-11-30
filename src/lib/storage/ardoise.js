@@ -1030,9 +1030,69 @@ function retirerBloc(texte, ouverture, fermeture) {
   return sortie;
 }
 
+/**
+ * UNE BALISE DE BILAN MAL ÉCRITE RESTE INVISIBLE — signalement #113 (Adam, 30/11/2026, Lucía) :
+ * « [COMPREHENSION_ORAL] … [/COMPREHENSION_ORAL] » (sans le E) s'affichait et était lu, parce que seul le nom exact
+ * était masqué. Une balise en capitales inconnue, à une lettre (deux au-delà de 11 lettres) d'UNE seule balise de bilan
+ * connue de 8 lettres ou plus, reprend son vrai nom ; elle est alors masquée comme les autres. Un bloc vide
+ * « [X][/X] » disparaît. Même règle que le back (BalisesMalEcrites.cs).
+ */
+const BALISES_DE_BILAN = [
+  'EVALUATION', 'RAPPORT', 'FICHE', 'CONTROLE_PROGRAMME', 'PROJET', 'RAPPORT_ORIENTATION', 'CONTROLE_NOTIONS',
+  'CONTROLE_PRET', 'EXAMEN_PRET', 'EVALUATION_CORRIGEE', 'CONTROLE_RESULTAT', 'COPIE_CONTROLE',
+  'EVALUATION_PREVUE', 'DICTEE_CORRIGEE', 'COMPREHENSION_ORALE', 'EXPRESSION_ORALE', 'EXPRESSION_ECRITE',
+  'DICTEE_SUPPRIMEE', 'COMPREHENSION_SUPPRIMEE', 'DICTEE_AU_TABLEAU',
+];
+
+function distanceDeBalise(a, b) {
+  let precedente = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const courante = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      courante[j] = Math.min(courante[j - 1] + 1, precedente[j] + 1,
+        precedente[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    precedente = courante;
+  }
+  return precedente[b.length];
+}
+
+export function nomDeBaliseCorrige(nom) {
+  if (nom.length < 7 || nom.length > 48 || BALISES_DE_BILAN.includes(nom)) return null;
+  let meilleur = null;
+  let meilleureDistance = Infinity;
+  let ambigu = false;
+  for (const connue of BALISES_DE_BILAN) {
+    if (connue.length < 8) continue;
+    const seuil = connue.length >= 12 ? 2 : 1;
+    if (Math.abs(connue.length - nom.length) > seuil) continue;
+    const d = distanceDeBalise(nom, connue);
+    if (d > seuil) continue;
+    if (d < meilleureDistance) {
+      meilleur = connue;
+      meilleureDistance = d;
+      ambigu = false;
+    } else if (d === meilleureDistance) {
+      ambigu = true;
+    }
+  }
+  return ambigu ? null : meilleur;
+}
+
+export function corrigerBalisesMalEcrites(texte) {
+  if (!texte || texte.indexOf('[') === -1) return texte ?? '';
+  return texte
+    .replace(/\[(\/?)([A-Z][A-Z_]{5,47})\]/g, (balise, barre, nom) => {
+      const juste = nomDeBaliseCorrige(nom);
+      return juste ? `[${barre}${juste}]` : balise;
+    })
+    .replace(/[ \t]*\[([A-Z][A-Z_]{2,47})\]\s*\[\/\1\][ \t]*(?:\r?\n)?/g, '');
+}
+
 function retirerMarqueurs(texte) {
   // #67 v7 : les balises du retrait par bouton (professeur et serveur) ne se voient ni ne s'entendent.
-  const sansMarqueurs = retirerBalisesRetrait(texte ?? '')
+  // #113 : une balise de bilan mal écrite reprend d'abord son vrai nom — voir `corrigerBalisesMalEcrites`.
+  const sansMarqueurs = retirerBalisesRetrait(corrigerBalisesMalEcrites(texte ?? ''))
     .split(EVAL_DEBUT).join('')
     .split(EVAL_ABANDON).join('')
     .split(DICTEE_ABANDON).join('')
