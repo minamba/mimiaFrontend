@@ -36,8 +36,18 @@ export const estTraductionEntendue = (contenu) =>
  */
 export const BONNE_LECTURE = 'Bonne lecture';
 
-export default function VerdictSon({ juste, ecoute = false, lecture = false, traduction = false }) {
-  const texte = lecture
+/**
+ * LA PRONONCIATION EN LANGUE ÉTRANGÈRE — Min's, le 30/11/2026 : « afficher Bonne prononciation ou Mauvaise prononciation avec
+ * le bruit du jeu », jugée au son, sans transcription. Le serveur écrit toujours « J'ai prononcé « … ». » ou « J'ai essayé de
+ * prononcer « … ». » (PrononciationEnLangue.TexteDeLEleve côté serveur — ne pas changer d'un seul côté).
+ */
+export const MAUVAISE_PRONONCIATION = 'Mauvaise prononciation';
+export const estPrononciationEnLangue = (contenu) => /^\s*j.ai (?:prononcé|essayé de prononcer) «/i.test(contenu ?? '');
+
+export default function VerdictSon({ juste, ecoute = false, lecture = false, traduction = false, langue = false }) {
+  const texte = langue
+    ? (juste ? BONNE_PRONONCIATION : MAUVAISE_PRONONCIATION)
+    : lecture
     ? (juste ? BONNE_LECTURE : ON_REESSAIE)
     : ecoute
       ? (juste ? BONNE_ECOUTE : traduction ? ON_REESSAIE : MAUVAISE_ECOUTE)
