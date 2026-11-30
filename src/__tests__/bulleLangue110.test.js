@@ -293,3 +293,46 @@ describe('#110 v5 — messages ordinaires de Lucía (relevés par Omar) : AFFICH
     expect(affiche('[ES]Escucha bien. Hoy aprendemos el pretérito.[/ES] [ES]Ser se usa para la identidad.[/ES]')).toContain('Ser se usa');
   });
 });
+
+/**
+ * #110 lot 10 (retest d'Adam, 3e) : la QUESTION posée APRÈS le passage lu, dans sa PROPRE balise [ES], héritait de l'écoute
+ * (passages enchaînés) et disparaissait → bulle « Claro, te leo otro texto corto. Escucha bien. » puis un blanc.
+ */
+describe('#110 lot 10 — la question [ES] posée après le passage lu reste AFFICHÉE', () => {
+  it('tour 5 : « Claro, te leo otro texto corto. Escucha bien. » + texte + « ¿Qué hicieron los padres…? Dime… »', () => {
+    const message = '[ES]Claro, te leo otro texto corto. Escucha bien.[/ES]\n\n'
+      + '[ES]El sábado pasado, mis padres fueron al mercado y compraron fruta para toda la semana.[/ES]\n\n'
+      + '[ES]¿Qué hicieron los padres el sábado pasado? Dime en español lo que has entendido.[/ES]';
+    const vu = affiche(message);
+    expect(vu).toContain('Claro, te leo otro texto corto. Escucha bien.');
+    expect(vu).not.toContain('El sábado pasado, mis padres');
+    expect(vu).toContain('¿Qué hicieron los padres el sábado pasado? Dime en español lo que has entendido.');
+    expect(extraireEcoutes(message)).toBe('El sábado pasado, mis padres fueron al mercado y compraron fruta para toda la semana.');
+  });
+
+  it('accueil : « Escucha bien, voy a leer un texto corto. » + texte + « ¿Qué hizo la hermana esta mañana? Dime… »', () => {
+    const message = '[ES]¡Hola, Adam! Hoy vamos a practicar la comprensión oral.[/ES] [ES]Escucha bien, voy a leer un texto corto.[/ES]\n\n'
+      + '[ES]Esta mañana, mi hermana se levantó temprano, se vistió deprisa y salió de casa sin desayunar.[/ES]\n\n'
+      + '[ES]¿Qué hizo la hermana esta mañana? Dime en español lo que has entendido.[/ES]';
+    const vu = affiche(message);
+    expect(vu).toContain('Escucha bien, voy a leer un texto corto.');
+    expect(vu).not.toContain('Esta mañana, mi hermana');
+    expect(vu).toContain('¿Qué hizo la hermana esta mañana? Dime en español lo que has entendido.');
+    expect(extraireEcoutes(message)).toMatch(/^Esta mañana/);
+    expect(extraireEcoutes(message)).not.toContain('Dime');
+  });
+
+  it('annonce en français et question en [ES] enchaînée : question affichée', () => {
+    const message = 'Je te la relis. [ES]Marta vive en Sevilla con sus padres.[/ES] [ES]¿Dónde vive Marta? Responde en español.[/ES]';
+    const vu = affiche(message);
+    expect(vu).not.toContain('Marta vive en Sevilla');
+    expect(vu).toContain('¿Dónde vive Marta? Responde en español.');
+  });
+
+  it('une réplique du texte lu (dialogue) reste cachée, même avec « Dime, … » de dialogue', () => {
+    const vu = affiche('Escucha bien: [ES]—Hola, Pedro.[/ES] [ES]—Dime, ¿qué quieres comer?[/ES] [ES]—Una pizza.[/ES]');
+    expect(vu).not.toContain('Hola, Pedro');
+    expect(vu).not.toContain('qué quieres comer');
+    expect(vu).not.toContain('Una pizza');
+  });
+});

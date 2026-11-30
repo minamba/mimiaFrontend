@@ -283,9 +283,17 @@ export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(t
   // un texto corto.[/ES] [ES]Pedro se levantó…[/ES] ») : ce passage-là s'affiche (c'est la consigne), le suivant s'écoute.
   // v5 (Omar) : seule la DERNIÈRE PHRASE de ce passage compte (c'est la consigne qui introduit le suivant) ; un mot
   // courant plus haut (« ¡Muy bien! Te escucho. », « hoy vamos a practicar la comprensión oral… ») n'annonce rien.
-  return estPassageAEcouter(texte, precedent, passages)
-    || estAnnonceDEcoute(dernierePhrase(texte.slice(precedent.debutContenu, precedent.finContenu)));
+  // lot 10 (Adam) : la QUESTION posée dans sa propre balise juste après le passage lu (« [ES]texte[/ES] [ES]¿Qué hizo la
+  // hermana? Dime en español lo que has entendido.[/ES] ») n'hérite pas de l'écoute : c'est la consigne, elle s'affiche.
+  if (estPassageAEcouter(texte, precedent, passages)) {
+    return !QUESTION_SUR_L_ECOUTE.test(texte.slice(passage.debutContenu, passage.finContenu));
+  }
+  return estAnnonceDEcoute(dernierePhrase(texte.slice(precedent.debutContenu, precedent.finContenu)));
 }
+
+// lot 10 (#110) : marques d'une consigne ADRESSÉE À L'ÉLÈVE sur ce qu'il vient d'entendre — pas une réplique du texte lu
+// (« [ES]¿Qué tal?[/ES] » dans un dialogue reste caché). Formes précises, pas « dime » seul (« Dime, ¿qué quieres? »).
+const QUESTION_SUR_L_ECOUTE = /(?<![\p{L}])(?:dime\s+(?:en\s+espa[nñ]ol|lo\s+que|qu[eé]|c[oó]mo|qui[eé]n|d[oó]nde|cu[aá]ndo|por\s+qu[eé])|cu[eé]ntame|expl[ií]came|responde|contesta|(?:lo\s+que|qu[eé])\s+has\s+(?:entendido|comprendido|o[ií]do|escuchado)|seg[uú]n\s+el\s+(?:texto|di[aá]logo)|en\s+el\s+(?:texto|di[aá]logo)|tell\s+me\s+(?:what|in\s+english)|what\s+did\s+you\s+(?:hear|understand)|answer|dis-moi|r[ée]ponds|raconte-moi)(?![\p{L}])/iu;
 
 function dernierePhrase(texte) {
   const phrases = texte.trim().split(/(?<=[.!?…])\s+/u);
