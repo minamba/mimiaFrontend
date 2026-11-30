@@ -64,6 +64,53 @@ describe('#120 — la conclusion est déjà dite', () => {
     expect(clotureDejaDite('Traduis : [ES]Adiós, mamá.[/ES] Qu\'est-ce que ça veut dire ?')).toBe(false);
   });
 
+  // #120 v2 — les 10 faux positifs relevés par Omar (rejeu : ancien filet false, v1 TRUE).
+  test.each([
+    'Répète après moi : [ES]¡Adiós![/ES]',
+    'Écris la phrase : [ES]Hasta luego, Pedro.[/ES]',
+    'Lis à voix haute : [ES]Nos vemos mañana en la escuela.[/ES]',
+    '[ES]¿Cómo te despides de tu profesor? Puedes decir: hasta mañana.[/ES]',
+    '[EN]Read this sentence aloud: See you later, Tom.[/EN]',
+    'Traduis en espagnol : « À demain, Marie ! »',
+    'Lis ce dialogue : « Bonjour ! — Bonne journée ! »',
+    "Time's up est une expression anglaise. Que veut-elle dire ?",
+    'Le temps est écoulé ! La réponse était 56. Suivante : 8 x 7 ?',
+    'Le temps est écoulé pour cette question, passons à la suivante. Combien font 7 x 8 ?',
+  ])('v2 — exercice, pas une conclusion : %s', (message) => {
+    expect(clotureDejaDite(message)).toBe(false);
+  });
+
+  // Les mêmes, sans le « ? » final ni le « : » : chaque garde joue seule.
+  test('v2 — gardes isolées', () => {
+    // guillemets seuls (pas de « : », pas de question)
+    expect(clotureDejaDite('Voici le dialogue. « Bonjour ! — Bonne journée ! »')).toBe(false);
+    expect(clotureDejaDite('Voici le dialogue. "Hola. — Hasta luego."')).toBe(false);
+    // consigne seule, sans « : »
+    expect(clotureDejaDite('Répète après moi [ES]¡Adiós![/ES]')).toBe(false);
+    expect(clotureDejaDite('[EN]Repeat after me, see you later.[/EN]')).toBe(false);
+    // explication de mot, sans question
+    expect(clotureDejaDite("Time's up est une expression anglaise. Retiens-la.")).toBe(false);
+    // minuteur d'exercice, sans question
+    expect(clotureDejaDite('Le temps est écoulé ! La réponse était 56. Passons à la suivante.')).toBe(false);
+    // … mais un vrai « le temps est écoulé » de fin de séance compte toujours
+    expect(clotureDejaDite("Le temps est écoulé, Adam ! Bravo pour aujourd'hui.")).toBe(true);
+  });
+
+  // 🟡 #3 d'Omar : formules manquantes.
+  test.each([
+    'À la semaine prochaine, Adam !',
+    'Merci Adam, à plus tard !',
+    'Bonne fin de séance, Adam !',
+    'On a fini. À plus, Adam !',
+  ])('v2 — formule d\'adieu ajoutée : %s', (message) => {
+    expect(clotureDejaDite(message)).toBe(true);
+  });
+
+  test('v2 — « à plus » au sens de « davantage » ne compte pas', () => {
+    expect(clotureDejaDite('Dans ce panier, il y a plus de pommes que de poires.')).toBe(false);
+    expect(clotureDejaDite('Bravo, tu as plus de points qu\'hier. Continue comme ça.')).toBe(false);
+  });
+
   test('entrées vides', () => {
     expect(clotureDejaDite('')).toBe(false);
     expect(clotureDejaDite(null)).toBe(false);

@@ -1033,7 +1033,8 @@ export function prendConge(texte) {
  */
 const ADIEU_MULTILINGUE = new RegExp([
   'au revoir', 'a bientot', 'a la prochaine', 'a tres vite', 'a demain',
-  'bonne (soiree|journee|fin de journee|semaine|nuit|soiree)', 'bon week ?end',
+  'a la semaine prochaine', 'a plus tard', 'a plus(?= ?[,!.]| *$)',
+  'bonne (soiree|journee|fin de journee|fin de seance|semaine|nuit|soiree)', 'bon week ?end',
   'hasta (pronto|luego|la proxima|manana|otra)', 'adios', 'nos vemos', 'chao', 'chau',
   'see you', 'goodbye', 'good bye', 'bye',
   'auf wiedersehen', 'bis (bald|morgen|zum nachsten mal|nachste woche)', 'tschuss',
@@ -1050,22 +1051,66 @@ const FIN_DU_JOUR_ANNONCEE = new RegExp([
   '(that ?s|that is) (all|it) for today', '(we ?ll|we will|let ?s) stop (here|there) for today', 'time ?s up',
 ].map((f) => `\\b${f}\\b`).join('|'));
 
+/*
+ * #120 v2 (Omar) — une formule d'adieu CITÉE n'est pas un adieu : leçon de
+ * salutations (« Répète après moi : [ES]¡Adiós![/ES] »), phrase à écrire, à
+ * lire, à traduire, dialogue entre « », expression expliquée (« Time's up est
+ * une expression anglaise »), et le minuteur d'un exercice chronométré
+ * (« Le temps est écoulé ! La réponse était 56. Suivante : 8 x 7 ? »).
+ */
+const CONSIGNE_AVANT = /\b(repete[sz]?|repetons|lis|lisez|lit|ecris|ecrivez|traduis|traduisez|dis|dites|prononce[sz]?|comment (dit on|on dit|se dit)|read|repeat|say|write|translate|repite|repetid|lee|leed|escribe|escribid|traduce|traducid|como se dice|puedes decir|sprich|lies|schreib|ripeti|leggi|scrivi)\b/;
+const MENTION = /\b(expression|veut dire|veulent dire|signifie|se dit|means|significa|quiere decir|bedeutet|significa)\b/;
+const CHRONO = /\b(le temps est ecoule|time ?s up|se (acabo|termino) el tiempo)\b/;
+const SUITE_D_EXERCICE = /\b(suivante?|pour cette question|la reponse etait|next (question|one)|for this question|the answer was|siguiente|para esta pregunta|la respuesta era)\b/;
+const FIN_PHRASE_120 = /[.!?…\n]/;
+
+function citee(propre, index, avecConsigne) {
+  const avant = propre.slice(0, index);
+
+  // Entre guillemets : « … », “ … ” ou "…" encore ouverts.
+  const compte = (re) => (avant.match(re) || []).length;
+  if (compte(/[«“]/g) > compte(/[»”]/g) || compte(/"/g) % 2 === 1) return true;
+
+  // Dans la même phrase, avant la formule : un « : » (ce qui suit est donné à
+  // répéter, à écrire, à lire), une consigne ou une explication de mot.
+  let debut = avant.length;
+  while (debut > 0 && !FIN_PHRASE_120.test(avant[debut - 1])) debut -= 1;
+  const devant = avant.slice(debut);
+  if (devant.includes(':')) return true;
+  if (avecConsigne && CONSIGNE_AVANT.test(devant)) return true;
+
+  // La phrase entière parle du mot (« Time's up est une expression anglaise »).
+  let fin = index;
+  while (fin < propre.length && !FIN_PHRASE_120.test(propre[fin])) fin += 1;
+  return MENTION.test(propre.slice(debut, fin));
+}
+
 export function clotureDejaDite(texte) {
   if (!texte) return false;
 
-  const propre = String(texte)
+  const propre = normaliserPourDeparts(String(texte)
     .replace(/\[ARDOISE\][\s\S]*?\[\/ARDOISE\]/g, ' ')
-    .replace(/\[\/?[A-Z][A-Z_]*(?::[^\]]*)?\]/g, ' ');
+    .replace(/\[\/?[A-Z][A-Z_]*(?::[^\]]*)?\]/g, ' '))
+    .replace(/[ \t\r]+/g, ' ')
+    .trim();
 
-  const phrases = propre
-    .split(/[.!?…¡¿\n]+/)
-    .map((p) => normaliserPourDeparts(p).replace(/\s+/g, ' ').trim())
-    .filter((p) => /[a-z]/.test(p));
+  if (!/[a-z]/.test(propre)) return false;
 
-  if (phrases.length === 0) return false;
+  // Un message qui finit par une question attend une réponse : ce n'est pas
+  // une conclusion (exercice, question sur un mot, calcul suivant).
+  if (/\?[\s»”"]*$/.test(propre)) return false;
 
-  return ADIEU_MULTILINGUE.test(phrases[phrases.length - 1])
-    || phrases.some((p) => FIN_DU_JOUR_ANNONCEE.test(p));
+  const exerciceQuiContinue = SUITE_D_EXERCICE.test(propre);
+
+  const finDuJour = [...propre.matchAll(new RegExp(FIN_DU_JOUR_ANNONCEE.source, 'g'))]
+    .some((m) => !citee(propre, m.index, false)
+      && !(exerciceQuiContinue && CHRONO.test(m[0])));
+  if (finDuJour) return true;
+
+  // L'adieu doit être dans la DERNIÈRE phrase : après lui, plus aucune phrase.
+  return [...propre.matchAll(new RegExp(ADIEU_MULTILINGUE.source, 'g'))]
+    .some((m) => !/[.!?…\n][^a-z]*[a-z]/.test(propre.slice(m.index + m[0].length))
+      && !citee(propre, m.index, true));
 }
 
 /**
