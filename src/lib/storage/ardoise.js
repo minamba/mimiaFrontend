@@ -209,9 +209,21 @@ export function extraireEcoutes(texte) {
  * pendant le flux, la suite n'est pas encore arrivée, et un passage ne doit pas apparaître puis disparaître.
  * « Écoute, c'est presque ça : … » (interjection suivie d'une virgule) et « Écoute la différence entre… »
  * (prononciation) ne sont pas des annonces d'écoute.
+ *
+ * v3 (contrôle d'Omar) : ÉCOUTE DES MOTS / SYLLABES. Le back (VerificationSonService, SyntheseVocaleService.AnnoncesFixes)
+ * impose ses annonces avant le son : « Voici le premier / le prochain mot. », « Voici la première / la prochaine
+ * syllabe. », « Je te le / la redis. » (et l'annonce libre « Je te redis le mot. », « je te le répète », que le back
+ * accepte comme annonce) — ce sont des annonces d'écoute :
+ * le mot à deviner reste caché. « Je te le redis / je te le répète » est dit À l'élève : ce n'est pas un modèle à répéter
+ * (seul « redis », « répète » adressé à l'élève l'est). « Écoute, » suivi d'une virgule reste une interjection, sauf si
+ * la phrase annonce un texte (« voici », « le texte », « la phrase », « l'histoire », « le dialogue », « je vais »).
  */
-const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale/iu;
+const ANNONCE_D_ECOUTE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?(?![\p{L}-])(?!\s*,)|\bje\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lis\b|\bje\s+vais\s+(?:te\s+|vous\s+)?(?:la\s+|le\s+|les\s+)?(?:re)?lire\b|compr[ée]hension\s+orale|(?<![\p{L}])voici\s+(?:le\s+(?:premier|prochain)\s+mot|la\s+(?:premi[èe]re|prochaine)\s+syllabe)(?![\p{L}])|(?<![\p{L}])je\s+te\s+(?:(?:l[ea]\s+|les\s+)?redis|(?:l[ea]|les)\s+r[ée]p[èe]te)(?![\p{L}])/iu;
+const ECOUTE_SUIVIE_D_UNE_VIRGULE = /(?:^|[^\p{L}])(?:r[ée])?[ée]cout\p{L}*(?!\p{L})(?:-(?:moi|nous|la|le|les))?\s*,/iu;
+const ANNONCE_D_UN_TEXTE = /(?<![\p{L}])(?:voici|le\s+texte|la\s+phrase|l['’]histoire|le\s+dialogue|je\s+vais)(?![\p{L}])/iu;
 const MODELE_A_REPETER = /r[ée]p[èée]t|\bredis\b|\brepite\b|\brepeat\b|prononc|diff[ée]rence/iu;
+// Dit À l'élève (« je te le redis », « je te le répète ») : pas une consigne de répétition, retiré avant MODELE_A_REPETER.
+const REDITE_DU_PROFESSEUR = /(?<![\p{L}])je\s+te\s+(?:l[ea]\s+|les\s+)?(?:redis|r[ée]p[èe]te)(?![\p{L}])/giu;
 const SIMPLE_ENCHAINEMENT = /^[\s\p{P}]*(?:(?:et|puis|ou)(?![\p{L}])[\s\p{P}]*)*$/iu;
 const CONTEXTE_D_ECOUTE = 160;
 
@@ -264,7 +276,9 @@ export function estPassageAEcouter(texte, passage, passages = passagesDeLangue(t
 
 function estAnnonceDEcoute(contexte) {
   const proche = contexte.slice(-CONTEXTE_D_ECOUTE);
-  return ANNONCE_D_ECOUTE.test(proche) && !MODELE_A_REPETER.test(proche);
+  const annonce = ANNONCE_D_ECOUTE.test(proche)
+    || (ECOUTE_SUIVIE_D_UNE_VIRGULE.test(proche) && ANNONCE_D_UN_TEXTE.test(proche));
+  return annonce && !MODELE_A_REPETER.test(proche.replace(REDITE_DU_PROFESSEUR, ' '));
 }
 
 /**

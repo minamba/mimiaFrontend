@@ -124,3 +124,69 @@ describe('#110 v2 — portée de l’annonce', () => {
     expect(affiche('Je te lis : [ES]Pedro vive en Madrid.[/ES] Réponds : [ES]¿Dónde')).toContain('¿Dónde');
   });
 });
+
+/**
+ * #110 v3 (contrôle d'Omar) : l'écoute des mots de Marine (anglais). Messages RÉELS recopiés à l'identique de l'e2e
+ * `revues/bug-57-repetition-en-langue/v3/preuves/e2e-branche.txt` (l. 2-28) et du test back EcouteRepriseNoteDeSeance.
+ * Les annonces sont imposées par le back (VerificationSonService, SyntheseVocaleService.AnnoncesFixes).
+ */
+describe('#110 v3 — écoute des mots : le mot à deviner reste CACHÉ', () => {
+  it.each([
+    ['Voici le prochain mot.  [EN]Blue[/EN]  Qu\'as-tu entendu ?', 'Blue'],
+    ['Ah, "bleu" c\'est bien le mot en français, tu as compris le sens !  Je te le redis.  [EN]Blue[/EN]  Qu\'as-tu entendu ? ', 'Blue'],
+    ['Ça veut dire "bleu" en français, tu as bien compris le sens ! Mais je veux que tu me dises le mot anglais, pas sa traduction.  Je te le redis.  [EN]Blue[/EN]  Qu\'as-tu entendu ? ', 'Blue'],
+    ['Presque ! "Rouge", c\'est bien le sens du mot, mais là je te demande comment il sonne en anglais, pas la traduction.  Réécoute bien :  Je te le redis.  [EN]Red[/EN]  Qu\'as-tu entendu ? ', 'Red'],
+    ['Tu as bien compris le sens, c\'est malin ! Mais là, je veux le mot en anglais, pas en français.  Je te le redis.  [EN]Red[/EN]  Qu\'as-tu entendu ? ', 'Red'],
+    ['Ah, tu as compris le sens, c\'est bien "tigre" en français ! Mais je veux le mot anglais, celui que tu entends dans ma voix.  Je te le redis.  [EN]Tiger[/EN]  Qu\'as-tu entendu ? ', 'Tiger'],
+    ['[TABLEAU_EFFACE]  On reprend l\'écoute du mot.  Je te le redis.  [EN]red[/EN]', 'red'],
+    ['On reprend l\'écoute des mots.\n\n[EN]Two[/EN]\n\nQu\'as-tu entendu ?', 'Two'],
+    ['Voici le premier mot.  [EN]Cat[/EN]  Qu\'as-tu entendu ?', 'Cat'],
+    ['Voici la première syllabe.  [EN]sh[/EN]  Qu\'as-tu entendu ?', 'sh'],
+    ['Voici la prochaine syllabe.  [EN]ee[/EN]  Qu\'as-tu entendu ?', 'ee'],
+    ['Je te la redis.  [EN]ee[/EN]  Qu\'as-tu entendu ?', 'ee'],
+    ['Pas de souci, je te le répète encore une fois.  [EN]Dog[/EN]  Qu\'as-tu entendu ?', 'Dog'],
+  ])('%s', (message, mot) => {
+    expect(affiche(message)).not.toMatch(new RegExp(`(?<![\\p{L}])${mot}(?![\\p{L}])`, 'u'));
+    expect(extraireEcoutes(message)).toBe(mot);
+  });
+
+  it('« Bravo, c\'est bien ça : [EN]blue[/EN] ! » : la correction s\'affiche, le mot suivant reste caché', () => {
+    const message = 'Bravo, c\'est bien ça : [EN]blue[/EN] !  Voici le prochain mot.  [EN]Dog[/EN]  Qu\'as-tu entendu ?';
+    const vu = affiche(message);
+    expect(vu).toContain('blue');
+    expect(vu).not.toContain('Dog');
+    expect(extraireEcoutes(message)).toBe('Dog');
+  });
+
+  it('« redis » adressé à l\'élève reste un modèle à répéter (affiché)', () => {
+    expect(affiche('Redis après moi : [EN]Blue[/EN]')).toContain('Blue');
+    expect(affiche('Écoute bien et redis-le : [EN]Tiger[/EN]')).toContain('Tiger');
+    expect(affiche('Écoute, puis répète : [EN]Red[/EN]')).toContain('Red');
+  });
+});
+
+describe('#110 v3 — « Écoute, » + annonce d\'un texte', () => {
+  it('« Écoute, voici le texte : [ES]…[/ES] » est CACHÉ', () => {
+    const message = 'Écoute, voici le texte : [ES]Pedro vive en Madrid.[/ES]';
+    expect(affiche(message)).not.toContain('Pedro');
+    expect(extraireEcoutes(message)).toBe('Pedro vive en Madrid.');
+  });
+
+  it('« Écoute, c\'est presque ça : [ES]fui[/ES] » reste AFFICHÉ', () => {
+    expect(affiche('Écoute, c\'est presque ça : [ES]fui[/ES]')).toContain('fui');
+    expect(extraireEcoutes('Écoute, c\'est presque ça : [ES]fui[/ES]')).toBe('');
+  });
+});
+
+/** Rejeu du détecteur sur des messages ordinaires de même forme : rien ne doit être caché. */
+describe('#110 v3 — messages ordinaires : AFFICHÉS', () => {
+  it.each([
+    ['Bravo ! Le mot suivant est facile : [EN]cat[/EN].', 'cat'],
+    ['Écoute, tu as presque trouvé : [EN]sheep[/EN] et pas ship.', 'sheep'],
+    ['Écoute, la bonne réponse était [ES]el perro[/ES].', 'el perro'],
+    ['Super ! On dit [EN]Good morning[/EN] le matin.', 'Good morning'],
+    ['Je te redemande : comment dit-on chien ? C\'est [EN]dog[/EN].', 'dog'],
+  ])('%s', (message, mot) => {
+    expect(affiche(message)).toContain(mot);
+  });
+});
