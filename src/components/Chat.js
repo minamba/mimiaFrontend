@@ -311,6 +311,10 @@ function NombreAuTableau({ cible }) {
  */
 const DUREES_VALIDES = [1, 6, 15, 25, 35, 45];
 
+// Le plus long délai qu'accepte setTimeout (2^31-1 ms) : au-delà, il se
+// déclenche aussitôt (#115).
+const DELAI_MAX_MINUTEUR = 2147483647;
+
 /**
  * Sous ce reste, le minuteur passe en « bientôt » à l'écran.
  *
@@ -3252,6 +3256,12 @@ export default function Chat() {
       couper();
       return undefined;
     }
+    // ÉCHÉANCE LOINTAINE = PAS DE MINUTEUR (signalement #115, 30/11/2026) :
+    // setTimeout déborde au-delà de 2^31-1 ms (24,8 jours) et se déclenche
+    // AUSSITÔT. Sur un compte « offert à vie », la séance était coupée dès le
+    // 1er tour et le serveur décomptait tout le reste du forfait. Aucune
+    // séance ne dure 24 jours, et l'échéance est relue à chaque tour.
+    if (delai > DELAI_MAX_MINUTEUR) return undefined;
 
     const minuteur = setTimeout(couper, delai);
     return () => clearTimeout(minuteur);
