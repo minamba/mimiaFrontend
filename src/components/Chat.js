@@ -117,6 +117,7 @@ import {
   ardoiseOuverte,
   seanceClose,
   sembleDireAuRevoir,
+  clotureDejaDite,
   prendConge,
   demandeArret,
   demandeDocument,
@@ -6039,6 +6040,39 @@ export default function Chat() {
     // n'était. Il disait donc au revoir DEUX fois, à quelques secondes
     // d'intervalle, la seconde fois sans que personne lui ait rien demandé.
     if (adieuFait) return;
+
+    // #120 — LA CONCLUSION EST DÉJÀ DITE : PAS DE SECOND APPEL AU PROFESSEUR.
+    //
+    // L'élève répond dans les 90 dernières secondes, le professeur fait son
+    // bilan et salue (« On s'arrête là pour aujourd'hui… ¡Hasta pronto,
+    // Adam! ») sans balise acceptée. À zéro, l'annonce « fin » partait quand
+    // même : un appel IA de plus pour redire le même bilan et un second au
+    // revoir. Si le DERNIER message est le sien et qu'il conclut déjà (adieu en
+    // fin de message ou fin du jour annoncée, toutes langues), on demande la
+    // fin SILENCIEUSE : le serveur ne fait déposer que les traces de la séance
+    // ([FICHE], [RAPPORT], [FIN_SEANCE]) et ne renvoie AUCUN texte — rien
+    // d'affiché, rien de dit. Supprimer l'appel aurait perdu le compte rendu
+    // (le serveur l'aurait ensuite conclu en « départ anticipé »).
+    // ⚠️ Exige le back #120 (type « fin-silencieuse ») : mettre le back en
+    // ligne AVANT ce front.
+    if (
+      restant <= PREAVIS_FINAL
+      && !evaluationEnCours
+      && !annoncesRef.current.fin
+      && indexDernierProf !== -1
+      && indexDernierProf === messages.length - 1
+      && clotureDejaDite(messages[indexDernierProf]?.contenu)
+    ) {
+      annoncesRef.current.fin = true;
+      annoncesRef.current.preavisFinal = true;
+      setMainsLibres(false);
+      // Ses traces sont déjà déposées dans ce message ([RAPPORT] écrit avec
+      // une balise refusée) : aucun appel du tout, pas de second compte rendu.
+      if (!/\[RAPPORT\]/.test(messages[indexDernierProf]?.contenu ?? '')) {
+        dispatch(annoncer(conversation.id, 'fin-silencieuse'));
+      }
+      return;
+    }
 
     // MÊME SANS LA BALISE, S'IL A DÉJÀ DIT AU REVOIR EN TOUTES LETTRES.
     //

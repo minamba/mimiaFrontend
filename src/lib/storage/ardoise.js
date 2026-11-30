@@ -1010,6 +1010,65 @@ export function prendConge(texte) {
 }
 
 /**
+ * #120 — LA SÉANCE EST-ELLE DÉJÀ CONCLUE DANS CE MESSAGE DU PROFESSEUR ?
+ *
+ * Relevé par Adam le 30/11/2026, espagnol 3e et 5e : l'élève répond à 80 s de
+ * la fin, le professeur fait son bilan ET dit au revoir (« On s'arrête là pour
+ * aujourd'hui. … ¡Hasta pronto, Adam! »), sans [FIN_SEANCE] accepté. À zéro,
+ * l'annonce « fin » repartait quand même : un appel IA de plus, un second
+ * bilan, un second au revoir (« Le temps est écoulé, Adam ! … ¡Hasta pronto! »).
+ * Le filet `sembleDireAuRevoir` ne lisait que le français, et une dernière
+ * phrase entre balises ([ES]¡Hasta pronto![/ES]) finissait sur « [/ES] ».
+ *
+ * Vrai si :
+ *   - la DERNIÈRE phrase contient une formule d'adieu, dans les langues des
+ *     cours (français, espagnol, anglais, allemand, italien) ;
+ *   - OU une phrase annonce en toutes lettres la fin de la séance du jour
+ *     (« on s'arrête là pour aujourd'hui », « vamos a parar aquí por hoy »,
+ *     « le temps est écoulé », « se acabó el tiempo »…).
+ * Les balises sont retirées (leur texte gardé), l'ardoise aussi.
+ *
+ * Ne sert qu'au tout dernier moment (minuteur à zéro, voir Chat.js) : il ne
+ * ferme rien en cours de séance.
+ */
+const ADIEU_MULTILINGUE = new RegExp([
+  'au revoir', 'a bientot', 'a la prochaine', 'a tres vite', 'a demain',
+  'bonne (soiree|journee|fin de journee|semaine|nuit|soiree)', 'bon week ?end',
+  'hasta (pronto|luego|la proxima|manana|otra)', 'adios', 'nos vemos', 'chao', 'chau',
+  'see you', 'goodbye', 'good bye', 'bye',
+  'auf wiedersehen', 'bis (bald|morgen|zum nachsten mal|nachste woche)', 'tschuss',
+  'arrivederci', 'a presto', 'ci vediamo', 'ciao', 'tchao',
+].map((f) => `\\b${f}\\b`).join('|'));
+
+const FIN_DU_JOUR_ANNONCEE = new RegExp([
+  '(on s ?arrete|on va s ?arreter|on en reste|on s ?en tient) la pour aujourd ?hui',
+  'c ?est (tout|fini) pour aujourd ?hui',
+  'le temps est ecoule',
+  '(vamos a|podemos) (parar|dejarlo|terminar) (aqui )?por hoy',
+  '(paramos|lo dejamos|terminamos|acabamos) (aqui )?por hoy',
+  'se (acabo|termino) el tiempo',
+  '(that ?s|that is) (all|it) for today', '(we ?ll|we will|let ?s) stop (here|there) for today', 'time ?s up',
+].map((f) => `\\b${f}\\b`).join('|'));
+
+export function clotureDejaDite(texte) {
+  if (!texte) return false;
+
+  const propre = String(texte)
+    .replace(/\[ARDOISE\][\s\S]*?\[\/ARDOISE\]/g, ' ')
+    .replace(/\[\/?[A-Z][A-Z_]*(?::[^\]]*)?\]/g, ' ');
+
+  const phrases = propre
+    .split(/[.!?…¡¿\n]+/)
+    .map((p) => normaliserPourDeparts(p).replace(/\s+/g, ' ').trim())
+    .filter((p) => /[a-z]/.test(p));
+
+  if (phrases.length === 0) return false;
+
+  return ADIEU_MULTILINGUE.test(phrases[phrases.length - 1])
+    || phrases.some((p) => FIN_DU_JOUR_ANNONCEE.test(p));
+}
+
+/**
  * Un contrôle est-il en cours dans ce texte ?
  *
  * Un contrôle commencé et non refermé signifie que l'élève est encore en

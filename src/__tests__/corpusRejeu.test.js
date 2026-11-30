@@ -92,6 +92,7 @@ describe('banc de rejeu du corpus (ardoise.js)', () => {
     ecrire('ardoise.aQuelqueChoseAMontrer.prof', PROFS, (t) => f('aQuelqueChoseAMontrer')(t));
     ecrire('ardoise.extraireArdoises.prof', PROFS, (t) => f('extraireArdoises')(t));
     ecrire('ardoise.prendConge.prof', PROFS, (t) => f('prendConge')(t));
+    ecrire('ardoise.clotureDejaDite.prof', PROFS, (t) => f('clotureDejaDite')(t));
     ecrire('ardoise.seanceClose.prof', PROFS, (t) => f('seanceClose')(t));
     ecrire('ardoise.jeuPropose.prof', PROFS, (t) => f('jeuPropose')(t));
     ecrire('ardoise.demandeChoixVitesse.prof', PROFS, (t) => f('demandeChoixVitesse')(t));
