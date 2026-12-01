@@ -26,6 +26,52 @@ export const COOKIES_META = ['_fbp', '_fbc'];
 let charge = false;
 let endormi = false;
 
+/**
+ * LE FBCLID DE L'ARRIVÉE, GARDÉ EN MÉMOIRE SEULEMENT (01/12/2026, défaut B du diagnostic pixel).
+ * Le visiteur arrive d'une publicité avec `?fbclid=…`, puis navigue dans le site AVANT de répondre au bandeau :
+ * l'adresse a changé, et le pixel chargé au « oui » ne voit plus le fbclid (`_fbc` jamais posé, clic publicitaire
+ * perdu). On le lit donc au chargement du module (= arrivée sur le site), dans une variable : RIEN n'est écrit (ni
+ * cookie ni stockage) avant le consentement « publicité ». Au « oui », `chargerPixel` pose `_fbc` avec lui.
+ * Seuls les caractères d'un fbclid sont admis (pas de « ; » qui casserait le cookie).
+ */
+const FBCLID_VALIDE = /^[A-Za-z0-9_-]{1,500}$/;
+const DUREE_FBC = 90 * 24 * 60 * 60; // 90 jours, en secondes (durée de `_fbc` chez Meta)
+
+function lireFbclid(recherche) {
+  try {
+    const valeur = new URLSearchParams(recherche || '').get('fbclid');
+    return valeur && FBCLID_VALIDE.test(valeur) ? valeur : null;
+  } catch {
+    return null;
+  }
+}
+
+let fbclidArrivee = typeof window === 'undefined' ? null : lireFbclid(window.location.search);
+
+/** Pour les tests : relit le fbclid comme à l'arrivée sur le site. */
+export function retenirFbclid(recherche) {
+  fbclidArrivee = lireFbclid(recherche);
+}
+
+/** Le domaine du cookie : « .mimia.fr » en ligne (comme `_fbp`), aucun en local (localhost, adresse IP). */
+function domaineCookie(hote) {
+  if (!hote || hote === 'localhost' || /^[\d.]+$/.test(hote) || hote.includes(':')) return '';
+  const morceaux = hote.split('.');
+  return morceaux.length >= 2 ? `.${morceaux.slice(-2).join('.')}` : '';
+}
+
+/**
+ * Pose `_fbc=fb.1.<horodatage ms>.<fbclid>` si un fbclid a été retenu à l'arrivée et que `_fbc` n'existe pas encore.
+ * Appelée seulement depuis `chargerPixel`, donc seulement après le « oui » à la publicité, et AVANT `fbq('init')`.
+ */
+function poserFbc() {
+  if (!fbclidArrivee || /(?:^|;\s*)_fbc=/.test(document.cookie)) return false;
+  const domaine = domaineCookie(window.location.hostname);
+  document.cookie = `_fbc=fb.1.${Date.now()}.${fbclidArrivee}; max-age=${DUREE_FBC}; path=/`
+    + `${domaine ? `; domain=${domaine}` : ''}; SameSite=Lax`;
+  return true;
+}
+
 /** Le pixel peut-il être proposé ? Faux sans identifiant. */
 export function pixelConfigure() {
   return Boolean(ID);
@@ -56,6 +102,9 @@ export function chargerPixel() {
     fbq.queue = [];
     // Pas de PageView automatique à chaque pushState : on les envoie nous-mêmes, et jamais dans l'espace connecté.
     fbq.disablePushState = true;
+    // …mais alors fbevents.js ignore tout PageView après le 1er (diagnostic du 01/12/2026, défaut A) : on autorise
+    // explicitement nos PageView suivants, un par changement de page publique.
+    fbq.allowDuplicatePageViews = true;
     window.fbq = fbq;
     if (!window._fbq) window._fbq = fbq;
 
@@ -64,6 +113,9 @@ export function chargerPixel() {
     script.src = 'https://connect.facebook.net/en_US/fbevents.js';
     document.head.appendChild(script);
   }
+
+  // Le clic publicitaire de l'arrivée, même si le visiteur a navigué avant de répondre au bandeau.
+  poserFbc();
 
   window.fbq('set', 'autoConfig', false, ID);
   window.fbq('init', ID);
@@ -97,6 +149,8 @@ export function signalerProspect() {
 /** Le visiteur refuse la publicité : le pixel se tait, et ses cookies sont effacés. */
 export function refuserPixel() {
   if (typeof document === 'undefined') return;
+
+  fbclidArrivee = null;
 
   if (charge && window.fbq) {
     window.fbq('consent', 'revoke');

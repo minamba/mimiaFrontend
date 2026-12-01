@@ -28,6 +28,8 @@ describe('metaPixel', () => {
 
     expect(document.head.querySelectorAll('script[src*="fbevents.js"]')).toHaveLength(1);
     expect(window.fbq.disablePushState).toBe(true);
+    // Défaut A (01/12/2026) : sans ce drapeau, fbevents.js ignore tout PageView après le 1er.
+    expect(window.fbq.allowDuplicatePageViews).toBe(true);
     expect(appels()).toEqual(['set autoConfig false 123456789', 'init 123456789']);
   });
 
@@ -73,5 +75,55 @@ describe('metaPixel', () => {
     const sansId = require('../lib/analytics/metaPixel');
     expect(sansId.chargerPixel()).toBe(false);
     expect(sansId.pixelConfigure()).toBe(false);
+  });
+
+  describe('fbclid de l’arrivée (défaut B, 01/12/2026)', () => {
+    const effacerFbc = () => { document.cookie = '_fbc=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'; };
+    beforeEach(effacerFbc);
+    afterAll(effacerFbc);
+
+    test('rien n’est écrit avant le consentement : le fbclid reste en mémoire', () => {
+      pixel.retenirFbclid('?fbclid=TEST_MINAMBA_B1&utm_source=fb');
+      expect(document.cookie).not.toMatch(/_fbc=/);
+      expect(Object.keys(localStorage)).toHaveLength(0);
+      expect(Object.keys(sessionStorage)).toHaveLength(0);
+    });
+
+    test('au « oui », _fbc est posé avec le fbclid de l’arrivée, AVANT init', () => {
+      pixel.retenirFbclid('?fbclid=TEST_MINAMBA_B2');
+      const avant = Date.now();
+      pixel.chargerPixel();
+      const m = document.cookie.match(/_fbc=fb\.1\.(\d+)\.([^;]+)/);
+      expect(m).not.toBeNull();
+      expect(m[2]).toBe('TEST_MINAMBA_B2');
+      expect(Number(m[1])).toBeGreaterThanOrEqual(avant);
+      expect(appels()).toEqual(['set autoConfig false 123456789', 'init 123456789']);
+    });
+
+    test('un _fbc déjà présent est gardé tel quel', () => {
+      document.cookie = '_fbc=fb.1.1700000000000.ANCIEN; path=/';
+      pixel.retenirFbclid('?fbclid=TEST_MINAMBA_B3');
+      pixel.chargerPixel();
+      expect(document.cookie).toMatch(/_fbc=fb\.1\.1700000000000\.ANCIEN/);
+      expect(document.cookie).not.toMatch(/TEST_MINAMBA_B3/);
+    });
+
+    test('sans fbclid, ou fbclid invalide, aucun _fbc', () => {
+      pixel.retenirFbclid('?utm_source=fb');
+      pixel.chargerPixel();
+      expect(document.cookie).not.toMatch(/_fbc=/);
+
+      pixel.reinitialiserPixel();
+      pixel.retenirFbclid('?fbclid=abc%3Bdomain%3Devil');
+      pixel.chargerPixel();
+      expect(document.cookie).not.toMatch(/_fbc=/);
+    });
+
+    test('au refus, le fbclid retenu est oublié', () => {
+      pixel.retenirFbclid('?fbclid=TEST_MINAMBA_B5');
+      pixel.refuserPixel();
+      pixel.chargerPixel();
+      expect(document.cookie).not.toMatch(/_fbc=/);
+    });
   });
 });
