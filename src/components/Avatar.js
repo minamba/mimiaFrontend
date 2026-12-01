@@ -8,27 +8,27 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import photoNora from '../assets/profs/p_math.png';
-import photoAdrien from '../assets/profs/p_français.png';
-import photoSalim from '../assets/profs/p_histoire_geo.png';
-import photoMarine from '../assets/profs/p_anglais.png';
-import photoYann from '../assets/profs/p_sciences-technologie.png';
-import photoInes from '../assets/profs/p_svt.png';
-import photoCamille from '../assets/profs/p_philosophie.png';
-import photoLucia from '../assets/profs/p_espagnol.png';
-import photoKarim from '../assets/profs/p_droit.png';
-import photoElodie from '../assets/profs/p_sanitaires_sociales.png';
-import photoTheo from '../assets/profs/p_sport.png';
-import photoJeanne from '../assets/profs/p_arts.png';
-import photoMinamba from '../assets/profs/p_nsi.png';
-import photoJonas from '../assets/profs/p_allemand.png';
-import photoGiulia from '../assets/profs/p_italien.png';
-import photoLin from '../assets/profs/p_chinois.png';
-import photoYoussef from '../assets/profs/p_arabe.png';
-import photoMaelle from '../assets/profs/p_orientation.png';
-import photoHugo from '../assets/profs/p_pse.png';
-import photoLucas from '../assets/profs/p_ingenierie.png';
-import photoAmine from '../assets/profs/p_technologie.png';
+import photoNora from '../assets/profs/legers/p_math.webp';
+import photoAdrien from '../assets/profs/legers/p_français.webp';
+import photoSalim from '../assets/profs/legers/p_histoire_geo.webp';
+import photoMarine from '../assets/profs/legers/p_anglais.webp';
+import photoYann from '../assets/profs/legers/p_sciences-technologie.webp';
+import photoInes from '../assets/profs/legers/p_svt.webp';
+import photoCamille from '../assets/profs/legers/p_philosophie.webp';
+import photoLucia from '../assets/profs/legers/p_espagnol.webp';
+import photoKarim from '../assets/profs/legers/p_droit.webp';
+import photoElodie from '../assets/profs/legers/p_sanitaires_sociales.webp';
+import photoTheo from '../assets/profs/legers/p_sport.webp';
+import photoJeanne from '../assets/profs/legers/p_arts.webp';
+import photoMinamba from '../assets/profs/legers/p_nsi.webp';
+import photoJonas from '../assets/profs/legers/p_allemand.webp';
+import photoGiulia from '../assets/profs/legers/p_italien.webp';
+import photoLin from '../assets/profs/legers/p_chinois.webp';
+import photoYoussef from '../assets/profs/legers/p_arabe.webp';
+import photoMaelle from '../assets/profs/legers/p_orientation.webp';
+import photoHugo from '../assets/profs/legers/p_pse.webp';
+import photoLucas from '../assets/profs/legers/p_ingenierie.webp';
+import photoAmine from '../assets/profs/legers/p_technologie.webp';
 
 import animNora from '../assets/profs/anim/nora.mp4';
 import animAdrien from '../assets/profs/anim/adrien.mp4';
@@ -497,7 +497,9 @@ export default function Avatar({ nom = 'nora', taille = 44, parle = false, coule
         // rognage, un liseré vert entourerait le visage. Mesuré le 14/09/2026 :
         // le disque occupe au moins 46,3 % du côté, centré à 1 % près.
         <span className="avatar__cadre" style={{ width: taille, height: taille }} aria-hidden="true">
-          <img className="avatar__photo" src={photo} alt="" />
+          {/* PORTRAIT ALLÉGÉ (01/12/2026) : WebP 480 px (≈ 23 Ko) au lieu du PNG 1254 px (≈ 1,4 Mo) ; le plus grand
+              avatar affiché fait 124 px (×1,14), soit 283 px sur écran ×2. Chargé seulement à l’approche. */}
+          <img className="avatar__photo" src={photo} alt="" loading="lazy" decoding="async" width={taille} height={taille} />
 
           {/* LA BOUCLE, PAR-DESSUS LA PHOTO, AVEC LE MÊME ROGNAGE : le fond
               vert que le modèle a posé dans les coins tombe hors du cadre
