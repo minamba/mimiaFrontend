@@ -25,6 +25,8 @@ export const COOKIES_META = ['_fbp', '_fbc'];
 
 let charge = false;
 let endormi = false;
+/** Le chemin du dernier PageView envoyé (voir `signalerPage`). */
+let dernierCheminSignale = null;
 
 /**
  * LE FBCLID DE L'ARRIVÉE, GARDÉ EN MÉMOIRE SEULEMENT (01/12/2026, défaut B du diagnostic pixel).
@@ -81,6 +83,7 @@ export function pixelConfigure() {
 export function reinitialiserPixel() {
   charge = false;
   endormi = false;
+  dernierCheminSignale = null;
 }
 
 /**
@@ -136,9 +139,21 @@ export function reveillerPixel() {
   window.fbq('consent', 'grant');
 }
 
-/** Une page publique vue. */
+/**
+ * Une page publique vue — une seule fois par chemin réellement nouveau.
+ *
+ * LE DERNIER CHEMIN SIGNALÉ (01/12/2026, 🟠 du contrôle) : l'effet du bandeau rappelle `signalerPage` dès que
+ * [choix, espace privé, chemin] change — un 2e « Enregistrer mes choix » sur la même page, ou un passage par
+ * l'espace connecté qui ramène sur la même page publique (/eleves sans session → /). Avec `allowDuplicatePageViews`,
+ * fbevents.js enverrait chaque rappel : un PageView en double. On n'envoie donc que pour un chemin NOUVEAU par
+ * rapport au dernier envoyé (`dernierCheminSignale`, plus haut). Mémoire seulement, rien d'écrit.
+ */
 export function signalerPage() {
-  if (charge && !endormi && window.fbq) window.fbq('track', 'PageView');
+  if (!charge || endormi || !window.fbq) return;
+  const chemin = window.location.pathname;
+  if (chemin === dernierCheminSignale) return;
+  dernierCheminSignale = chemin;
+  window.fbq('track', 'PageView');
 }
 
 /** Il part créer son compte parent depuis le site public (« Créer mon compte », « Essayer »). */

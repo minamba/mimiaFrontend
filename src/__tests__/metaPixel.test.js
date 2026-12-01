@@ -44,6 +44,27 @@ describe('metaPixel', () => {
     expect(appels()).toContain('track Lead');
   });
 
+  test('un seul PageView par chemin réellement nouveau (pas de doublon au 2e enregistrement ni au retour)', () => {
+    const pageVues = () => appels().filter((a) => a === 'track PageView').length;
+    window.history.pushState({}, '', '/');
+    pixel.chargerPixel();
+    pixel.signalerPage();
+    pixel.signalerPage(); // 2e « Enregistrer mes choix » sur la même page
+    expect(pageVues()).toBe(1);
+
+    pixel.endormirPixel(); // /eleves sans session → ramené sur /
+    pixel.reveillerPixel();
+    pixel.signalerPage();
+    expect(pageVues()).toBe(1);
+
+    window.history.pushState({}, '', '/tarifs');
+    pixel.signalerPage();
+    window.history.pushState({}, '', '/');
+    pixel.signalerPage();
+    expect(pageVues()).toBe(3);
+    window.history.pushState({}, '', '/');
+  });
+
   test('endormi (espace connecté), il ne dit plus rien jusqu’au réveil', () => {
     pixel.chargerPixel();
     pixel.endormirPixel();
