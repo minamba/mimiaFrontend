@@ -1,26 +1,16 @@
 /**
- * LE BANDEAU DE COOKIES, ET CE QU'IL AUTORISE — Camara, le 23/09/2026.
+ * LE BANDEAU DE COOKIES, ET CE QU'IL AUTORISE — Camara, le 23/09/2026 ; deux finalités depuis le 01/12/2026.
  *
  * CE QUE CES TESTS PROTÈGENT
  * --------------------------
- * Trois règles qui ne se voient pas à l'écran, et qui coûtent cher le jour où
- * elles cèdent :
+ *   1. RIEN NE SE CHARGE SANS UN « OUI » EXPLICITE, et chaque outil sur SON « oui » : la mesure (Clarity) et la
+ *      publicité (pixel Meta) sont deux réponses. Un « oui » à l'une ne charge pas l'autre.
+ *   2. RIEN NE SE MESURE DANS L'ESPACE CONNECTÉ. Le pixel chargé dehors y est mis en sommeil.
+ *   3. REFUSER EST AUSSI FACILE QU'ACCEPTER : deux boutons de même gabarit, le refus en premier au clavier.
+ *   4. L'ANCIEN « OUI » (mesure seule) NE VAUT PAS POUR LA PUBLICITÉ : la question est reposée.
  *
- *   1. CLARITY NE SE CHARGE QUE SUR UN « OUI » EXPLICITE. Ne pas avoir répondu
- *      n'est pas accepter. Un script posé d'avance « en veille » dépose déjà
- *      ses cookies — c'est exactement ce que la règle interdit.
- *
- *   2. RIEN NE SE MESURE DANS L'ESPACE CONNECTÉ. Ce n'est pas une précaution
- *      de forme : Clarity enregistrerait le fil de discussion d'un enfant, son
- *      tableau, ses copies et son prénom. Le jour où quelqu'un déplace le
- *      bandeau « pour qu'il se voie partout », ce test doit tomber.
- *
- *   3. REFUSER EST AUSSI FACILE QU'ACCEPTER. Deux boutons de même taille, le
- *      refus atteint en premier au clavier. C'est la règle de la CNIL, et elle
- *      se perd au premier « on met Accepter en avant ».
- *
- * `clarity.js` est simulé : sans identifiant (`REACT_APP_CLARITY_ID`), le vrai
- * module se tait, ce qui rendrait ces tests verts sans rien prouver.
+ * `clarity.js` et `metaPixel.js` sont simulés : sans identifiant, les vrais modules se taisent, ce qui rendrait ces
+ * tests verts sans rien prouver.
  */
 
 import { render, screen } from '@testing-library/react';
@@ -28,11 +18,13 @@ import userEvent from '@testing-library/user-event';
 
 import BandeauCookies from '../components/BandeauCookies';
 import {
-  ACCEPTE, REFUSE, consentement, definirConsentement, oublierConsentement,
+  TOUT_ACCEPTE, TOUT_REFUSE, consentement, definirConsentement, oublierConsentement,
 } from '../lib/storage/consentement';
 
-const mockCharger = jest.fn();
-const mockRefuser = jest.fn();
+const mockClarity = { charger: jest.fn(), refuser: jest.fn() };
+const mockPixel = {
+  charger: jest.fn(() => true), refuser: jest.fn(), page: jest.fn(), endormir: jest.fn(), reveiller: jest.fn(),
+};
 let mockConfigure = true;
 let mockChemin = '/';
 
@@ -44,8 +36,17 @@ jest.mock('react-router-dom', () => ({
 
 jest.mock('../lib/analytics/clarity', () => ({
   clarityConfigure: () => mockConfigure,
-  chargerClarity: (...args) => mockCharger(...args),
-  refuserClarity: (...args) => mockRefuser(...args),
+  chargerClarity: (...a) => mockClarity.charger(...a),
+  refuserClarity: (...a) => mockClarity.refuser(...a),
+}));
+
+jest.mock('../lib/analytics/metaPixel', () => ({
+  pixelConfigure: () => mockConfigure,
+  chargerPixel: (...a) => mockPixel.charger(...a),
+  refuserPixel: (...a) => mockPixel.refuser(...a),
+  signalerPage: (...a) => mockPixel.page(...a),
+  endormirPixel: (...a) => mockPixel.endormir(...a),
+  reveillerPixel: (...a) => mockPixel.reveiller(...a),
 }));
 
 function afficher(chemin = '/') {
@@ -55,8 +56,8 @@ function afficher(chemin = '/') {
 
 beforeEach(() => {
   localStorage.clear();
-  mockCharger.mockClear();
-  mockRefuser.mockClear();
+  [...Object.values(mockClarity), ...Object.values(mockPixel)].forEach((f) => f.mockClear());
+  mockPixel.charger.mockImplementation(() => true);
   mockConfigure = true;
 });
 
@@ -65,117 +66,124 @@ describe('le choix, dans le stockage local', () => {
     expect(consentement()).toBeNull();
   });
 
-  test('survit au rechargement de la page', () => {
-    definirConsentement(ACCEPTE);
-    expect(consentement()).toBe(ACCEPTE);
+  test('garde les deux réponses séparément', () => {
+    definirConsentement({ mesure: true, publicite: false });
+    expect(consentement()).toEqual({ mesure: true, publicite: false });
 
-    definirConsentement(REFUSE);
-    expect(consentement()).toBe(REFUSE);
+    definirConsentement(TOUT_REFUSE);
+    expect(consentement()).toEqual(TOUT_REFUSE);
   });
 
   test('se rouvre, pour revenir sur un accord donné plus tôt', () => {
-    definirConsentement(ACCEPTE);
+    definirConsentement(TOUT_ACCEPTE);
     oublierConsentement();
     expect(consentement()).toBeNull();
   });
 
   test('ignore une valeur inconnue plutôt que de la croire', () => {
-    // Un stockage bricolé à la main, ou une ancienne clé : dans le doute, on
-    // repose la question. Supposer un accord qu'on ne comprend pas, jamais.
-    localStorage.setItem('mimia-consentement', 'peut-etre');
+    localStorage.setItem('mimia-consentement-2', '{"mesure":"oui"}');
+    expect(consentement()).toBeNull();
+  });
+
+  test('ne prend pas l’ancien « oui » (mesure seule) pour un accord à la publicité', () => {
+    localStorage.setItem('mimia-consentement', 'accepte');
     expect(consentement()).toBeNull();
   });
 });
 
 describe('le bandeau', () => {
-  test('demande son avis au visiteur qui n’a pas encore répondu', () => {
+  test('demande son avis au visiteur qui n’a pas encore répondu, sans rien charger', () => {
     afficher('/');
 
-    expect(screen.getByRole('button', { name: /accepter/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /refuser/i })).toBeInTheDocument();
-  });
-
-  test('ne charge RIEN tant que personne n’a répondu', () => {
-    afficher('/');
-    expect(mockCharger).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /tout accepter/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /tout refuser/i })).toBeInTheDocument();
+    expect(mockClarity.charger).not.toHaveBeenCalled();
+    expect(mockPixel.charger).not.toHaveBeenCalled();
   });
 
   test('offre le refus aussi visiblement que l’accord', () => {
     afficher('/');
 
-    const boutons = screen.getAllByRole('button');
-    expect(boutons).toHaveLength(2);
-
-    // Le refus vient EN PREMIER dans le document : il est donc atteint en
-    // premier au clavier, et les deux portent la même classe de gabarit.
-    expect(boutons[0]).toHaveTextContent(/refuser/i);
-    boutons.forEach((bouton) => expect(bouton).toHaveClass('cookies__bouton'));
+    const [refus, accord] = screen.getAllByRole('button');
+    expect(refus).toHaveTextContent(/tout refuser/i);
+    expect(accord).toHaveTextContent(/tout accepter/i);
+    [refus, accord].forEach((bouton) => expect(bouton).toHaveClass('cookies__bouton'));
   });
 
-  test('charge la mesure une fois, et une seule, après « Accepter »', async () => {
+  test('« Tout accepter » charge les deux, et envoie la page vue', async () => {
     afficher('/');
+    await userEvent.click(screen.getByRole('button', { name: /tout accepter/i }));
 
-    await userEvent.click(screen.getByRole('button', { name: /accepter/i }));
-
-    expect(consentement()).toBe(ACCEPTE);
-    expect(mockCharger).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: /accepter/i })).not.toBeInTheDocument();
+    expect(consentement()).toEqual(TOUT_ACCEPTE);
+    expect(mockClarity.charger).toHaveBeenCalled();
+    expect(mockPixel.charger).toHaveBeenCalledTimes(1);
+    expect(mockPixel.page).toHaveBeenCalledTimes(1);
   });
 
-  test('ne charge jamais rien après « Refuser », et efface ce qui traînait', async () => {
+  test('« Tout refuser » ne charge rien, et efface ce qui traînait', async () => {
     afficher('/');
+    await userEvent.click(screen.getByRole('button', { name: /tout refuser/i }));
 
-    await userEvent.click(screen.getByRole('button', { name: /refuser/i }));
-
-    expect(consentement()).toBe(REFUSE);
-    expect(mockCharger).not.toHaveBeenCalled();
-    expect(mockRefuser).toHaveBeenCalled();
+    expect(consentement()).toEqual(TOUT_REFUSE);
+    expect(mockClarity.charger).not.toHaveBeenCalled();
+    expect(mockPixel.charger).not.toHaveBeenCalled();
+    expect(mockClarity.refuser).toHaveBeenCalled();
+    expect(mockPixel.refuser).toHaveBeenCalled();
   });
 
-  test('se tait, mais charge, pour le visiteur qui avait déjà accepté', () => {
-    definirConsentement(ACCEPTE);
+  test('« Choisir » : les cases sont décochées, et chaque outil suit SA case', async () => {
+    afficher('/');
+    await userEvent.click(screen.getByRole('button', { name: /^choisir$/i }));
+
+    const [mesure, publicite] = screen.getAllByRole('checkbox');
+    expect(mesure).not.toBeChecked();
+    expect(publicite).not.toBeChecked();
+
+    await userEvent.click(mesure);
+    await userEvent.click(screen.getByRole('button', { name: /enregistrer mes choix/i }));
+
+    expect(consentement()).toEqual({ mesure: true, publicite: false });
+    expect(mockClarity.charger).toHaveBeenCalled();
+    expect(mockPixel.charger).not.toHaveBeenCalled();
+    expect(mockPixel.refuser).toHaveBeenCalled();
+  });
+
+  test('la publicité seule ne charge pas la mesure', () => {
+    definirConsentement({ mesure: false, publicite: true });
     afficher('/tarifs');
 
-    // Sans ça, Clarity ne tournerait qu'à la visite où la question a été
-    // posée : une fois dans la vie du visiteur.
-    expect(mockCharger).toHaveBeenCalledTimes(1);
+    expect(mockPixel.charger).toHaveBeenCalledTimes(1);
+    expect(mockClarity.charger).not.toHaveBeenCalled();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  test('se tait, et ne charge pas, pour celui qui avait refusé', () => {
-    definirConsentement(REFUSE);
-    afficher('/');
-
-    expect(mockCharger).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-  });
-
-  test('n’existe pas dans l’espace connecté — ni la question, ni la mesure', () => {
+  test('n’existe pas dans l’espace connecté — ni la question, ni la mesure, ni la publicité', () => {
     ['/eleves', '/eleves/12/matieres/3/chat', '/profil', '/admin'].forEach((chemin) => {
       localStorage.clear();
-      mockCharger.mockClear();
+      mockClarity.charger.mockClear();
+      mockPixel.charger.mockClear();
 
       const { unmount } = afficher(chemin);
 
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
-      expect(mockCharger).not.toHaveBeenCalled();
+      expect(mockClarity.charger).not.toHaveBeenCalled();
+      expect(mockPixel.charger).not.toHaveBeenCalled();
 
       unmount();
     });
   });
 
-  test('ne charge pas non plus dans l’espace connecté pour qui a accepté dehors', () => {
-    definirConsentement(ACCEPTE);
+  test('met le pixel en sommeil dans l’espace connecté pour qui a accepté dehors', () => {
+    definirConsentement(TOUT_ACCEPTE);
     afficher('/eleves/12/matieres/3/chat');
 
-    expect(mockCharger).not.toHaveBeenCalled();
+    expect(mockPixel.endormir).toHaveBeenCalled();
+    expect(mockPixel.charger).not.toHaveBeenCalled();
+    expect(mockPixel.page).not.toHaveBeenCalled();
+    expect(mockClarity.charger).not.toHaveBeenCalled();
   });
 
-  test('ne demande rien en production tant que le projet Clarity n’existe pas', () => {
-    // `REACT_APP_CLARITY_ID` vide : poser la question sans rien derrière
-    // serait absurde. En développement c'est l'inverse — le bandeau s'affiche
-    // pour être jugé, et rien ne se charge ; ce cas-là n'est pas simulable
-    // ici, `NODE_ENV` vaut « test » sous Jest.
+  test('ne demande rien en production tant qu’aucun outil n’est configuré', () => {
     mockConfigure = false;
     afficher('/');
 

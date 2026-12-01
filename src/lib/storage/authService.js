@@ -1,4 +1,5 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
+import { signalerProspect } from '../analytics/metaPixel';
 
 const AUTH_URL = process.env.REACT_APP_AUTH_URL ?? 'http://localhost:5067';
 
@@ -39,10 +40,14 @@ export const authService = {
    * doit rester celle qu'OpenID Connect a préparée, et la fabriquer à la main
    * la casserait.
    */
-  login: ({ inscription = false } = {}) =>
-    userManager.signinRedirect(
+  login: ({ inscription = false } = {}) => {
+    // PUBLICITÉ (01/12/2026) : un parent part créer son compte. Le pixel ne dit rien s'il n'est pas chargé — pas de
+    // consentement « publicité », ou espace connecté (endormi).
+    if (inscription) signalerProspect();
+    return userManager.signinRedirect(
       inscription ? { extraQueryParams: { inscription: '1' } } : undefined,
-    ),
+    );
+  },
 
   /** Traite le retour sur /callback et renvoie l'utilisateur connecté. */
   completeLogin: () => userManager.signinRedirectCallback(),

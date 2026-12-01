@@ -1,46 +1,55 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /**
- * LE CHOIX DU VISITEUR SUR LA MESURE D'AUDIENCE.
+ * LE CHOIX DU VISITEUR SUR LES COOKIES.
  *
  * Camara, le 23/09/2026 : « mettre en place Microsoft Clarity […] du coup va
  * falloir mettre la petite fenêtre pour les cookies ».
  *
- * TROIS ÉTATS, ET LE TROISIÈME COMPTE AUTANT QUE LES DEUX AUTRES :
- * accepté, refusé, et PAS ENCORE RÉPONDU. Ne pas avoir répondu n'est pas
- * accepter — c'est la règle, et c'est pour ça que Clarity ne se charge que
- * sur un « oui » explicite, jamais par défaut ni au premier défilement.
+ * DEUX FINALITÉS, DEUX RÉPONSES — 01/12/2026, avec le pixel Meta. La mesure
+ * d'audience (Clarity) et la publicité (Meta) sont deux usages différents : un
+ * « oui » à l'une ne vaut pas pour l'autre, et le visiteur répond à chacune.
+ * Le choix enregistré est donc `{ mesure, publicite }`.
  *
- * DANS LE STOCKAGE LOCAL, PAS DANS UN COOKIE. Le choix ne concerne que cet
- * appareil, il n'a aucune raison de voyager dans chaque requête vers le
- * serveur. Même convention de clé que le reste de la maison :
- * `mimia-visiteur`, `mimia-essai-vise`, et maintenant `mimia-consentement`.
+ * TROIS ÉTATS, ET LE TROISIÈME COMPTE AUTANT QUE LES DEUX AUTRES : un choix
+ * enregistré, et PAS ENCORE RÉPONDU (`null`). Ne pas avoir répondu n'est pas
+ * accepter : rien ne se charge par défaut.
  *
- * LE STOCKAGE PEUT ÊTRE INDISPONIBLE — navigation privée verrouillée, réglage
- * d'entreprise. On retombe alors sur « pas encore répondu » : le bandeau
- * reparaîtra à chaque visite, ce qui est pénible mais honnête. L'inverse —
- * supposer un accord qu'on ne sait pas enregistrer — ne se discute pas.
+ * UNE NOUVELLE CLÉ, ET C'EST VOULU. L'ancienne (`mimia-consentement`, un seul
+ * « accepte » / « refuse ») ne parlait que de mesure d'audience : un ancien
+ * « oui » ne couvrait pas la publicité. Ces visiteurs sont redemandés une fois.
+ *
+ * DANS LE STOCKAGE LOCAL, PAS DANS UN COOKIE : le choix ne concerne que cet
+ * appareil. Stockage indisponible : on retombe sur « pas encore répondu »,
+ * jamais sur un accord supposé.
  */
 
-const CLE = 'mimia-consentement';
+const CLE = 'mimia-consentement-2';
+const ANCIENNE_CLE = 'mimia-consentement';
 
-export const ACCEPTE = 'accepte';
-export const REFUSE = 'refuse';
+export const TOUT_ACCEPTE = Object.freeze({ mesure: true, publicite: true });
+export const TOUT_REFUSE = Object.freeze({ mesure: false, publicite: false });
 
-/** Le choix enregistré, ou `null` si le visiteur n'a pas encore répondu. */
+/** Le choix enregistré (`{ mesure, publicite }`), ou `null` si le visiteur n'a pas encore répondu. */
 export function consentement() {
   try {
-    const valeur = localStorage.getItem(CLE);
-    return valeur === ACCEPTE || valeur === REFUSE ? valeur : null;
+    const brut = localStorage.getItem(CLE);
+    if (!brut) return null;
+    const valeur = JSON.parse(brut);
+    // Une valeur qu'on ne comprend pas : on repose la question plutôt que de supposer un accord.
+    if (typeof valeur?.mesure !== 'boolean' || typeof valeur?.publicite !== 'boolean') return null;
+    return { mesure: valeur.mesure, publicite: valeur.publicite };
   } catch {
     return null;
   }
 }
 
 /** Enregistre le choix et prévient les autres onglets de la même page. */
-export function definirConsentement(valeur) {
+export function definirConsentement({ mesure, publicite }) {
+  const valeur = { mesure: Boolean(mesure), publicite: Boolean(publicite) };
   try {
-    localStorage.setItem(CLE, valeur);
+    localStorage.setItem(CLE, JSON.stringify(valeur));
+    localStorage.removeItem(ANCIENNE_CLE);
   } catch { /* sans stockage, le choix ne vaut que pour cette visite */ }
 
   // `storage` ne se déclenche que dans les AUTRES onglets : sans cet
@@ -52,6 +61,7 @@ export function definirConsentement(valeur) {
 export function oublierConsentement() {
   try {
     localStorage.removeItem(CLE);
+    localStorage.removeItem(ANCIENNE_CLE);
   } catch { /* rien à oublier */ }
 
   window.dispatchEvent(new CustomEvent('mimia-consentement', { detail: null }));
@@ -79,8 +89,9 @@ export function useConsentement() {
     };
   }, []);
 
-  const accepter = useCallback(() => definirConsentement(ACCEPTE), []);
-  const refuser = useCallback(() => definirConsentement(REFUSE), []);
+  const accepterTout = useCallback(() => definirConsentement(TOUT_ACCEPTE), []);
+  const refuserTout = useCallback(() => definirConsentement(TOUT_REFUSE), []);
+  const enregistrer = useCallback((valeur) => definirConsentement(valeur), []);
 
-  return { choix, accepter, refuser, rouvrir: oublierConsentement };
+  return { choix, accepterTout, refuserTout, enregistrer, rouvrir: oublierConsentement };
 }

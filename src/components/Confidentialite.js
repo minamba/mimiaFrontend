@@ -491,6 +491,14 @@ export default function Confidentialite() {
                 </td>
                 <td>Hors&nbsp;UE</td>
               </tr>
+              {/* META EST ENTRÉ DANS LA LISTE LE 01/12/2026, avec le pixel publicitaire. */}
+              <tr>
+                <td>Meta (pixel Meta)</td>
+                <td>
+                  Mesure des publicités Facebook et Instagram sur les pages publiques, si vous l'acceptez
+                </td>
+                <td>Irlande, avec transferts hors&nbsp;UE</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -734,7 +742,7 @@ export default function Confidentialite() {
           longtemps — décrit ici, au lieu d'être nié. Une page de confidentialité qui
           se trompe sur son propre site vaut moins que pas de page du tout. */}
       <section className="legal__section">
-        <h2>Cookies et mesure d'audience</h2>
+        <h2>Cookies, mesure d'audience et publicité</h2>
 
         <h3>Ce qui fait fonctionner le site</h3>
         <p>
@@ -779,12 +787,43 @@ export default function Confidentialite() {
           prestataires.
         </p>
 
+        {/* AJOUTÉ LE 01/12/2026 avec le pixel Meta : une finalité de plus, avec sa propre réponse dans le bandeau. */}
+        <h3>Le pixel Meta, si vous acceptez la publicité</h3>
+        <p>
+          Pour savoir quelles publicités Facebook et Instagram vous ont fait
+          connaître Mimia, nous utilisons le <strong>pixel Meta</strong>. Il
+          signale à Meta les pages publiques que vous visitez et le moment où
+          vous partez créer un compte parent. Il dépose deux cookies,{' '}
+          <code>_fbp</code> et <code>_fbc</code> (trois mois), qui permettent à
+          Meta de relier votre visite à une publicité vue sur ses services.
+        </p>
+        <p>
+          C'est une réponse à part dans le bandeau&nbsp;: vous pouvez accepter
+          la mesure d'audience et refuser la publicité, ou l'inverse.{' '}
+          <strong>Le pixel ne se charge qu'après votre accord</strong> et ne
+          fonctionne que sur les pages publiques. Il ne reçoit ni votre nom, ni
+          votre adresse électronique, ni rien de ce qui se passe dans l'espace
+          connecté. Les données sont traitées par Meta Platforms Ireland, avec
+          des transferts possibles hors de l'Union européenne encadrés par les
+          clauses contractuelles types.
+        </p>
+        {/* AJOUTÉ LE 01/12/2026 : l'essai et l'abonnement signalés par notre serveur (API Conversions). */}
+        <p>
+          Si vous avez accepté la publicité, nous signalons aussi à Meta, depuis
+          notre serveur, le début de votre essai gratuit et la souscription d'un
+          abonnement, avec son montant. Seuls l'identifiant du pixel déposé dans
+          votre navigateur et le type de navigateur accompagnent ce
+          signalement&nbsp;: <strong>jamais votre nom, votre adresse ni rien
+          concernant vos enfants</strong>. Cet identifiant est conservé au plus
+          quatre-vingt-dix jours, puis effacé.
+        </p>
+
         <h3>Revenir sur votre choix</h3>
         <p>
           À tout moment, le lien <strong>«&nbsp;Cookies&nbsp;»</strong> en bas de
           chaque page rouvre le bandeau&nbsp;: accepter après avoir refusé, ou
-          refuser après avoir accepté. Un refus efface les cookies de mesure et
-          arrête l'outil. Effacer les données du site depuis votre navigateur
+          refuser après avoir accepté, pour chaque usage séparément. Un refus
+          efface les cookies concernés et arrête l'outil. Effacer les données du site depuis votre navigateur
           revient au même, à ceci près que la question vous sera reposée.
         </p>
       </section>

@@ -476,6 +476,10 @@ export const definirConseillere = (actif) =>
 export const definirBesoinsParticuliers = (actif) =>
   httpClient.put('/reglages/besoins-particuliers', { actif });
 
+/** Allume ou éteint l'envoi de l'essai et de l'abonnement à Meta (API Conversions) — 01/12/2026. */
+export const definirConversionsMeta = (actif) =>
+  httpClient.put('/reglages/conversions-meta', { actif });
+
 /** Allume ou éteint le bouton « Choisir mon chapitre » des cours classiques — 30/11/2026. */
 export const definirChoixChapitre = (actif) =>
   httpClient.put('/reglages/choix-chapitre', { actif });

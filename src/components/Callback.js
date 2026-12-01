@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { traiterCallback } from '../lib/actions/authActions';
 import { ouvrirEssai } from '../lib/api/abonnementApi';
+import { envoyerRepereMeta } from '../lib/analytics/repereMeta';
 import { essaiVise, oublierEssai } from '../lib/storage/essaiVise';
 import Loader from './Loader';
 
@@ -40,6 +41,10 @@ export default function Callback() {
       // la page des tarifs reste là. Retenir quelqu'un sur un écran de
       // connexion parce qu'un abonnement gratuit n'a pas pu s'ouvrir serait
       // une punition sans rapport avec la faute.
+      // PUBLICITÉ (01/12/2026) : le repère du pixel part AVANT l'essai, pour que le serveur puisse signaler
+      // l'ouverture de l'essai à Meta. Rien ne part sans l'accord « publicité » du bandeau ; un échec ne bloque rien.
+      await envoyerRepereMeta();
+
       if (essaiVise()) {
         oublierEssai();
         try {

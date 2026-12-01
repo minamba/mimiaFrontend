@@ -6,6 +6,7 @@ import {
   definirConseillere,
   definirBesoinsParticuliers,
   definirChoixChapitre,
+  definirConversionsMeta,
   definirFichesRevision,
   definirPodcasts,
   definirPodcastsTelechargement,
@@ -922,6 +923,7 @@ export default function Modes() {
     besoinsParticuliers: false,
     fichesRevision: false,
     choixChapitre: false,
+    conversionsMeta: false,
     podcasts: false,
     podcastsTelechargement: false,
   });
@@ -1019,6 +1021,7 @@ export default function Modes() {
           besoinsParticuliers: Boolean(data?.besoinsParticuliers),
           fichesRevision: Boolean(data?.fichesRevision),
           choixChapitre: Boolean(data?.choixChapitre),
+          conversionsMeta: Boolean(data?.conversionsMeta),
           podcasts: Boolean(data?.podcasts),
           podcastsTelechargement: Boolean(data?.podcastsTelechargement),
         });
@@ -1149,6 +1152,21 @@ export default function Modes() {
       setReglages((etat) => ({ ...etat, fichesRevision: !etat.fichesRevision }));
     } catch {
       setErreur("Les fiches de révision n'ont pas pu être enregistrées.");
+    } finally {
+      setEnvoi(null);
+    }
+  };
+
+  /** LES CONVERSIONS META — Camara, le 01/12/2026. Éteintes, ni l'essai ni l'abonnement ne sont signalés à Meta. */
+  const basculerConversionsMeta = async () => {
+    setEnvoi('CONVERSIONS_META');
+    setErreur(null);
+
+    try {
+      await definirConversionsMeta(!reglages.conversionsMeta);
+      setReglages((etat) => ({ ...etat, conversionsMeta: !etat.conversionsMeta }));
+    } catch {
+      setErreur("L'envoi des conversions à Meta n'a pas pu être enregistré.");
     } finally {
       setEnvoi(null);
     }
@@ -1561,6 +1579,21 @@ export default function Modes() {
             'Le parent peut couper l’écran adapté ; l’enfant ne voit jamais les cases.',
           ]}
           note="DONNÉE DE SANTÉ. Éteint, les cases disparaissent et rien ne s’applique ; les coches déjà posées sont gardées, et reviennent si on rallume. La politique de confidentialité décrit leur traitement."
+        />
+
+        <Interrupteur
+          titre="Conversions Meta (essai et abonnement)"
+          actif={reglages.conversionsMeta}
+          connu={lus}
+          occupe={envoi === 'CONVERSIONS_META'}
+          onBasculer={basculerConversionsMeta}
+          description="Le serveur signale à Meta l’ouverture d’un essai (StartTrial) et d’un abonnement payé (Subscribe), pour savoir quelle publicité a fonctionné."
+          effets={[
+            'Seulement pour les parents qui ont accepté la publicité dans le bandeau de cookies.',
+            'Ne part que l’identifiant du pixel et le type de navigateur : jamais le nom, l’adresse ni rien des enfants.',
+            'Ni les renouvellements, ni les abonnements offerts, ni les recharges.',
+            'Il faut aussi le jeton Meta__JetonConversions dans le docker-compose ; sans lui, rien ne part.',
+          ]}
         />
 
         <Interrupteur

@@ -6364,9 +6364,10 @@ export default function Chat() {
               niveau={niveauVoix}
             />
 
-            <span className="chat__titre">
+            {/* LE PRÉNOM SEUL — Camara, le 30/11/2026 : « plus besoin du nom de la matière, on est déjà dedans ». La
+                place gagnée va à la pastille du chapitre ; la matière reste dans l'infobulle. */}
+            <span className="chat__titre" title={conversation?.matiereLibelle ?? undefined}>
               {conversation?.profPrenom ?? conversation?.matiereLibelle}
-              <span className="chat__eleve">{conversation?.matiereLibelle}</span>
             </span>
 
             {/* Il n'apparaît que sur téléphone — voir `.chat__prof-chrono`. La

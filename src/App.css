@@ -35693,6 +35693,50 @@ html.defilement-bloque body {
   color: var(--encre);
 }
 
+/* LES DEUX FINALITÉS — 01/12/2026 (pixel Meta). « Choisir » ouvre deux cases
+   DÉCOCHÉES : ne rien cocher puis enregistrer revient à tout refuser. */
+.cookies__choix {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cookies__choix-titre {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cookies__case {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cookies__case input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.cookies__case span { display: grid; gap: 2px; }
+.cookies__case small { font-size: 13px; color: var(--encre-douce); }
+
+.cookies__personnaliser {
+  align-self: center;
+  margin-top: -6px;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--encre-douce);
+  font: inherit;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 /* Sur un téléphone, la carte prend toute la largeur disponible : à 520px de
    large elle déborderait, et rognée elle perdrait un bouton. */
 @media (max-width: 600px) {
