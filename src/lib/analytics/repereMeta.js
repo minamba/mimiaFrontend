@@ -43,20 +43,43 @@ export function repereAEnvoyer() {
   return { fbp, fbc, navigateur: navigator.userAgent ?? '', empreinte };
 }
 
-/** Envoie le repère s'il y a lieu. Ne lève jamais : la connexion du parent ne dépend pas de la publicité. */
-export async function envoyerRepereMeta() {
+/**
+ * Une erreur qui vaut d'être retentée : pas de réponse (réseau) ou panne du serveur (5xx).
+ * Un refus (4xx : session absente, requête refusée) ne passerait pas mieux une seconde fois.
+ */
+function retentable(erreur) {
+  const statut = erreur?.response?.status;
+  return !statut || statut >= 500;
+}
+
+const attendre = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * Envoie le repère s'il y a lieu. Ne lève jamais : la connexion du parent ne dépend pas de la publicité.
+ *
+ * DEUX TENTATIVES (04/12/2026, aucun repère enregistré pour les nouveaux parents) : juste après la première connexion,
+ * plusieurs appels partent en même temps et le serveur pouvait répondre 500 à celui-ci (création de la fiche en
+ * double, corrigée côté serveur). Le repère n'est envoyé qu'ici, au retour de connexion : un seul échec le perdait.
+ */
+export async function envoyerRepereMeta({ pause = 1500 } = {}) {
   const repere = repereAEnvoyer();
   if (!repere) return false;
 
-  try {
-    await httpClient.post('/parents/moi/publicite', {
-      fbp: repere.fbp,
-      fbc: repere.fbc,
-      navigateur: repere.navigateur,
-    });
-    try { localStorage.setItem(DEJA, repere.empreinte); } catch { /* rien */ }
-    return true;
-  } catch {
-    return false;
+  for (let tentative = 1; tentative <= 2; tentative += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await httpClient.post('/parents/moi/publicite', {
+        fbp: repere.fbp,
+        fbc: repere.fbc,
+        navigateur: repere.navigateur,
+      });
+      try { localStorage.setItem(DEJA, repere.empreinte); } catch { /* rien */ }
+      return true;
+    } catch (erreur) {
+      if (tentative === 2 || !retentable(erreur)) return false;
+      // eslint-disable-next-line no-await-in-loop
+      await attendre(pause);
+    }
   }
+  return false;
 }

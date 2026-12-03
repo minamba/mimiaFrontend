@@ -54,11 +54,39 @@ test('avec l’accord et le cookie : une fois, vers notre serveur seulement', as
   expect(mockPost).toHaveBeenCalledTimes(1);
 });
 
-test('un échec du serveur ne lève rien et sera retenté', async () => {
+test('un échec du serveur ne lève rien et sera retenté à la connexion suivante', async () => {
   document.cookie = `_fbp=${FBP}; path=/`;
   definirConsentement({ mesure: false, publicite: true });
-  mockPost.mockImplementationOnce(() => Promise.reject(new Error('panne')));
+  const panne = Object.assign(new Error('panne'), { response: { status: 500 } });
+  mockPost.mockImplementationOnce(() => Promise.reject(panne)).mockImplementationOnce(() => Promise.reject(panne));
 
-  expect(await envoyerRepereMeta()).toBe(false);
-  expect(await envoyerRepereMeta()).toBe(true);
+  expect(await envoyerRepereMeta({ pause: 0 })).toBe(false);
+  expect(mockPost).toHaveBeenCalledTimes(2);
+  expect(await envoyerRepereMeta({ pause: 0 })).toBe(true);
+});
+
+// 04/12/2026 : à la 1re connexion, le serveur pouvait répondre 500 (fiche créée en double) et le repère était perdu.
+test('une panne passagère (500 ou réseau) est retentée une fois, tout de suite', async () => {
+  document.cookie = `_fbp=${FBP}; path=/`;
+  definirConsentement({ mesure: false, publicite: true });
+  mockPost.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('x'), { response: { status: 500 } })));
+
+  expect(await envoyerRepereMeta({ pause: 0 })).toBe(true);
+  expect(mockPost).toHaveBeenCalledTimes(2);
+
+  localStorage.clear();
+  definirConsentement({ mesure: false, publicite: true });
+  mockPost.mockClear();
+  mockPost.mockImplementationOnce(() => Promise.reject(new Error('réseau')));
+  expect(await envoyerRepereMeta({ pause: 0 })).toBe(true);
+  expect(mockPost).toHaveBeenCalledTimes(2);
+});
+
+test('un refus (401) n’est pas retenté', async () => {
+  document.cookie = `_fbp=${FBP}; path=/`;
+  definirConsentement({ mesure: false, publicite: true });
+  mockPost.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('x'), { response: { status: 401 } })));
+
+  expect(await envoyerRepereMeta({ pause: 0 })).toBe(false);
+  expect(mockPost).toHaveBeenCalledTimes(1);
 });
