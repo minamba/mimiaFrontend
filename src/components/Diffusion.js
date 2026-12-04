@@ -192,7 +192,9 @@ export default function Diffusion({ nombreParents }) {
 
   // LE MODE « HTML COMPLET » (Min's, le 24/11/2026) : porté par le texte (marqueur en fin, voir `htmlComplet.js`).
   // Réservé au message de diffusion : ni courriel automatique, ni mot d'introduction des bilans.
-  const htmlPossible = !cadreAutomatique && !bilans;
+  // SAUF « Paiement refusé » (Min's, 04/12/2026 : maquette de Slimane) : un seul courriel, composé par le serveur avec
+  // le même composeur que la diffusion, qui respecte le marqueur et remplit les `{{…}}` (dans les href compris).
+  const htmlPossible = (!cadreAutomatique || modele?.code === 'PRELEVEMENT_REFUSE') && !bilans;
   const htmlComplet = htmlPossible && estHtmlComplet(texte);
   const texteAffiche = htmlComplet ? sansMarqueur(texte) : texte;
 
