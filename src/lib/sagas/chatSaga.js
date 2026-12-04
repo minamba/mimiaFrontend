@@ -1,5 +1,5 @@
 import {
-  call, cancel, fork, put, select, take, takeLatest,
+  call, cancel, fork, put, select, take, takeLatest, takeMaybe,
 } from 'redux-saga/effects';
 import { eventChannel, END } from 'redux-saga';
 import { lignesIncomprises } from '../figureGeo';
@@ -27,7 +27,14 @@ import {
   QUOTA_EPUISE,
   ECHEANCE_FORFAIT,
   FORFAIT_ATTEINT,
+  PROF_REVIENT,
+  PROF_LENT,
+  PROF_SILENCIEUX,
+  REPONSE_RECUPEREE,
 } from '../actions/chatActions';
+
+/** Interne à cette saga : la connexion de la réponse est morte (voir `FluxMuet` dans chatApi). Jamais dispatché. */
+const FLUX_MUET = '@@chat/FLUX_MUET';
 
 /**
  * Ouvre la conversation de l'élève pour cette matière, ou la crée si c'est
@@ -124,6 +131,8 @@ function creerCanalStream(
       onErreur: (message) => emettre({ type: MESSAGE_SEND_FAILURE, payload: message }),
       // Une lecture tapée, jugée au serveur (#49) : la bulle de l'élève prend le verdict.
       onVerdict: (juste, texte) => emettre({ type: VERDICT_ELEVE, payload: { sonJuste: juste, contenu: texte } }),
+      // Connexion lente (5 s sans un octet) : bandeau « <Prof> revient… », rien n'est relancé (04/12/2026).
+      onLent: (lent) => emettre({ type: PROF_LENT, payload: lent }),
     };
 
     // Trois façons pour l'agent de prendre la parole : sur un message de
@@ -154,7 +163,10 @@ function creerCanalStream(
       .catch((error) => {
         // AbortError = l'élève a coupé la parole, ou a changé de page. C'est
         // le déroulement normal d'une interruption, pas une panne.
-        if (error?.name !== 'AbortError') {
+        // FluxMuet = la connexion est morte sans se fermer : la saga relance (04/12/2026).
+        if (error?.name === 'FluxMuet') {
+          emettre({ type: FLUX_MUET });
+        } else if (error?.name !== 'AbortError') {
           emettre({
             type: MESSAGE_SEND_FAILURE,
             payload: 'La connexion a été interrompue, veuillez réessayer.',
@@ -177,7 +189,7 @@ function* envoyerMessageSaga(action) {
     conversationId, contenu = null, annonce = null,
     secondesRestantes = null, pieceJointeIds = null, dureeChoisieMinutes = null,
     controleId = null, mode = null, epreuveCode = null, vitesseEcoute = null, sonJuste = null,
-    nouvelleSeance = false, ditAuMicro = false,
+    nouvelleSeance = false, ditAuMicro = false, relance = false,
   } = action.payload;
 
   // LA FIGURE QUE L'ÉCRAN N'A PAS PU DESSINER (11/11/2026) : lue dans le dernier message du professeur, renvoyée avec
@@ -190,19 +202,73 @@ function* envoyerMessageSaga(action) {
     if (lignes.length > 0) figureIncomprise = lignes;
   }
 
-  const canal = yield call(
-    creerCanalStream,
+  const args = [
     conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
     controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise, nouvelleSeance, ditAuMicro,
-  );
+  ];
+
+  // LE PROFESSEUR QUI SE FIGE (retour d'une maman, 04/12/2026) : « la conversation se figeait, ils n'entendent plus
+  // le professeur » ; un enfant attendait, l'autre devait quitter la séance et revenir. La connexion de la réponse
+  // mourait sans se fermer et rien ne la relançait. Désormais :
+  //   1. le serveur a peut-être fini sa réponse : on la reprend dans l'historique (aucun appel au modèle) ;
+  //   2. sinon, UN nouvel essai automatique (« Le professeur revient… ») ;
+  //   3. s'il échoue aussi, l'écran propose « Relancer », qui redispatche cette même action.
+  // Les réponses déjà à l'écran. PAS les identifiants : un message reçu en flux garde un id négatif jusqu'au
+  // rechargement, seul le compte dit si le serveur en a enregistré une de plus.
+  const reponsesAvant = yield select((etat) => (etat?.chat?.messages ?? []).filter((m) => m.role === 'assistant').length);
+
+  if (relance && (yield call(recupererReponse, conversationId, reponsesAvant))) return;
+
+  if (!(yield call(jouerFlux, args))) return;
+  if (yield call(recupererReponse, conversationId, reponsesAvant)) return;
+
+  yield put({ type: PROF_REVIENT });
+  if (!(yield call(jouerFlux, args))) return;
+  if (yield call(recupererReponse, conversationId, reponsesAvant)) return;
+
+  yield put({ type: PROF_SILENCIEUX, payload: { type: action.type, payload: { ...action.payload, relance: true } } });
+}
+
+/** Joue un flux jusqu'au bout. Rend vrai si la connexion est morte en route (FluxMuet). */
+function* jouerFlux(args) {
+  const canal = yield call(creerCanalStream, ...args);
+  let muet = false;
 
   try {
+    // `takeMaybe` et non `take` : avec `take`, END termine la saga qui le reçoit ET celle qui l'a appelée, et
+    // l'essai suivant ne partirait jamais.
     for (;;) {
-      const evenement = yield take(canal);
-      yield put(evenement);
+      const evenement = yield takeMaybe(canal);
+      if (evenement === END) break;
+      if (evenement.type === FLUX_MUET) muet = true;
+      else yield put(evenement);
     }
   } finally {
     canal.close();
+  }
+
+  return muet;
+}
+
+/**
+ * Le serveur a-t-il quand même enregistré la réponse du professeur ? Oui si l'historique FINIT par une réponse et
+ * en compte plus que l'écran n'en avait au départ. On recharge alors l'historique et on s'arrête là : redemander
+ * coûterait un appel au modèle et doublerait la réponse.
+ * Délai court : si le réseau est encore coupé, inutile d'attendre, le nouvel essai le dira.
+ */
+export function* recupererReponse(conversationId, reponsesAvant) {
+  try {
+    const reponse = yield call(getMessages, conversationId, { timeout: 10000 });
+    const messages = reponse?.data ?? [];
+    const nouvelle = messages[messages.length - 1]?.role === 'assistant'
+      && messages.filter((m) => m.role === 'assistant').length > reponsesAvant;
+    if (!nouvelle) return false;
+
+    yield put({ type: MESSAGES_LOAD_SUCCESS, payload: messages });
+    yield put({ type: REPONSE_RECUPEREE });
+    return true;
+  } catch {
+    return false;
   }
 }
 

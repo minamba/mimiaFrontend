@@ -6,8 +6,8 @@ export const getConversations = (eleveId) =>
 
 export const creerConversation = (data) => httpClient.post('/conversations', data);
 
-export const getMessages = (conversationId) =>
-  httpClient.get(`/conversations/${conversationId}/messages`);
+export const getMessages = (conversationId, options = {}) =>
+  httpClient.get(`/conversations/${conversationId}/messages`, options);
 
 /** Signale que l'élève quitte le cours : il sera accueilli à son retour. */
 /**
@@ -215,8 +215,19 @@ export const accueilStream = (
 export const annonceStream = (conversationId, type, options) =>
   consommerFlux(`/conversations/${conversationId}/annonce?type=${type}`, null, options);
 
+/**
+ * Délais sans AUCUN octet reçu. Le battement du serveur part toutes les 2 s : même pendant que le modèle réfléchit,
+ * il arrive au moins un octet toutes les 2 s.
+ * - FLUX_LENT_MS (5 s, deux battements perdus) : connexion lente, l'écran dit « <Prof> revient… » SANS rien relancer.
+ *   Un simple hoquet du réseau mobile (3 à 5 s) ne coûte donc aucun appel au modèle.
+ * - FLUX_MUET_MS (10 s) : connexion morte. On l'interrompt ; la saga relit l'historique puis relance une fois.
+ * DÉLAIS COURTS (Min's, 04/12/2026) : « 40 secondes c'est beaucoup trop, les gens vont quitter d'eux-mêmes ».
+ * Un objet modifiable, pour que les tests les raccourcissent.
+ */
+export const delaisFlux = { FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000 };
+
 const consommerFlux = async (chemin, corps, {
-  onDelta, onErreur, onQuota, onEcheance, onVerdict, signal,
+  onDelta, onErreur, onQuota, onEcheance, onVerdict, onLent, signal,
 } = {}) => {
   // `enTeteAuth` ET PAS `getAccessToken` : une session enfant n'a pas de jeton
   // OIDC. L'enfant entre par un code, ce qui lui ouvre une session « Eleve » —
@@ -229,20 +240,75 @@ const consommerFlux = async (chemin, corps, {
   // fonctionnait pour le parent qui teste, et pour personne d'autre.
   const entete = await enTeteAuth();
 
-  const reponse = await fetch(`${API_BASE_URL}${chemin}`, {
-    method: 'POST',
-    headers: avecBillet({
-      'Content-Type': 'application/json',
-      ...(entete ? { Authorization: entete } : {}),
-    }),
-    body: corps ? JSON.stringify(corps) : undefined,
-    signal,
-  });
+  // LE PROFESSEUR QUI SE FIGE (retour d'une maman, 04/12/2026) : « la conversation se figeait, ils n'entendent plus
+  // le professeur ». Ni le `fetch` ni le `read()` n'avaient de délai : une connexion morte sans fermeture (réseau
+  // mobile, wifi qui décroche une seconde, box qui oublie la connexion) laissait la séance suspendue POUR TOUJOURS,
+  // « le professeur écrit » affiché, le micro fermé. Seul remède de l'enfant : quitter et revenir.
+  // Le serveur envoie maintenant un battement (« : ping ») toutes les 10 s, même pendant que le modèle réfléchit :
+  // un silence complet de FLUX_MUET_MS veut donc dire que la connexion est morte. On l'interrompt et on le dit
+  // (erreur nommée `FluxMuet`) : la saga relance une fois, puis propose « Relancer » à l'enfant.
+  const veille = new AbortController();
+  let muet = false;
+  const surAbandon = () => veille.abort();
+  if (signal?.aborted) veille.abort();
+  signal?.addEventListener?.('abort', surAbandon);
 
-  if (!reponse.ok) {
-    throw new Error(`Le serveur a répondu ${reponse.status}.`);
+  let minuteur = null;
+  let minuteurLent = null;
+  let lent = false;
+  const rearmer = () => {
+    clearTimeout(minuteur);
+    clearTimeout(minuteurLent);
+    // Un octet après le bandeau : la connexion est revenue d'elle-même, le bandeau s'efface.
+    if (lent) {
+      lent = false;
+      onLent?.(false);
+    }
+    minuteurLent = setTimeout(() => {
+      lent = true;
+      onLent?.(true);
+    }, delaisFlux.FLUX_LENT_MS);
+    minuteur = setTimeout(() => {
+      muet = true;
+      veille.abort();
+    }, delaisFlux.FLUX_MUET_MS);
+  };
+
+  try {
+    rearmer();
+
+    const reponse = await fetch(`${API_BASE_URL}${chemin}`, {
+      method: 'POST',
+      headers: avecBillet({
+        'Content-Type': 'application/json',
+        ...(entete ? { Authorization: entete } : {}),
+      }),
+      body: corps ? JSON.stringify(corps) : undefined,
+      signal: veille.signal,
+    });
+
+    if (!reponse.ok) {
+      throw new Error(`Le serveur a répondu ${reponse.status}.`);
+    }
+
+    await lireFlux(reponse, {
+      onDelta, onErreur, onQuota, onEcheance, onVerdict, rearmer,
+    });
+  } catch (erreur) {
+    if (muet && !signal?.aborted) {
+      throw Object.assign(new Error('Le professeur ne répond plus.'), { name: 'FluxMuet' });
+    }
+    throw erreur;
+  } finally {
+    clearTimeout(minuteur);
+    clearTimeout(minuteurLent);
+    signal?.removeEventListener?.('abort', surAbandon);
   }
+};
 
+const lireFlux = async (reponse, {
+  onDelta, onErreur, onQuota, onEcheance, onVerdict, rearmer,
+}) => {
   const reader = reponse.body.getReader();
 
   // INTERROMPRE UNE REQUÊTE REJETTE DEUX PROMESSES, PAS UNE.
@@ -270,6 +336,8 @@ const consommerFlux = async (chemin, corps, {
     const { done, value } = await reader.read();
     if (done) break;
 
+    // Chaque octet reçu — battement compris — prouve que la connexion vit.
+    rearmer();
     tampon += decoder.decode(value, { stream: true });
 
     const evenements = tampon.split('\n\n');

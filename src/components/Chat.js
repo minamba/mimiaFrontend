@@ -1046,8 +1046,9 @@ export default function Chat() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { conversation, messages, reponseEnCours, streaming, loading, error, quota, echeance } =
-    useSelector((state) => state.chat);
+  const {
+    conversation, messages, reponseEnCours, streaming, loading, error, quota, echeance, profRevient, profLent, relance,
+  } = useSelector((state) => state.chat);
   const { liste } = useSelector((state) => state.eleves);
   const eleve = liste.find((e) => String(e.id) === String(eleveId));
 
@@ -3582,7 +3583,12 @@ export default function Chat() {
   useEffect(() => {
     if (!sonBloque) return undefined;
 
-    const debloquer = () => setSonBloque(false);
+    // LE CLIC RÉVEILLE AUSSI LE SON (04/12/2026) : il ne faisait que cacher le bandeau. Un graphe audio endormi en
+    // pleine phrase restait endormi — voir `reveillerSon`.
+    const debloquer = () => {
+      lecteurRef.current?.reveillerSon?.();
+      setSonBloque(false);
+    };
     document.addEventListener('pointerdown', debloquer, { once: true });
     document.addEventListener('keydown', debloquer, { once: true });
 
@@ -3591,6 +3597,16 @@ export default function Chat() {
       document.removeEventListener('keydown', debloquer);
     };
   }, [sonBloque]);
+
+  // RETOUR SUR L'ONGLET (04/12/2026) : le navigateur endort le son d'une page cachée (autre onglet, appli, écran
+  // verrouillé) et ne le réveille pas toujours au retour. On le demande ; s'il refuse, le bandeau « clique » part.
+  useEffect(() => {
+    const surRetour = () => {
+      if (document.visibilityState === 'visible') lecteurRef.current?.reveillerSon?.();
+    };
+    document.addEventListener('visibilitychange', surRetour);
+    return () => document.removeEventListener('visibilitychange', surRetour);
+  }, []);
 
   // ------------------------------------------------- lecture à voix haute
   // On lit au fil du flux, pas à la fin : attendre la génération complète
@@ -7219,6 +7235,29 @@ export default function Chat() {
       </div>
 
       {error && <div className="alert alert--chat">{error}</div>}
+
+      {/* LE PROFESSEUR QUI SE FIGE (04/12/2026) : un message à l'enfant au lieu d'un silence. Dès 5 s sans un octet
+          (connexion lente, `profLent`), puis pendant le nouvel essai (`profRevient`) — délais courts voulus par Min's. */}
+      {(profRevient || (profLent && streaming)) && (
+        <div className="alert alert--chat" role="status">
+          {conversation?.profPrenom ?? 'Ton professeur'} revient…
+        </div>
+      )}
+      {relance && !streaming && (
+        <div className="alert alert--chat" role="alert">
+          {conversation?.profPrenom ?? 'Ton professeur'} ne répond plus. Vérifie ta connexion internet, puis{' '}
+          <button
+            type="button"
+            className="btn btn--compact"
+            onClick={() => {
+              lecteurRef.current?.reveillerSon?.();
+              dispatch(relance);
+            }}
+          >
+            Relancer
+          </button>
+        </div>
+      )}
       {erreurMicro && <div className="alert alert--chat">{erreurMicro}</div>}
 
       {/* La photo en grand. Une visionneuse et non un nouvel onglet : l'URL
@@ -7257,9 +7296,8 @@ export default function Chat() {
 
       {sonBloque && (
         <div className="alert alert--chat">
-          Ton navigateur a bloqué le son parce que la page n'a pas encore été
-          cliquée. Clique n'importe où et {conversation?.profPrenom ?? 'ton professeur'}{' '}
-          se remettra à parler.
+          Ton navigateur a mis le son en pause. Clique n'importe où et{' '}
+          {conversation?.profPrenom ?? 'ton professeur'} se remettra à parler.
         </div>
       )}
 
