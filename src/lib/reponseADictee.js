@@ -21,6 +21,9 @@ const CONSIGNE = String.raw`(?:moi|le|ce|un|une|la|cette|l|nombre|mot|chiffre|sy
 
 const NOMBRE_EN_LETTRES = String.raw`(?:(?:zéro|zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|et)(?:[-\s]+(?=\S)(?:zéro|zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|et))*)`;
 
+// Le verbe au passé composé (« tu as écrit », « tu n'as pas noté », « il a bien tapé ») raconte ce que l'élève a fait.
+const PASSE_COMPOSE = String.raw`(?<!(?<!\p{L})(?:ai|as|a|avons|avez|ont|avais|avait|aviez)(?:\s+(?:bien|mal|déjà|pas|plutôt|juste|encore|aussi|seulement|toi-même))*\s+)`;
+
 const CHIFFRES = String.raw`\d+(?:[.,]\d+)?`;
 const GUILLEMETS = String.raw`(?:«\s*[^»\n]{1,60}?\s*»|"[^"\n]{1,60}?"|“[^”\n]{1,60}?”)`;
 
@@ -30,7 +33,9 @@ const APRES = String.raw`(?=(?:\s+(?:en\s+lettres|en\s+chiffres|sur\s+ton\s+(?:c
 const DICTEE = new RegExp(
   // `\b` ignore les lettres accentuées en JavaScript : « écris » ne commencerait jamais un mot. D'où ces bornes Unicode.
   // `(?<!s['’])` (14/11/2026) : « ça s'écrit bien soixante et onze » est une CORRECTION, pas une consigne.
-  String.raw`((?<!\p{L})(?<!s['’])${VERBE}(?!\p{L})(?:[\s,:'’-]+${CONSIGNE}(?!\p{L}))*[\s,:'’-]*)((?<!\p{L})${NOMBRE_EN_LETTRES}(?!\p{L})|${CHIFFRES}|${GUILLEMETS})${APRES}`,
+  // `${PASSE_COMPOSE}` (04/12/2026, signalement #134) : « pour « sac », tu as écrit « sa ». » est la faute de l'élève
+  // RELUE dans la correction, pas une consigne : elle doit rester écrite en clair.
+  String.raw`((?<!\p{L})(?<!s['’])${PASSE_COMPOSE}${VERBE}(?!\p{L})(?:[\s,:'’-]+${CONSIGNE}(?!\p{L}))*[\s,:'’-]*)((?<!\p{L})${NOMBRE_EN_LETTRES}(?!\p{L})|${CHIFFRES}|${GUILLEMETS})${APRES}`,
   'giu',
 );
 

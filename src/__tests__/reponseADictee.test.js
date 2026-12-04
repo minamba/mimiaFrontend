@@ -32,6 +32,13 @@ describe('une consigne ou une question ne bouge pas', () => {
     'Écris-le comme tu l’entends.',
     'Tu as écrit soixante, c’est juste !',
     'Écris le calcul : 7 × 8.',
+    // Signalement #134 (04/12/2026) : la faute de l'élève relue dans la correction reste écrite en clair.
+    'Pour « sac », tu as écrit « sa ». Écoute bien la fin du mot.',
+    'Tu as écrit « sa ».',
+    'Tu n’as pas écrit « nez ».',
+    'Tu as bien écrit « pain » !',
+    'Ici, tu l’as écrit « sa ».',
+    'Tu avais noté 73.',
   ])('« %s »', (texte) => {
     expect(masquer(texte)).toBe(texte);
   });
