@@ -26,6 +26,11 @@ export const annoncer = (conversationId, type) => ({
  * dans l'historique au lieu de la redemander (aucun appel au modèle).
  */
 export const PROF_REVIENT = 'PROF_REVIENT';
+/**
+ * DÉLAIS COURTS (Min's, 04/12/2026) : 5 s sans un octet, la connexion est LENTE (payload vrai) — le bandeau
+ * « <Prof> revient… » s'affiche sans rien relancer ; un octet revient, il s'efface (payload faux).
+ */
+export const PROF_LENT = 'PROF_LENT';
 export const PROF_SILENCIEUX = 'PROF_SILENCIEUX';
 export const REPONSE_RECUPEREE = 'REPONSE_RECUPEREE';
 

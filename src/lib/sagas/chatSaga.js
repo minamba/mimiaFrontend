@@ -28,6 +28,7 @@ import {
   ECHEANCE_FORFAIT,
   FORFAIT_ATTEINT,
   PROF_REVIENT,
+  PROF_LENT,
   PROF_SILENCIEUX,
   REPONSE_RECUPEREE,
 } from '../actions/chatActions';
@@ -130,6 +131,8 @@ function creerCanalStream(
       onErreur: (message) => emettre({ type: MESSAGE_SEND_FAILURE, payload: message }),
       // Une lecture tapée, jugée au serveur (#49) : la bulle de l'élève prend le verdict.
       onVerdict: (juste, texte) => emettre({ type: VERDICT_ELEVE, payload: { sonJuste: juste, contenu: texte } }),
+      // Connexion lente (5 s sans un octet) : bandeau « <Prof> revient… », rien n'est relancé (04/12/2026).
+      onLent: (lent) => emettre({ type: PROF_LENT, payload: lent }),
     };
 
     // Trois façons pour l'agent de prendre la parole : sur un message de

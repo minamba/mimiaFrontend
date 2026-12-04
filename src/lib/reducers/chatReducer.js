@@ -15,6 +15,7 @@ import {
   ECHEANCE_FORFAIT,
   FORFAIT_ATTEINT,
   PROF_REVIENT,
+  PROF_LENT,
   PROF_SILENCIEUX,
   REPONSE_RECUPEREE,
 } from '../actions/chatActions';
@@ -46,6 +47,8 @@ const initialState = {
    */
   profRevient: false,
   relance: null,
+  /** Connexion lente (5 s sans un octet) : le même bandeau, sans nouvel essai. Voir PROF_LENT. */
+  profLent: false,
 };
 
 export default function chatReducer(state = initialState, action) {
@@ -66,7 +69,7 @@ export default function chatReducer(state = initialState, action) {
       // « Relancer » (04/12/2026) : la bulle de l'élève est déjà affichée, on ne la double pas.
       if (action.payload?.relance) {
         return {
-          ...state, streaming: true, error: null, reponseEnCours: '', profRevient: false, relance: null,
+          ...state, streaming: true, error: null, reponseEnCours: '', profRevient: false, profLent: false, relance: null,
         };
       }
 
@@ -74,7 +77,7 @@ export default function chatReducer(state = initialState, action) {
       // L'id négatif évite toute collision avec les identifiants réels.
       return {
         ...state,
-        profRevient: false,
+        profRevient: false, profLent: false,
         relance: null,
         streaming: true,
         error: null,
@@ -111,7 +114,7 @@ export default function chatReducer(state = initialState, action) {
     case ACCUEIL_REQUEST:
     case ANNONCE_REQUEST:
       return {
-        ...state, streaming: true, error: null, reponseEnCours: '', profRevient: false, relance: null,
+        ...state, streaming: true, error: null, reponseEnCours: '', profRevient: false, profLent: false, relance: null,
       };
 
     case MESSAGE_DELTA:
@@ -144,7 +147,7 @@ export default function chatReducer(state = initialState, action) {
       return {
         ...state,
         streaming: false,
-        profRevient: false,
+        profRevient: false, profLent: false,
         reponseEnCours: '',
         messages: state.reponseEnCours
           ? [
@@ -161,23 +164,26 @@ export default function chatReducer(state = initialState, action) {
 
     case MESSAGE_SEND_FAILURE:
       return {
-        ...state, streaming: false, error: action.payload, profRevient: false,
+        ...state, streaming: false, error: action.payload, profRevient: false, profLent: false,
       };
 
     // LE PROFESSEUR QUI SE FIGE (04/12/2026) — voir PROF_REVIENT dans chatActions.
     case PROF_REVIENT:
       return {
-        ...state, streaming: true, error: null, reponseEnCours: '', profRevient: true, relance: null,
+        ...state, streaming: true, error: null, reponseEnCours: '', profRevient: true, profLent: false, relance: null,
       };
+
+    case PROF_LENT:
+      return { ...state, profLent: Boolean(action.payload) };
 
     case PROF_SILENCIEUX:
       return {
-        ...state, streaming: false, reponseEnCours: '', profRevient: false, relance: action.payload,
+        ...state, streaming: false, reponseEnCours: '', profRevient: false, profLent: false, relance: action.payload,
       };
 
     case REPONSE_RECUPEREE:
       return {
-        ...state, streaming: false, reponseEnCours: '', profRevient: false, relance: null,
+        ...state, streaming: false, reponseEnCours: '', profRevient: false, profLent: false, relance: null,
       };
 
     // Le serveur a refusé le tour. On retire la bulle optimiste de l'élève :

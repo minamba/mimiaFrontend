@@ -110,6 +110,57 @@ describe('flux de la réponse : délai sans aucun octet', () => {
     expect(deltas).toEqual(['Voilà']);
   });
 
+  // DÉLAIS COURTS (Min's, 04/12/2026) : les vraies valeurs, puis le bandeau à 5 s sans relance, la mort à 10 s.
+  test('délais courts : bandeau à 5 s, connexion morte à 10 s', () => {
+    jest.isolateModules(() => {
+      const { delaisFlux } = jest.requireActual('../lib/api/chatApi');
+      expect(delaisFlux).toEqual({ FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000 });
+    });
+  });
+
+  test('5 s sans octet : « lent » signalé SANS couper ; un octet revient, le bandeau s’efface', async () => {
+    chatApi.delaisFlux.FLUX_LENT_MS = 5000;
+    chatApi.delaisFlux.FLUX_MUET_MS = 10000;
+    const lent = [];
+    const deltas = [];
+    const issue = chatApi.envoyerMessageStream(1, 'Bonjour', {
+      onDelta: (t) => deltas.push(t), onLent: (v) => lent.push(v),
+    }).then(() => 'fini', (e) => e.name);
+    await vider();
+    jest.advanceTimersByTime(4999);
+    await vider();
+    expect(lent).toEqual([]);
+    jest.advanceTimersByTime(2);
+    await vider();
+    expect(lent).toEqual([true]);
+    expect(fetch).toHaveBeenCalledTimes(1); // aucune relance sur un simple hoquet
+    jest.advanceTimersByTime(3000); // 8 s : toujours vivant
+    await vider();
+    corps.pousser(': ping\n\n');
+    await vider();
+    expect(lent).toEqual([true, false]);
+    corps.pousser('data: {"type":"delta","texte":"Voilà"}\n\n');
+    await vider();
+    corps.finir();
+    expect(await issue).toBe('fini');
+    expect(deltas).toEqual(['Voilà']);
+  });
+
+  test('10 s sans octet : connexion morte (FluxMuet), après le signal « lent »', async () => {
+    chatApi.delaisFlux.FLUX_LENT_MS = 5000;
+    chatApi.delaisFlux.FLUX_MUET_MS = 10000;
+    const lent = [];
+    const issue = chatApi.envoyerMessageStream(1, 'Bonjour', { onLent: (v) => lent.push(v) })
+      .then(() => 'fini', (e) => e.name);
+    await vider();
+    jest.advanceTimersByTime(9999);
+    await vider();
+    jest.advanceTimersByTime(2);
+    await vider();
+    expect(await issue).toBe('FluxMuet');
+    expect(lent).toEqual([true]);
+  });
+
   test("une coupure de parole reste une AbortError (pas un FluxMuet)", async () => {
     const controleur = new AbortController();
     const issue = chatApi.envoyerMessageStream(1, 'Bonjour', { signal: controleur.signal })
@@ -153,6 +204,30 @@ describe('saga : nouvel essai, réponse récupérée, « Relancer »', () => {
   const repondre = (texte) => (id, contenu, options) => Promise.resolve().then(() => options.onDelta(texte));
 
   const envoyer = () => store.dispatch({ type: 'MESSAGE_SEND_REQUEST', payload: { conversationId: 7, contenu: '3 + 4 = 7' } });
+
+  test('connexion lente : bandeau « revient » sans nouvel essai, effacé à la reprise', async () => {
+    monter();
+    let options;
+    let finir;
+    api.envoyerMessageStream.mockImplementationOnce((id, contenu, opts) => {
+      options = opts;
+      return new Promise((r) => { finir = r; });
+    });
+    envoyer();
+    await new Promise((r) => setTimeout(r, 0));
+    options.onLent(true);
+    expect(store.getState().chat.profLent).toBe(true);
+    expect(store.getState().chat.streaming).toBe(true);
+    options.onLent(false);
+    expect(store.getState().chat.profLent).toBe(false);
+    options.onLent(true);
+    options.onDelta('Bravo !');
+    finir();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.getState().chat.profLent).toBe(false); // MESSAGE_DONE l'efface aussi
+    expect(api.envoyerMessageStream).toHaveBeenCalledTimes(1);
+    expect(actions).not.toContain('PROF_REVIENT');
+  });
 
   test('1er flux muet, rien en base : le professeur revient, le 2e essai répond', async () => {
     monter();

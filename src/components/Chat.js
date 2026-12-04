@@ -1047,7 +1047,7 @@ export default function Chat() {
   const navigate = useNavigate();
 
   const {
-    conversation, messages, reponseEnCours, streaming, loading, error, quota, echeance, profRevient, relance,
+    conversation, messages, reponseEnCours, streaming, loading, error, quota, echeance, profRevient, profLent, relance,
   } = useSelector((state) => state.chat);
   const { liste } = useSelector((state) => state.eleves);
   const eleve = liste.find((e) => String(e.id) === String(eleveId));
@@ -7236,8 +7236,9 @@ export default function Chat() {
 
       {error && <div className="alert alert--chat">{error}</div>}
 
-      {/* LE PROFESSEUR QUI SE FIGE (04/12/2026) : un message à l'enfant au lieu d'un silence. */}
-      {profRevient && (
+      {/* LE PROFESSEUR QUI SE FIGE (04/12/2026) : un message à l'enfant au lieu d'un silence. Dès 5 s sans un octet
+          (connexion lente, `profLent`), puis pendant le nouvel essai (`profRevient`) — délais courts voulus par Min's. */}
+      {(profRevient || (profLent && streaming)) && (
         <div className="alert alert--chat" role="status">
           {conversation?.profPrenom ?? 'Ton professeur'} revient…
         </div>

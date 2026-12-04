@@ -332,6 +332,11 @@ const DOUBLON_APRES_MS = 1500;
  * Silence complet (aucun octet) au-delà duquel une synthèse est jugée coupée — voir `diffuser` (04/12/2026). Le
  * premier son arrive d'ordinaire en moins d'une seconde et demie (DOUBLON_APRES_MS), et le serveur l'envoie ensuite
  * d'un trait : 8 s de rien, c'est une connexion morte. Un objet modifiable, pour que les tests le raccourcissent.
+ * PAS 5 s (délais courts, 04/12/2026) : ce délai vaut aussi EN PLEIN passage, et le serveur s'y tait parfois
+ * plusieurs secondes sans être en panne — la garde de redite retient la fin du son le temps de sa transcription
+ * (GardeRedite), une vitesse « lent »/« rapide » en langue passe d'abord par le modèle (FaconnerAsync), une annonce
+ * fixe neuve tente jusqu'à quatre prises avant d'envoyer un octet. À 5 s, ces phrases saines seraient coupées.
+ * Le son coupé ne fige plus rien (la suite part) : 8 s ne retient l'enfant qu'en cas de vraie panne.
  */
 export const delaisVoix = { SYNTHESE_MUETTE_MS: 8000 };
 
