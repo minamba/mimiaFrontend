@@ -178,7 +178,24 @@ export function signalerEssai(identifiant) {
   return true;
 }
 
-/** Le visiteur refuse la publicité : le pixel se tait, et ses cookies sont effacés. */
+/**
+ * Tous les domaines où un cookie du pixel a pu être posé, vu depuis cet hôte : l'hôte lui-même et CHAQUE domaine
+ * parent (avec et sans point), plus le cookie sans domaine. RETOUR ISMAIL (04/12/2026) : fbevents.js pose `_fbp`/`_fbc`
+ * sur le domaine enregistrable (`.mimia.fr`), pas sur `www.mimia.fr` ; effacer seulement l'hôte laissait les cookies,
+ * et auth.mimia.fr les lisait comme un « oui ». On s'arrête avant le suffixe public (`fr`), qu'aucun site ne peut viser.
+ */
+export function domainesAEffacer(hote) {
+  if (!hote || hote === 'localhost' || /^[\d.]+$/.test(hote) || hote.includes(':')) return hote ? ['', hote] : [''];
+  const morceaux = hote.split('.');
+  const domaines = [''];
+  for (let i = 0; i <= morceaux.length - 2; i += 1) {
+    const d = morceaux.slice(i).join('.');
+    domaines.push(d, `.${d}`);
+  }
+  return domaines;
+}
+
+/** Le visiteur refuse la publicité : le pixel se tait, et ses cookies sont effacés (sur tous les domaines parents). */
 export function refuserPixel() {
   if (typeof document === 'undefined') return;
 
@@ -189,9 +206,8 @@ export function refuserPixel() {
     endormi = true;
   }
 
-  const hote = window.location.hostname;
   COOKIES_META.forEach((nom) => {
-    [hote, `.${hote}`, ''].forEach((domaine) => {
+    domainesAEffacer(window.location.hostname).forEach((domaine) => {
       const cible = domaine ? `; domain=${domaine}` : '';
       document.cookie = `${nom}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${cible}`;
     });
