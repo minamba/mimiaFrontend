@@ -369,6 +369,7 @@ export default function Diffusion({ nombreParents }) {
               </label>
               <input
                 id="dif-nom"
+                autoComplete="off"
                 maxLength={120}
                 value={nom}
                 onChange={(e) => setNom(e.target.value)}
@@ -382,6 +383,7 @@ export default function Diffusion({ nombreParents }) {
               <label htmlFor="dif-description">Description</label>
               <textarea
                 id="dif-description"
+                autoComplete="off"
                 className="champ-description"
                 rows={2}
                 maxLength={500}
@@ -405,6 +407,7 @@ export default function Diffusion({ nombreParents }) {
               <label htmlFor="dif-sujet">Objet du courriel</label>
               <input
                 id="dif-sujet"
+                autoComplete="off"
                 maxLength={150}
                 value={sujet}
                 onChange={(e) => setSujet(e.target.value)}
@@ -439,6 +442,7 @@ export default function Diffusion({ nombreParents }) {
                 <label htmlFor="dif-titre">Titre affiché dans le message</label>
                 <input
                   id="dif-titre"
+                  autoComplete="off"
                   maxLength={150}
                   value={titre}
                   onChange={(e) => setTitre(e.target.value)}
@@ -452,6 +456,7 @@ export default function Diffusion({ nombreParents }) {
               {!htmlComplet && <BarreOutilsTexte onGras={insererGras} onEmoji={insererEmoji} />}
               <textarea
                 id="dif-texte"
+                autoComplete="off"
                 ref={zoneTexte}
                 className={htmlComplet ? 'champ-html' : undefined}
                 spellCheck={htmlComplet ? false : undefined}

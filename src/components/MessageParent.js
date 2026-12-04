@@ -428,6 +428,7 @@ export default function MessageParent({
             <label htmlFor="mp-nom">Nom du template</label>
             <input
               id="mp-nom"
+              autoComplete="off"
               maxLength={120}
               value={nom}
               onChange={(e) => setNom(e.target.value)}
@@ -439,6 +440,7 @@ export default function MessageParent({
             <label htmlFor="mp-description">Description</label>
             <textarea
               id="mp-description"
+              autoComplete="off"
               className="champ-description"
               rows={2}
               maxLength={500}
@@ -492,6 +494,7 @@ export default function MessageParent({
               <input
                 id="mp-mail"
                 type="email"
+                autoComplete="email"
                 value={destinataire}
                 onChange={(e) => setDestinataire(e.target.value)}
                 placeholder="parent@exemple.fr"
@@ -544,6 +547,7 @@ export default function MessageParent({
             <label htmlFor="mp-sujet">Objet du courriel</label>
             <input
               id="mp-sujet"
+              autoComplete="off"
               maxLength={150}
               value={sujet}
               onChange={(e) => setSujet(e.target.value)}
@@ -555,6 +559,7 @@ export default function MessageParent({
             <label htmlFor="mp-titre">Titre affiché dans le message</label>
             <input
               id="mp-titre"
+              autoComplete="off"
               maxLength={150}
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
@@ -567,6 +572,7 @@ export default function MessageParent({
             <BarreOutilsTexte onGras={insererGras} onEmoji={insererEmoji} />
             <textarea
               id="mp-texte"
+              autoComplete="off"
               ref={zoneTexte}
               rows={12}
               value={texte}
