@@ -276,10 +276,13 @@ function* jouerFlux(args) {
  * renvoie que les 30 DERNIERS messages, l'écran garde toute la séance : passé 30 messages, le compte du serveur ne
  * dépasse jamais celui de l'écran, et la réponse produite pendant la coupure n'était jamais reconnue → message renvoyé,
  * doublé en base, payé deux fois. Désormais :
- *   - un message de l'élève (identifiant d'envoi) : on demande au serveur l'ÉTAT de cet envoi. « fini » → on recharge ;
- *     « en_cours » ou « inconnu » → nouvel essai, que le serveur rejouera s'il a la réponse (jamais de 2e génération) ;
+ *   - un message de l'élève (identifiant d'envoi) : on ne recharge JAMAIS l'historique (il est tronqué à 30 et
+ *     remplacerait tout l'écran). Nouvel essai avec le même envoiId : le serveur rejoue la réponse s'il l'a (« fini »),
+ *     attend le 1er essai (« en_cours ») ou génère (« inconnu ») — jamais de 2e génération. L'état sert seulement à
+ *     reconnaître une API plus ancienne (route absente → repli sur le compte) ;
  *   - accueil / annonce, ou serveur sans cette route : le compte, SEULEMENT si l'historique est complet (moins de
- *     30 messages) — sinon il ne prouve rien, et le nouvel essai décide.
+ *     30 messages : il contient alors toute la séance, le remplacer ne fait rien disparaître) — sinon il ne prouve
+ *     rien, et le nouvel essai décide.
  * Délai court (1,5 s) : si le réseau est encore coupé, inutile d'attendre, le nouvel essai le dira.
  */
 export function* recupererReponse(conversationId, reponsesAvant, envoiId = null) {
@@ -294,13 +297,10 @@ export function* recupererReponse(conversationId, reponsesAvant, envoiId = null)
         if (!erreur?.response) return false;
         // Le serveur a répondu mais ne connaît pas la route (API plus ancienne) : on retombe sur le compte.
       }
-      if (etat === 'fini') {
-        const messages = (yield call(getMessages, conversationId, options))?.data ?? [];
-        if (messages[messages.length - 1]?.role !== 'assistant') return false;
-        yield put({ type: MESSAGES_LOAD_SUCCESS, payload: messages });
-        yield put({ type: REPONSE_RECUPEREE });
-        return true;
-      }
+      // « fini » comme « en_cours » ou « inconnu » : le nouvel essai repart avec le MÊME envoiId. Si la réponse
+      // existe, le serveur la REJOUE (0 jeton, rien en base) et la bulle s'AJOUTE à l'écran. Surtout pas de
+      // rechargement de l'historique ici (contrôle d'Ismail, #128) : il ne rend que les 30 derniers messages et
+      // MESSAGES_LOAD_SUCCESS REMPLACE tout l'écran → dans une séance longue, les messages anciens disparaissaient.
       if (etat) return false;
     }
 

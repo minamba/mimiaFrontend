@@ -319,22 +319,28 @@ describe('saga : nouvel essai, réponse récupérée, « Relancer »', () => {
     type: 'MESSAGE_SEND_REQUEST', payload: { conversationId: 68, contenu: 'Test Adam coupure 2' },
   });
 
-  test('#128 scénario Adam : séance de 40 messages, la réponse faite pendant la coupure est reprise (0 nouvel essai)', async () => {
+  test('#128 scénario Adam : séance de 40 messages, réponse faite pendant la coupure → rejouée par le serveur, l’écran garde 40 + 2', async () => {
     monter();
     store.dispatch({ type: 'MESSAGES_LOAD_SUCCESS', payload: seanceLongue() });
-    api.envoyerMessageStream.mockImplementationOnce(() => Promise.reject(FluxMuet()));
+    // 1er essai muet ; le serveur dit « fini » ; le nouvel essai (même envoiId) reçoit la réponse REJOUÉE (0 jeton).
+    api.envoyerMessageStream.mockImplementationOnce(() => Promise.reject(FluxMuet()))
+      .mockImplementationOnce(repondre('Oui, exactement, Adam !'));
     api.getEtatEnvoi.mockResolvedValue({ data: { etat: 'fini' } });
     api.getMessages.mockResolvedValue({ data: fenetreServeur('Test Adam coupure 2', 'Oui, exactement, Adam !') });
     envoyerAdam();
     await vider(30);
-    expect(api.envoyerMessageStream).toHaveBeenCalledTimes(1); // AVANT : 2 (message doublé en base, payé 2 fois)
-    expect(actions).not.toContain('PROF_REVIENT');
-    const envoiId = api.envoyerMessageStream.mock.calls[0][2].envoiId;
-    expect(envoiId).toBeTruthy();
-    expect(api.getEtatEnvoi).toHaveBeenCalledWith(68, envoiId, { timeout: 1500 });
+    const [premier, second] = api.envoyerMessageStream.mock.calls.map((c) => c[2]);
+    expect(premier.envoiId).toBeTruthy();
+    expect(second.envoiId).toBe(premier.envoiId); // le serveur rejoue au lieu de régénérer
+    expect(api.getEtatEnvoi).toHaveBeenCalledWith(68, premier.envoiId, { timeout: 1500 });
+    // Contrôle d'Ismail : JAMAIS de rechargement de l'historique (30 derniers) qui remplacerait l'écran.
+    expect(api.getMessages).not.toHaveBeenCalled();
     const { chat } = store.getState();
     expect(chat.streaming).toBe(false);
+    expect(chat.messages).toHaveLength(42); // les 40 messages anciens + l'élève + la réponse
+    expect(chat.messages.slice(0, 40).map((m) => m.contenu)).toEqual(seanceLongue().map((m) => m.contenu));
     expect(chat.messages.slice(-2).map((m) => m.contenu)).toEqual(['Test Adam coupure 2', 'Oui, exactement, Adam !']);
+    expect(chat.messages.filter((m) => m.contenu === 'Test Adam coupure 2')).toHaveLength(1);
   });
 
   test('#128 contre-épreuve : l’ancien compte (« serveur > écran ») ne reconnaît PAS la réponse dans une séance longue', async () => {
