@@ -66,7 +66,7 @@ describe('flux de la réponse : délai sans aucun octet', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.isolateModules(() => { chatApi = jest.requireActual('../lib/api/chatApi'); });
-    chatApi.delaisFlux.FLUX_MUET_MS = 1000;
+    if (chatApi.delaisFlux) chatApi.delaisFlux.FLUX_MUET_MS = 1000; // absent avant le correctif (contre-épreuve)
     global.fetch = jest.fn((url, options) => {
       corps = corpsPilote(options.signal);
       return Promise.resolve({ ok: true, status: 200, body: corps.body });
@@ -253,7 +253,7 @@ describe('voix : synthèse muette et graphe endormi', () => {
     jest.resetModules();
     jest.dontMock('../lib/api/chatApi');
     ({ voixService, delaisVoix } = require('../lib/storage/voixService'));
-    delaisVoix.SYNTHESE_MUETTE_MS = 2000;
+    if (delaisVoix) delaisVoix.SYNTHESE_MUETTE_MS = 2000; // absent avant le correctif (contre-épreuve)
     horloge = 0;
     requetes = [];
     demarrees = [];
@@ -349,7 +349,7 @@ describe('voix : synthèse muette et graphe endormi', () => {
     expect(lecteur.estOccupe()).toBe(true);
 
     // Le clic de l'enfant : `reveillerSon`, puis le graphe repart et la phrase se termine.
-    lecteur.reveillerSon();
+    lecteur.reveillerSon?.();
     contexte.state = 'running';
     delete contexte.currentTime;
     contexte.ecoutes.forEach((f) => f());
