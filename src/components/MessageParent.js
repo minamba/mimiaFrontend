@@ -310,7 +310,10 @@ export default function MessageParent({
 
       if (modele) {
         await enregistrer();
-        ({ data: html } = await apercuModeleMail(modele.id, { signature: true, boite, promotion }));
+        // LE PARENT CHOISI (04/12/2026) : un template « Paiement refusé » se prévisualise avec SES valeurs.
+        ({ data: html } = await apercuModeleMail(modele.id, {
+          signature: true, boite, promotion, destinataire: destinataire.trim() || undefined,
+        }));
       } else {
         ({ data: html } = await apercuDiffusion(composition, { signature: true, boite, mode: promotion ? 'offres' : undefined }));
       }
@@ -375,7 +378,11 @@ export default function MessageParent({
       }
 
       // En développement, le serveur dit vers quelle adresse il a détourné l'envoi.
-      setEnvoye({ adresse, redirection: reponse?.data?.redirection ?? null });
+      setEnvoye({
+        adresse,
+        redirection: reponse?.data?.redirection ?? null,
+        avertissement: reponse?.data?.avertissement ?? null,
+      });
       setConfirme(false);
       setPromotion(false);
       setDestinataire('');
@@ -721,6 +728,10 @@ export default function MessageParent({
               <span className="admin-confirmation__attention">
                 En développement : parti en réalité vers {envoye.redirection}.
               </span>
+            )}
+            {/* « Paiement refusé » à un parent sans facture ouverte (04/12/2026) : dit par le serveur. */}
+            {envoye.avertissement && (
+              <span className="admin-confirmation__attention">{envoye.avertissement}</span>
             )}
           </span>
           <button type="button" className="admin-confirmation__fermer" aria-label="Fermer" onClick={() => setEnvoye(null)}>×</button>

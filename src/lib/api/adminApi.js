@@ -775,12 +775,20 @@ export const retirerPieceModele = (id, pieceId) =>
 export const supprimerModeleMail = (id) => httpClient.delete(`/admin/modeles-mail/${id}`);
 
 /** Le template rendu en HTML, tel qu'il est enregistré. */
-export const apercuModeleMail = (id, { signature = false, boite = undefined, mode = undefined, promotion = false } = {}) =>
+export const apercuModeleMail = (id, {
+  signature = false, boite = undefined, mode = undefined, promotion = false, destinataire = undefined,
+} = {}) =>
   httpClient.post(`/admin/modeles-mail/${id}/apercu`, null, {
     responseType: 'text',
     // `promotion` (20/11/2026) : l'aperçu d'un template envoyé à un parent avec la case « Promotion » cochée.
+    // `destinataire` (04/12/2026) : le parent choisi, pour les vraies valeurs du template « Paiement refusé ».
     params: signature
-      ? { signature: true, ...(promotion ? { promotion: true } : {}), ...parBoite(boite) }
+      ? {
+        signature: true,
+        ...(promotion ? { promotion: true } : {}),
+        ...(destinataire ? { destinataire } : {}),
+        ...parBoite(boite),
+      }
       : (mode ? { mode } : undefined),
   });
 
