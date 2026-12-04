@@ -114,7 +114,9 @@ describe('flux de la réponse : délai sans aucun octet', () => {
   test('délais courts : bandeau à 5 s, connexion morte à 10 s', () => {
     jest.isolateModules(() => {
       const { delaisFlux } = jest.requireActual('../lib/api/chatApi');
-      expect(delaisFlux).toEqual({ FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000 });
+      expect(delaisFlux).toEqual({
+        FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000, FLUX_MUET_RELANCE_MS: 7000, RELECTURE_MS: 1500,
+      });
     });
   });
 
@@ -178,6 +180,7 @@ describe('saga : nouvel essai, réponse récupérée, « Relancer »', () => {
   let api;
   let store;
   let actions;
+  let numeroEnvoi = 0;
 
   const monter = () => {
     jest.resetModules();
@@ -185,6 +188,10 @@ describe('saga : nouvel essai, réponse récupérée, « Relancer »', () => {
       getConversations: jest.fn(),
       creerConversation: jest.fn(),
       getMessages: jest.fn(),
+      // Par défaut : API sans la route d'état (#128) → la saga retombe sur le compte, comme avant.
+      getEtatEnvoi: jest.fn(() => Promise.reject(Object.assign(new Error('404'), { response: { status: 404 } }))),
+      nouvelEnvoiId: jest.fn(() => `envoi-${++numeroEnvoi}`),
+      delaisFlux: { FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000, FLUX_MUET_RELANCE_MS: 7000, RELECTURE_MS: 1500 },
       envoyerMessageStream: jest.fn(),
       accueilStream: jest.fn(),
       annonceStream: jest.fn(),
@@ -296,6 +303,106 @@ describe('saga : nouvel essai, réponse récupérée, « Relancer »', () => {
     expect(api.accueilStream).toHaveBeenCalledTimes(2);
     expect(api.accueilStream.mock.calls[1].slice(2, 5)).toEqual([null, 3, 'controle']);
     expect(store.getState().chat.messages.map((m) => m.contenu)).toEqual(['Salut !', 'Bonjour !']);
+  });
+
+  // ---- #128 (retest d'Adam, 04/12/2026) : séance longue, réponse produite PENDANT la coupure ----
+  // L'écran a 40 messages (20 réponses) ; le serveur n'en renvoie que les 30 derniers (15 réponses + la nouvelle = 16).
+  const seanceLongue = () => Array.from({ length: 40 }, (_, i) => ({
+    id: 13400 + i, role: i % 2 === 0 ? 'user' : 'assistant', contenu: `m${i}`,
+  }));
+  const fenetreServeur = (texteEleve, reponse) => [
+    ...seanceLongue().slice(-28),
+    { id: 13441, role: 'user', contenu: texteEleve },
+    { id: 13442, role: 'assistant', contenu: reponse },
+  ];
+  const envoyerAdam = () => store.dispatch({
+    type: 'MESSAGE_SEND_REQUEST', payload: { conversationId: 68, contenu: 'Test Adam coupure 2' },
+  });
+
+  test('#128 scénario Adam : séance de 40 messages, la réponse faite pendant la coupure est reprise (0 nouvel essai)', async () => {
+    monter();
+    store.dispatch({ type: 'MESSAGES_LOAD_SUCCESS', payload: seanceLongue() });
+    api.envoyerMessageStream.mockImplementationOnce(() => Promise.reject(FluxMuet()));
+    api.getEtatEnvoi.mockResolvedValue({ data: { etat: 'fini' } });
+    api.getMessages.mockResolvedValue({ data: fenetreServeur('Test Adam coupure 2', 'Oui, exactement, Adam !') });
+    envoyerAdam();
+    await vider(30);
+    expect(api.envoyerMessageStream).toHaveBeenCalledTimes(1); // AVANT : 2 (message doublé en base, payé 2 fois)
+    expect(actions).not.toContain('PROF_REVIENT');
+    const envoiId = api.envoyerMessageStream.mock.calls[0][2].envoiId;
+    expect(envoiId).toBeTruthy();
+    expect(api.getEtatEnvoi).toHaveBeenCalledWith(68, envoiId, { timeout: 1500 });
+    const { chat } = store.getState();
+    expect(chat.streaming).toBe(false);
+    expect(chat.messages.slice(-2).map((m) => m.contenu)).toEqual(['Test Adam coupure 2', 'Oui, exactement, Adam !']);
+  });
+
+  test('#128 contre-épreuve : l’ancien compte (« serveur > écran ») ne reconnaît PAS la réponse dans une séance longue', async () => {
+    monter();
+    store.dispatch({ type: 'MESSAGES_LOAD_SUCCESS', payload: seanceLongue() });
+    const avant = store.getState().chat.messages.filter((m) => m.role === 'assistant').length + 0;
+    const serveur = fenetreServeur('Test Adam coupure 2', 'Oui').filter((m) => m.role === 'assistant').length;
+    expect(serveur).toBeLessThanOrEqual(avant); // 16 ≤ 20 : la cause de #128
+  });
+
+  test('#128 API sans la route d’état, séance longue : le compte ne prouve rien → nouvel essai AVEC LE MÊME identifiant', async () => {
+    monter();
+    store.dispatch({ type: 'MESSAGES_LOAD_SUCCESS', payload: seanceLongue() });
+    api.envoyerMessageStream.mockImplementationOnce(() => Promise.reject(FluxMuet()))
+      .mockImplementationOnce(repondre('Oui, exactement, Adam !'));
+    api.getMessages.mockResolvedValue({ data: fenetreServeur('Test Adam coupure 2', 'Oui, exactement, Adam !') });
+    envoyerAdam();
+    await vider(30);
+    expect(api.envoyerMessageStream).toHaveBeenCalledTimes(2);
+    const [premier, second] = api.envoyerMessageStream.mock.calls.map((c) => c[2]);
+    expect(second.envoiId).toBe(premier.envoiId); // le serveur rejoue au lieu de régénérer
+    expect(second.muetMs).toBe(7000);
+    expect(store.getState().chat.messages.filter((m) => m.contenu === 'Test Adam coupure 2')).toHaveLength(1);
+  });
+
+  test('#128 serveur encore en train de générer (« en_cours ») : nouvel essai du même envoi, qu’il rejouera', async () => {
+    monter();
+    api.envoyerMessageStream.mockImplementationOnce(() => Promise.reject(FluxMuet()))
+      .mockImplementationOnce(repondre('Bravo !'));
+    api.getEtatEnvoi.mockResolvedValue({ data: { etat: 'en_cours' } });
+    envoyer();
+    await vider(30);
+    expect(api.getMessages).not.toHaveBeenCalled();
+    expect(api.envoyerMessageStream).toHaveBeenCalledTimes(2);
+    expect(api.envoyerMessageStream.mock.calls[1][2].envoiId).toBe(api.envoyerMessageStream.mock.calls[0][2].envoiId);
+    expect(store.getState().chat.messages.map((m) => m.contenu)).toEqual(['Salut !', '3 + 4 = 7', 'Bravo !']);
+  });
+
+  test('#128 « Relancer » repart avec le même identifiant ; un nouveau message en a un autre', async () => {
+    monter();
+    api.envoyerMessageStream.mockImplementationOnce(() => Promise.reject(FluxMuet()))
+      .mockImplementationOnce(() => Promise.reject(FluxMuet()))
+      .mockImplementationOnce(repondre('Bravo !'))
+      .mockImplementationOnce(repondre('Super !'));
+    api.getEtatEnvoi.mockRejectedValue(new Error('réseau coupé')); // pas de réponse du tout
+    envoyer();
+    await vider(40);
+    const { relance } = store.getState().chat;
+    store.dispatch(relance);
+    await vider(30);
+    store.dispatch({ type: 'MESSAGE_SEND_REQUEST', payload: { conversationId: 7, contenu: '5 + 5 = 10' } });
+    await vider(30);
+    const ids = api.envoyerMessageStream.mock.calls.map((c) => c[2].envoiId);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).toBe(ids[0]);
+    expect(ids[3]).not.toBe(ids[0]);
+    expect(api.getMessages).not.toHaveBeenCalled(); // réseau coupé : on ne relit pas l'historique pour rien
+  });
+
+  test('#128 point 6 : réseau coupé pour de bon → « Relancer » au pire vers 20 s (avant ≈ 40 s)', () => {
+    const d = { FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000, FLUX_MUET_RELANCE_MS: 7000, RELECTURE_MS: 1500 };
+    jest.isolateModules(() => {
+      expect(jest.requireActual('../lib/api/chatApi').delaisFlux).toEqual(d);
+    });
+    // 1er essai muet + relecture + nouvel essai muet + relecture
+    expect(d.FLUX_MUET_MS + d.RELECTURE_MS + d.FLUX_MUET_RELANCE_MS + d.RELECTURE_MS).toBe(20000);
+    // le nouvel essai garde au moins 3 battements (2 s) de marge avant d'être jugé mort
+    expect(d.FLUX_MUET_RELANCE_MS).toBeGreaterThan(3 * 2000);
   });
 });
 

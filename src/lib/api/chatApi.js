@@ -9,6 +9,20 @@ export const creerConversation = (data) => httpClient.post('/conversations', dat
 export const getMessages = (conversationId, options = {}) =>
   httpClient.get(`/conversations/${conversationId}/messages`, options);
 
+/**
+ * #128 (04/12/2026) : le serveur a-t-il fini la réponse de cet envoi ? `{ etat: 'fini' | 'en_cours' | 'inconnu' }`.
+ * Sert à la relecture au retour du réseau (l'historique, lui, ne renvoie que les 30 derniers messages).
+ */
+export const getEtatEnvoi = (conversationId, envoiId, options = {}) =>
+  httpClient.get(`/conversations/${conversationId}/envois/${encodeURIComponent(envoiId)}`, options);
+
+/** Identifiant d'un envoi : aléatoire, réutilisé par tout nouvel essai du même message (le serveur le rejoue). */
+export const nouvelEnvoiId = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  // Repli (Safari ancien, contexte non sécurisé) : assez aléatoire pour distinguer deux envois d'un même élève.
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+};
+
 /** Signale que l'élève quitte le cours : il sera accueilli à son retour. */
 /**
  * Signale le départ AU MOMENT OÙ LA PAGE SE FERME.
@@ -83,6 +97,7 @@ export const terminerForfait = (conversationId) =>
 export const envoyerMessageStream = (conversationId, contenu, options = {}) => {
   const {
     secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste = null, figureIncomprise = null, ditAuMicro = false,
+    envoiId = null,
     ...flux
   } = options;
 
@@ -104,6 +119,8 @@ export const envoyerMessageStream = (conversationId, contenu, options = {}) => {
       ...(figureIncomprise?.length ? { figureIncomprise } : {}),
       // DIT AU MICRO (29/11/2026) : seulement quand c'est vrai — un message tapé n'envoie rien de plus.
       ...(ditAuMicro ? { ditAuMicro: true } : {}),
+      // #128 : le même identifiant à chaque essai de CE message → le serveur rejoue au lieu de doubler.
+      ...(envoiId ? { envoiId } : {}),
     },
     flux,
   );
@@ -224,10 +241,19 @@ export const annonceStream = (conversationId, type, options) =>
  * DÉLAIS COURTS (Min's, 04/12/2026) : « 40 secondes c'est beaucoup trop, les gens vont quitter d'eux-mêmes ».
  * Un objet modifiable, pour que les tests les raccourcissent.
  */
-export const delaisFlux = { FLUX_LENT_MS: 5000, FLUX_MUET_MS: 10000 };
+export const delaisFlux = {
+  FLUX_LENT_MS: 5000,
+  FLUX_MUET_MS: 10000,
+  // « RELANCER » VERS 20 S, COMME ANNONCÉ (#128, point 6 d'Adam) : réseau coupé pour de bon, l'enchaînement était
+  // 10 s (1er essai) + 10 s (relecture) + 10 s (nouvel essai) + 10 s (relecture) ≈ 40 s. Désormais
+  // 10 + 1,5 + 7 + 1,5 = 20 s au pire. Relire vite ne perd rien : un nouvel essai du même envoi est REJOUÉ par le
+  // serveur (aucune 2e génération) ; et le nouvel essai garde 3 battements de marge (2 s) avant d'être jugé mort.
+  FLUX_MUET_RELANCE_MS: 7000,
+  RELECTURE_MS: 1500,
+};
 
 const consommerFlux = async (chemin, corps, {
-  onDelta, onErreur, onQuota, onEcheance, onVerdict, onLent, signal,
+  onDelta, onErreur, onQuota, onEcheance, onVerdict, onLent, signal, muetMs = null,
 } = {}) => {
   // `enTeteAuth` ET PAS `getAccessToken` : une session enfant n'a pas de jeton
   // OIDC. L'enfant entre par un code, ce qui lui ouvre une session « Eleve » —
@@ -271,7 +297,7 @@ const consommerFlux = async (chemin, corps, {
     minuteur = setTimeout(() => {
       muet = true;
       veille.abort();
-    }, delaisFlux.FLUX_MUET_MS);
+    }, muetMs ?? delaisFlux.FLUX_MUET_MS);
   };
 
   try {

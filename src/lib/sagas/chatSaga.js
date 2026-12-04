@@ -7,6 +7,9 @@ import {
   getConversations,
   creerConversation,
   getMessages,
+  getEtatEnvoi,
+  nouvelEnvoiId,
+  delaisFlux,
   envoyerMessageStream,
   accueilStream,
   annonceStream,
@@ -100,7 +103,7 @@ function* ouvrirConversationSaga(action) {
 function creerCanalStream(
   conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
   controleId, mode, epreuveCode, vitesseEcoute, sonJuste = null, figureIncomprise = null,
-  nouvelleSeance = false, ditAuMicro = false,
+  nouvelleSeance = false, ditAuMicro = false, envoiId = null, muetMs = null,
 ) {
   return eventChannel((emit) => {
     const controller = new AbortController();
@@ -133,6 +136,8 @@ function creerCanalStream(
       onVerdict: (juste, texte) => emettre({ type: VERDICT_ELEVE, payload: { sonJuste: juste, contenu: texte } }),
       // Connexion lente (5 s sans un octet) : bandeau « <Prof> revient… », rien n'est relancé (04/12/2026).
       onLent: (lent) => emettre({ type: PROF_LENT, payload: lent }),
+      // Le nouvel essai est jugé mort plus tôt (7 s au lieu de 10) : « Relancer » vers 20 s (#128).
+      ...(muetMs ? { muetMs } : {}),
     };
 
     // Trois façons pour l'agent de prendre la parole : sur un message de
@@ -150,7 +155,7 @@ function creerCanalStream(
       flux = envoyerMessageStream(
         conversationId, contenu,
         {
-          ...options, secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste, figureIncomprise, ditAuMicro,
+          ...options, secondesRestantes, pieceJointeIds, vitesseEcoute, sonJuste, figureIncomprise, ditAuMicro, envoiId,
         },
       );
     }
@@ -202,10 +207,17 @@ function* envoyerMessageSaga(action) {
     if (lignes.length > 0) figureIncomprise = lignes;
   }
 
+  // UN MESSAGE ENVOYÉ DEUX FOIS APRÈS UNE COUPURE (#128, retest d'Adam du 04/12/2026) : chaque message de l'élève
+  // reçoit un identifiant d'envoi, REPRIS tel quel par le nouvel essai et par « Relancer » (il voyage dans l'action
+  // gardée par PROF_SILENCIEUX). Le serveur rejoue alors la réponse déjà produite au lieu d'enregistrer le message
+  // une 2e fois et de payer une 2e réponse. Accueil et annonces n'ont pas de message élève : pas d'identifiant.
+  const envoiId = contenu !== null && !annonce ? (action.payload.envoiId ?? nouvelEnvoiId()) : null;
+
   const args = [
     conversationId, contenu, annonce, secondesRestantes, pieceJointeIds, dureeChoisieMinutes,
-    controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise, nouvelleSeance, ditAuMicro,
+    controleId, mode, epreuveCode, vitesseEcoute, sonJuste, figureIncomprise, nouvelleSeance, ditAuMicro, envoiId,
   ];
+  const argsRelance = [...args, delaisFlux.FLUX_MUET_RELANCE_MS];
 
   // LE PROFESSEUR QUI SE FIGE (retour d'une maman, 04/12/2026) : « la conversation se figeait, ils n'entendent plus
   // le professeur » ; un enfant attendait, l'autre devait quitter la séance et revenir. La connexion de la réponse
@@ -217,17 +229,23 @@ function* envoyerMessageSaga(action) {
   // rechargement, seul le compte dit si le serveur en a enregistré une de plus.
   const reponsesAvant = yield select((etat) => (etat?.chat?.messages ?? []).filter((m) => m.role === 'assistant').length);
 
-  if (relance && (yield call(recupererReponse, conversationId, reponsesAvant))) return;
+  if (relance && (yield call(recupererReponse, conversationId, reponsesAvant, envoiId))) return;
 
   if (!(yield call(jouerFlux, args))) return;
-  if (yield call(recupererReponse, conversationId, reponsesAvant)) return;
+  if (yield call(recupererReponse, conversationId, reponsesAvant, envoiId)) return;
 
   yield put({ type: PROF_REVIENT });
-  if (!(yield call(jouerFlux, args))) return;
-  if (yield call(recupererReponse, conversationId, reponsesAvant)) return;
+  if (!(yield call(jouerFlux, argsRelance))) return;
+  if (yield call(recupererReponse, conversationId, reponsesAvant, envoiId)) return;
 
-  yield put({ type: PROF_SILENCIEUX, payload: { type: action.type, payload: { ...action.payload, relance: true } } });
+  yield put({
+    type: PROF_SILENCIEUX,
+    payload: { type: action.type, payload: { ...action.payload, relance: true, ...(envoiId ? { envoiId } : {}) } },
+  });
 }
+
+/** Le serveur ne renvoie que les 30 derniers messages (AgentPedagogiqueService.PlancherHistorique). */
+export const PLANCHER_HISTORIQUE = 30;
 
 /** Joue un flux jusqu'au bout. Rend vrai si la connexion est morte en route (FluxMuet). */
 function* jouerFlux(args) {
@@ -251,16 +269,45 @@ function* jouerFlux(args) {
 }
 
 /**
- * Le serveur a-t-il quand même enregistré la réponse du professeur ? Oui si l'historique FINIT par une réponse et
- * en compte plus que l'écran n'en avait au départ. On recharge alors l'historique et on s'arrête là : redemander
- * coûterait un appel au modèle et doublerait la réponse.
- * Délai court : si le réseau est encore coupé, inutile d'attendre, le nouvel essai le dira.
+ * Le serveur a-t-il quand même enregistré la réponse du professeur ? Si oui, on recharge l'historique et on s'arrête
+ * là : redemander coûterait un appel au modèle et doublerait la réponse.
+ *
+ * #128 (retest d'Adam, 04/12/2026) : on comptait « réponses du serveur > réponses à l'écran ». Or l'historique ne
+ * renvoie que les 30 DERNIERS messages, l'écran garde toute la séance : passé 30 messages, le compte du serveur ne
+ * dépasse jamais celui de l'écran, et la réponse produite pendant la coupure n'était jamais reconnue → message renvoyé,
+ * doublé en base, payé deux fois. Désormais :
+ *   - un message de l'élève (identifiant d'envoi) : on demande au serveur l'ÉTAT de cet envoi. « fini » → on recharge ;
+ *     « en_cours » ou « inconnu » → nouvel essai, que le serveur rejouera s'il a la réponse (jamais de 2e génération) ;
+ *   - accueil / annonce, ou serveur sans cette route : le compte, SEULEMENT si l'historique est complet (moins de
+ *     30 messages) — sinon il ne prouve rien, et le nouvel essai décide.
+ * Délai court (1,5 s) : si le réseau est encore coupé, inutile d'attendre, le nouvel essai le dira.
  */
-export function* recupererReponse(conversationId, reponsesAvant) {
+export function* recupererReponse(conversationId, reponsesAvant, envoiId = null) {
+  const options = { timeout: delaisFlux.RELECTURE_MS };
   try {
-    const reponse = yield call(getMessages, conversationId, { timeout: 10000 });
-    const messages = reponse?.data ?? [];
-    const nouvelle = messages[messages.length - 1]?.role === 'assistant'
+    if (envoiId) {
+      let etat = null;
+      try {
+        etat = (yield call(getEtatEnvoi, conversationId, envoiId, options))?.data?.etat ?? null;
+      } catch (erreur) {
+        // Pas de réponse du tout (réseau coupé, délai dépassé) : rien à relire, le nouvel essai le dira.
+        if (!erreur?.response) return false;
+        // Le serveur a répondu mais ne connaît pas la route (API plus ancienne) : on retombe sur le compte.
+      }
+      if (etat === 'fini') {
+        const messages = (yield call(getMessages, conversationId, options))?.data ?? [];
+        if (messages[messages.length - 1]?.role !== 'assistant') return false;
+        yield put({ type: MESSAGES_LOAD_SUCCESS, payload: messages });
+        yield put({ type: REPONSE_RECUPEREE });
+        return true;
+      }
+      if (etat) return false;
+    }
+
+    const messages = (yield call(getMessages, conversationId, options))?.data ?? [];
+    const complet = messages.length < PLANCHER_HISTORIQUE;
+    const nouvelle = complet
+      && messages[messages.length - 1]?.role === 'assistant'
       && messages.filter((m) => m.role === 'assistant').length > reponsesAvant;
     if (!nouvelle) return false;
 
