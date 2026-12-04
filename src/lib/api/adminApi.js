@@ -704,8 +704,20 @@ export const getEtatDiffusion = () => httpClient.get('/admin/diffusion/etat');
  * Sans mode : le « Message de diffusion », à tous les parents joignables ; 'offres' : seuls ceux qui ont accepté les
  * offres par e-mail (20/11/2026).
  */
-export const getDestinatairesDiffusion = (mode = undefined) =>
-  httpClient.get('/admin/diffusion/destinataires', { params: mode ? { mode } : undefined });
+export const getDestinatairesDiffusion = (mode = undefined, groupes = []) => {
+  // LES GROUPES COCHÉS (04/12/2026) : « essai,formule:SOLO » ; aucun = tous les parents.
+  const params = {};
+  if (mode) params.mode = mode;
+  if (groupes.length > 0) params.segments = groupes.join(',');
+  return httpClient.get('/admin/diffusion/destinataires', { params });
+};
+
+/**
+ * LES GROUPES DE PARENTS DE LA DIFFUSION (Camara, 04/12/2026) : formules payantes, essai, essai pas commencé, aucun
+ * enfant, paiement refusé, enfant absent depuis 14 jours. Rend `[{ code, libelle, nombre }]`, compté pour le mode.
+ */
+export const getGroupesDiffusion = (mode = undefined) =>
+  httpClient.get('/admin/diffusion/groupes', { params: mode ? { mode } : undefined });
 
 /**
  * Envoie un message personnalisé à UN parent, dans la même mise en page que
@@ -778,10 +790,12 @@ export const apercuModeleMail = (id, { signature = false, boite = undefined, mod
  * Sans mode (20/11/2026) : le « Message de diffusion », une information à TOUS les parents joignables. `mode: 'offres'`
  * (case « Promotion » cochée) : seulement aux parents qui ont accepté les offres, avec un lien pour se désinscrire.
  */
-export const diffuserModeleMail = (id, { mode = undefined } = {}) =>
-  httpClient.post(`/admin/modeles-mail/${id}/diffusion`, null, {
-    params: mode ? { mode } : undefined,
-  });
+export const diffuserModeleMail = (id, { mode = undefined, groupes = [] } = {}) => {
+  const params = {};
+  if (mode) params.mode = mode;
+  if (groupes.length > 0) params.segments = groupes.join(',');
+  return httpClient.post(`/admin/modeles-mail/${id}/diffusion`, null, { params });
+};
 
 /**
  * Envoie un template à UN parent. `promotion` (20/11/2026) : la case « Promotion » — seulement à un parent qui a
@@ -865,6 +879,10 @@ export const enregistrerBrouillon = (brouillon, boite) =>
  */
 export const getMessage = (id, images = false, boite = undefined, dossier = 'reception') =>
   httpClient.get(`/admin/messagerie/${id}`, { params: { images, ...parBoite(boite), dossier } });
+
+/** Tous les non lus du dossier marqués lus d'un coup (01/12/2026). Rend `{ marques }`. */
+export const toutMarquerLu = (boite = undefined, dossier = 'reception') =>
+  httpClient.post('/admin/messagerie/tout-lu', null, { params: { ...parBoite(boite), dossier } });
 
 export const marquerMessageLu = (id, lu, boite = undefined, dossier = 'reception') =>
   httpClient.post(`/admin/messagerie/${id}/lu`, null, { params: { lu, ...parBoite(boite), dossier } });

@@ -41,6 +41,8 @@ export const SAISONS = [
   { cle: 'black-friday', libelle: 'Black Friday' },
   // Ajoutée le 15/11/2026 (Camara) : néons cyan et magenta, le lundi qui suit le Black Friday.
   { cle: 'cyber-monday', libelle: 'Cyber Monday' },
+  // Ajoutée le 01/12/2026 (Camara) : la semaine entière, même habit néon que le Cyber Monday, son propre fond.
+  { cle: 'cyber-week', libelle: 'Cyber Week' },
   // Ajoutée le 29/09/2026, oubliée de la première liste par Camara.
   { cle: 'back-to-school', libelle: 'Back to School' },
 ];

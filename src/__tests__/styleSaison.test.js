@@ -21,8 +21,8 @@ beforeEach(() => {
   racine().removeAttribute('data-saison');
 });
 
-test('les six déclinaisons, dans l’ordre de l’administration', () => {
-  expect(SAISONS.map((s) => s.cle)).toEqual(['soldes-ete', 'soldes-hiver', 'french-days', 'black-friday', 'cyber-monday', 'back-to-school']);
+test('les sept déclinaisons, dans l’ordre de l’administration', () => {
+  expect(SAISONS.map((s) => s.cle)).toEqual(['soldes-ete', 'soldes-hiver', 'french-days', 'black-friday', 'cyber-monday', 'cyber-week', 'back-to-school']);
 });
 
 test('Cyber Monday se pose comme les autres', () => {

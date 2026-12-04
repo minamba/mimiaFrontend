@@ -1,0 +1,259 @@
+/* LE BANDEAU DE L'OFFRE — Camara, le 03/12/2026. Une bande fine sous la barre, la même pour tous les thèmes (présents
+   et à venir) : ses couleurs sont des variables `--offre-*` qu'un thème peut redéfinir, le gabarit ne bouge pas.
+   Préfixe `offre-bandeau`, libre dans App.css. */
+
+.offre-bandeau {
+  /* LES COULEURS SUIVENT LE THÈME (Camara, 03/12/2026) : tirées des variables que CHAQUE thème définit déjà
+     (--marque, --corail, --corail-texte, --corail-btn) — un thème à venir les aura sans rien ajouter ici. */
+  --offre-base: var(--marque, #0a1a4a);
+  --offre-ton: var(--corail, #ff8a3d);
+  --offre-fond: linear-gradient(90deg,
+    color-mix(in srgb, var(--offre-base) 88%, #000 12%),
+    color-mix(in srgb, var(--offre-base) 78%, var(--offre-ton) 10%));
+  --offre-liseré: linear-gradient(90deg, var(--offre-ton), color-mix(in srgb, var(--offre-ton) 55%, #fff), var(--offre-ton));
+  --offre-lueur: color-mix(in srgb, var(--offre-ton) 40%, transparent);
+  --offre-encre: #fff;
+  --offre-accent: var(--corail-texte, #ffb07a);
+  --offre-case: color-mix(in srgb, var(--offre-base) 80%, #000);
+  --offre-case-bord: color-mix(in srgb, var(--offre-ton) 65%, transparent);
+  --offre-bouton: var(--corail-btn, #e8600c);
+  --offre-bouton-encre: #fff;
+
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(1200px, calc(100% - 32px));
+  height: 58px;
+  margin: 10px auto 0;
+  padding: 0 10px 0 28px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--offre-fond) padding-box, var(--offre-liseré) border-box;
+  box-shadow: 0 0 18px var(--offre-lueur);
+  color: var(--offre-encre);
+}
+
+.offre-bandeau p { margin: 0; }
+
+.offre-bandeau__nom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.offre-bandeau__nom em,
+.offre-bandeau__gain em { color: var(--offre-accent); font-style: inherit; }
+
+.offre-bandeau__eclair { width: 26px; height: 26px; flex: none; fill: var(--offre-accent); filter: drop-shadow(0 0 6px var(--offre-lueur)); }
+
+.offre-bandeau__trait {
+  flex: none;
+  width: 2px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.35);
+  transform: skewX(-18deg);
+}
+
+.offre-bandeau__gain {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.offre-bandeau__gain strong { font-weight: 800; }
+
+.offre-bandeau__conditions { font-size: 12px; font-style: normal; opacity: 0.75; }
+
+.offre-bandeau__fin { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.offre-bandeau__libelle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.offre-bandeau__chrono { width: 20px; height: 20px; color: var(--offre-accent); flex: none; }
+.offre-bandeau__libelle-court { display: none; }
+
+.offre-bandeau__cases { display: flex; gap: 6px; }
+
+.offre-bandeau__case {
+  display: grid;
+  justify-items: center;
+  min-width: 46px;
+  padding: 3px 6px 2px;
+  border: 1px solid var(--offre-case-bord);
+  border-radius: 8px;
+  background: var(--offre-case);
+  line-height: 1;
+}
+
+.offre-bandeau__case strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.offre-bandeau__case small { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
+.offre-bandeau__unite-courte { display: none; }
+
+.offre-bandeau .btn.offre-bandeau__bouton {
+  flex: none;
+  padding: 9px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--offre-bouton);
+  box-shadow: 0 0 14px var(--offre-lueur);
+  color: var(--offre-bouton-encre);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.offre-bandeau__bouton span { margin-left: 6px; }
+
+/* Le dernier jour : le libellé passe à l'accent. */
+.offre-bandeau--urgent .offre-bandeau__libelle { color: var(--offre-accent); }
+
+/* Écran moyen : les conditions s'effacent d'abord, puis les unités se raccourcissent. */
+@media (max-width: 1680px) {
+  .offre-bandeau__conditions { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+/* TÉLÉPHONE (maquette) : pleine largeur, deux lignes — « ⚡ NOM / 3 h de cours offertes », puis « Fin dans : »,
+   les cases courtes (14 j · 23 h · 22 min · 03 s) et le bouton. */
+@media (max-width: 900px) {
+  /* DEUX LIGNES CENTRÉES (Camara, 03/12/2026 : « asymétrie, trop d'espace après le nom ») : une ligne qui se replie,
+     chaque ligne centrée d'un bloc. Le second trait devient le saut de ligne (largeur 100 %, invisible). */
+  .offre-bandeau {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    row-gap: 4px; /* le saut de ligne compte deux écarts : 4 + 4 = 8 px entre les lignes */
+    column-gap: 10px;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 10px 14px 12px;
+    border-width: 0 0 2px;
+    border-radius: 0;
+  }
+
+  .offre-bandeau__nom { font-size: 17px; gap: 6px; }
+  .offre-bandeau__eclair { width: 22px; height: 22px; }
+  .offre-bandeau > .offre-bandeau__trait:first-of-type { height: 20px; }
+  .offre-bandeau > .offre-bandeau__trait:last-of-type { flex-basis: 100%; height: 0; background: none; transform: none; }
+  .offre-bandeau__gain { font-size: 15px; }
+
+  .offre-bandeau__fin { gap: 6px; }
+  .offre-bandeau__chrono { display: none; }
+  .offre-bandeau__libelle { font-size: 11.5px; }
+  .offre-bandeau__libelle-long { display: none; }
+  .offre-bandeau__libelle-court { display: inline; }
+
+  .offre-bandeau__cases { gap: 5px; }
+  .offre-bandeau__case { display: flex; align-items: baseline; gap: 2px; min-width: 0; padding: 4px 6px; }
+  .offre-bandeau__case strong { font-size: 15px; }
+  .offre-bandeau__case small { font-size: 10px; text-transform: none; letter-spacing: 0; }
+  .offre-bandeau__unite-longue { display: none; }
+  .offre-bandeau__unite-courte { display: inline; }
+
+  /* Le bouton suit les cases, sur la seconde ligne. */
+  .offre-bandeau .btn.offre-bandeau__bouton {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .offre-bandeau__nom { font-size: 15px; }
+  .offre-bandeau__gain { font-size: 13px; }
+  .offre-bandeau__case strong { font-size: 13px; }
+  .offre-bandeau__case { padding: 3px 4px; }
+}
+
+/* Les thèmes dont le bouton est clair (Black Friday : jaune) : texte sombre, comme leurs autres boutons. */
+:root[data-saison='black-friday'] .offre-bandeau { --offre-bouton-encre: #111; }
+
+/* CYBER WEEK / CYBER MONDAY : leur néon bleu-violet et leur orange, comme sur la maquette. */
+:root:is([data-saison='cyber-week'], [data-saison='cyber-monday']) .offre-bandeau {
+  --offre-fond: linear-gradient(90deg, rgba(10, 18, 70, 0.92), rgba(24, 16, 82, 0.92));
+  --offre-liseré: linear-gradient(90deg, #4f8cff, #a35bff, #4f8cff);
+  --offre-lueur: rgba(110, 120, 255, 0.45);
+  --offre-accent: #ff9a1f;
+  --offre-case: rgba(8, 16, 60, 0.9);
+  --offre-case-bord: rgba(110, 170, 255, 0.7);
+  --offre-bouton: linear-gradient(180deg, #ff9a3c, #f26a0f);
+}
+
+
+/* ------------------------------------------------------------------ COLLÉ SOUS LA BARRE, COMPACT EN DÉFILANT
+   Camara, le 03/12/2026. Ordinateur : le grand bandeau reste collé sous la barre. Téléphone : il défile normalement,
+   et une BARRE COMPACTE séparée (fixe, ~36 px) glisse sous la barre quand il est sorti de l'écran. Seuls `transform`
+   et `opacity` sont animés (200 ms) : aucun recalcul de la page, fluide sur Android comme sur iPhone. */
+.offre-compacte { display: none; }
+
+@media (min-width: 901px) {
+  .offre-bandeau { position: sticky; top: var(--haut-barre, 0px); z-index: 15; }
+}
+
+@media (max-width: 900px) {
+  .offre-compacte {
+    /* Mêmes couleurs que le bandeau (variables du thème). */
+    --offre-base: var(--marque, #0a1a4a);
+    --offre-ton: var(--corail, #ff8a3d);
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 19;
+    height: 36px;
+    border-bottom: 2px solid var(--offre-ton);
+    background: color-mix(in srgb, var(--offre-base) 92%, #000);
+    color: #fff;
+    transform: translate3d(0, -110%, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 200ms ease, opacity 200ms ease;
+    will-change: transform;
+  }
+
+  .offre-compacte.est-visible { transform: none; opacity: 1; pointer-events: auto; }
+
+  .offre-compacte__ligne {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 100%;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .offre-compacte__ligne strong { color: var(--corail-texte, #ffb07a); font-weight: 800; }
+
+  .offre-compacte__lien {
+    margin-left: 8px;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+:root:is([data-saison='cyber-week'], [data-saison='cyber-monday']) .offre-compacte {
+  border-bottom-color: #a35bff;
+  background: rgba(10, 16, 64, 0.96);
+}
+:root:is([data-saison='cyber-week'], [data-saison='cyber-monday']) .offre-compacte__ligne strong { color: #ff9a1f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .offre-compacte { transition: none; }
+}

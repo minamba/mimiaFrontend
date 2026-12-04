@@ -87,4 +87,8 @@ export const modifierPromo = (id, promo) => httpClient.put(`/promos/${id}`, corp
 export const afficherPromo = (id, actif) =>
   httpClient.put(`/promos/${id}/affichage`, { actif });
 
+/** INVISIBLE MAIS PRÉSENT (01/12/2026) : le bandeau garde sa place sur l'accueil sans se voir. */
+export const rendreInvisiblePromo = (id, invisible) =>
+  httpClient.put(`/promos/${id}/invisible`, { invisible });
+
 export const supprimerPromo = (id) => httpClient.delete(`/promos/${id}`);

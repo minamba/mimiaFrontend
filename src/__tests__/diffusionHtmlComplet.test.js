@@ -39,6 +39,10 @@ beforeEach(() => {
   api.apercuDiffusion.mockResolvedValue({ data: '<html></html>' });
   api.diffuserModeleMail.mockResolvedValue({ data: {} });
   api.getDestinatairesDiffusion.mockResolvedValue({ data: { nombre: 3 } });
+  api.getGroupesDiffusion.mockResolvedValue({ data: [
+    { code: 'formule:SOLO', libelle: 'Formule Solo', nombre: 4 },
+    { code: 'paiement_refuse', libelle: 'Paiement refusé', nombre: 1 },
+  ] });
   window.open = jest.fn();
   global.URL.createObjectURL = jest.fn(() => 'blob:x');
   global.URL.revokeObjectURL = jest.fn();
@@ -122,7 +126,7 @@ test('HTML complet + balise : l’envoi exige « Promotion », l’aperçu et l�
   const envoyer = await screen.findByRole('button', { name: 'Envoyer aux 3 parents qui ont accepté les offres' });
   fireEvent.click(envoyer);
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmer l’envoi à 3 parent(s)' }));
-  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(8, { mode: 'offres' }));
+  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(8, { mode: 'offres', groupes: [] }));
 });
 
 test('l’aperçu s’affiche dans un cadre isolé (sandbox vide), jamais dans un onglet blob: du site', async () => {

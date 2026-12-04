@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useOffreLancement } from '../lib/storage/modeTest';
 import { accord } from '../lib/accord';
-import './reboursIllustre.css';
+import './bandeauOffre.css';
 
 /**
  * LE COMPTE À REBOURS DE L'OFFRE DE LANCEMENT.
@@ -30,7 +30,6 @@ import './reboursIllustre.css';
  */
 
 /** Le battement. Une minute suffit quand l'unité la plus fine est l'heure. */
-const BATTEMENT_MS = 60_000;
 
 /**
  * Le temps qui reste, découpé.
@@ -53,6 +52,7 @@ function restant(fin) {
     jours: Math.floor(heuresTotal / 24),
     heures: heuresTotal % 24,
     minutes: Math.floor(delta / 60_000) % 60,
+    secondes: Math.floor(delta / 1000) % 60,
   };
 }
 
@@ -60,6 +60,44 @@ export default function CompteARebours() {
   const offre = useOffreLancement();
 
   const [temps, setTemps] = useState(() => restant(offre.fin));
+
+  // COLLÉ SOUS LA BARRE (ordinateur), BARRE COMPACTE EN DÉFILANT (téléphone) — Camara, le 03/12/2026.
+  //
+  // LA VERSION COMPACTE EST UNE AUTRE BARRE, FIXE, QUI GLISSE — pas le grand bandeau qui rétrécit. Rétrécir le bandeau
+  // faisait remonter toute la page (le défilement repassait sous le seuil, il se ré-agrandissait : boucle), et animer
+  // sa hauteur recalculait la page à chaque image : « freeze et artefacts » sur Android (Camara). Ici le grand bandeau
+  // ne change jamais de taille ; la barre compacte n'anime que `transform` et `opacity` (carte graphique), et apparaît
+  // quand le grand bandeau est sorti de l'écran.
+  const bandeau = useRef(null);
+  const [horsEcran, setHorsEcran] = useState(false);
+  const [hautBarre, setHautBarre] = useState(0);
+
+  useEffect(() => {
+    const barre = document.querySelector('.navbar');
+    const mesurer = () => setHautBarre(barre ? Math.round(barre.getBoundingClientRect().height) : 0);
+    mesurer();
+    const redim = typeof ResizeObserver !== 'undefined' && barre ? new ResizeObserver(mesurer) : null;
+    redim?.observe(barre);
+    return () => redim?.disconnect();
+  }, []);
+
+  // Sorti de l'écran = son bas est passé sous la barre. Lu au plus une fois par image (requestAnimationFrame) ; le
+  // bandeau ne changeant jamais de taille, cette lecture ne peut pas boucler.
+  useEffect(() => {
+    let image = 0;
+    const lire = () => {
+      image = 0;
+      const cible = bandeau.current;
+      if (cible) setHorsEcran(cible.getBoundingClientRect().bottom < hautBarre);
+    };
+    const surDefilement = () => { if (!image) image = requestAnimationFrame(lire); };
+    lire();
+    window.addEventListener('scroll', surDefilement, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', surDefilement);
+      if (image) cancelAnimationFrame(image);
+    };
+  }, [hautBarre]);
 
   useEffect(() => {
     // Recalculé à chaque changement d'échéance ET tout de suite : sans ce
@@ -69,7 +107,7 @@ export default function CompteARebours() {
 
     if (!offre.fin) return undefined;
 
-    const battement = setInterval(() => setTemps(restant(offre.fin)), BATTEMENT_MS);
+    const battement = setInterval(() => setTemps(restant(offre.fin)), 1000);
 
     return () => clearInterval(battement);
   }, [offre.fin]);
@@ -84,81 +122,93 @@ export default function CompteARebours() {
   if (!offre.active || !offre.bandeau || !offre.heures || !temps) return null;
 
   const dernierJour = temps.jours === 0;
+  const deux = (n) => String(n).padStart(2, '0');
 
+  // LE NOM DE L'OFFRE, SANS « OFFRE » DEVANT (« Offre Cyber Week » → « CYBER WEEK »), son dernier mot en couleur.
+  const nom = (offre.texte ?? '').replace(/^\s*offre\s+/i, '').trim() || offre.texte;
+  const mots = nom.split(/\s+/);
+  const accent = mots.length > 1 ? mots.pop() : null;
+
+  const cases = [
+    { valeur: deux(temps.jours), long: temps.jours > 1 ? 'jours' : 'jour', court: 'j' },
+    { valeur: deux(temps.heures), long: temps.heures > 1 ? 'heures' : 'heure', court: 'h' },
+    { valeur: deux(temps.minutes), long: 'min', court: 'min' },
+    { valeur: deux(temps.secondes), long: 'sec', court: 's' },
+  ];
+
+  /* LE BANDEAU DE L'OFFRE — Camara, le 03/12/2026 (maquettes ordinateur et téléphone) : une bande fine sous la barre,
+     pour TOUS les thèmes, présents et à venir. Ordinateur : ⚡ NOM / 3 h de cours offertes / ⏱ Fin de l'offre dans :
+     [jours][heures][min][sec] / Voir l'offre →. Téléphone : deux lignes (nom + gain, puis « Fin dans : » et le bouton).
+     Ses couleurs viennent de variables (--offre-*), qu'un thème peut redéfinir sans toucher au gabarit. */
   return (
-    <div className={`rebours ${dernierJour ? 'rebours--urgent' : ''}`}>
-      {/* L’OFFRE D’ABORD, L’URGENCE ENSUITE. Une promotion se lit dans cet
-          ordre : ce qu’on gagne, puis le temps qu’il reste. L’inverse
-          presse quelqu’un qui ne sait pas encore pourquoi. */}
-      <div className="rebours__offre">
-        <span className="rebours__mention">
-          {/* Le torii de la maquette de Camara (16/11/2026), dessiné en trait : il suit la couleur de l'étiquette. */}
-          <svg className="rebours__torii" viewBox="0 0 24 22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <path d="M2 3.5c3 1 17 1 20 0M4 8h16M7 3.8V21M17 3.8V21M12 4.4V8" />
+    <>
+    {/* LA BARRE COMPACTE (téléphone, une fois le bandeau sorti de l'écran) : une ligne, fixe sous la barre. Cachée sur
+        ordinateur (bandeauOffre.css). Inerte tant qu'elle est rentrée : ni lue, ni atteinte au clavier. */}
+    <div
+      className={`offre-compacte${horsEcran ? ' est-visible' : ''}`}
+      style={{ top: hautBarre }}
+      aria-hidden={!horsEcran}
+      inert={!horsEcran}
+    >
+      <p className="offre-compacte__ligne">
+        <strong>{`${offre.heures}`.replace('.', ',')} h {accord(offre.heures, 'offerte')}</strong>
+        <span aria-hidden="true"> · </span>
+        Fin dans {temps.jours > 0 ? `${temps.jours}j ` : ''}{temps.heures}h{temps.jours === 0 ? ` ${deux(temps.minutes)}min` : ''}
+        <Link className="offre-compacte__lien" to="/tarifs">Voir l’offre →</Link>
+      </p>
+    </div>
+
+    <div
+      ref={bandeau}
+      className={`offre-bandeau${dernierJour ? ' offre-bandeau--urgent' : ''}`}
+      style={{ '--haut-barre': `${hautBarre}px` }}
+    >
+
+      <p className="offre-bandeau__nom" data-testid="offre-nom">
+        <svg className="offre-bandeau__eclair" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13.5 1.5 4 13.5h6.5L9 22.5l10.5-13H13l.5-8Z" />
+        </svg>
+        <span>
+          {mots.join(' ')}
+          {accent && <> <em>{accent}</em></>}
+        </span>
+      </p>
+
+      <span className="offre-bandeau__trait" aria-hidden="true" />
+
+      <p className="offre-bandeau__gain">
+        {/* LE NOMBRE VIENT DU SERVEUR, réglé en administration ; le participe s'accorde (#69 v5). */}
+        <strong>{`${offre.heures}`.replace('.', ',')} h de cours <em>{accord(offre.heures, 'offerte')}</em></strong>
+        {/* LES CONDITIONS restent dites : en petit sur ordinateur, pour les lecteurs d'écran partout. */}
+        <span className="offre-bandeau__conditions">
+          {' '}sur {offre.toutesLesFormules
+            ? 'toutes les formules'
+            : offre.formulesTexte ? `la formule ${offre.formulesTexte}` : 'nos formules'}, le premier mois
+        </span>
+      </p>
+
+      <span className="offre-bandeau__trait" aria-hidden="true" />
+
+      <div className="offre-bandeau__fin">
+        <span className="offre-bandeau__libelle">
+          <svg className="offre-bandeau__chrono" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          {/* LE CHARIOT DU CYBER MONDAY (maquette du 29/11/2026) : affiché à la place du torii dans cette saison seulement
-              (reboursIllustre.css). */}
-          <svg className="rebours__chariot" viewBox="0 0 24 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M1.5 2.5h3l2.6 11.5h11.4l2.5-8.5H6.2M8 7.5h12M8.7 10.8h10.6" />
-            <circle cx="9.4" cy="18.4" r="1.7" />
-            <circle cx="17.2" cy="18.4" r="1.7" />
-          </svg>
-          {offre.texte}
+          <span className="offre-bandeau__libelle-long">{dernierJour ? 'Dernier jour — plus que' : 'Fin de l’offre dans'} :</span>
+          <span className="offre-bandeau__libelle-court">{dernierJour ? 'Dernier jour :' : 'Fin dans :'}</span>
         </span>
 
-        <p className="rebours__phrase">
-          {/* LE NOMBRE VIENT DU SERVEUR, qui le lit dans le pack réglé en
-              administration. Écrit en dur, il aurait continué d’annoncer
-              trois heures le jour où l’offre en donne dix. */}
-          {/* « 1 h de cours offerte », « 1,5 h de cours offerte », « 3 h de cours offertes » (#69 v5) : le participe
-              s'accorde avec les heures, réglées en administration (0,5 h, 1 h, 1,5 h sont possibles). */}
-          <strong>{`${offre.heures}`.replace('.', ',')} h de cours {accord(offre.heures, 'offerte')}</strong>
-          {' '}sur {offre.formulesTexte ? `la formule ${offre.formulesTexte}` : 'nos formules'},
-          {' '}le premier mois
-        </p>
-      </div>
-
-      <div className="rebours__fin">
-        {/* LA LÉGENDE MANQUAIT, et deux nombres sans légende ne veulent rien
-            dire : « 26 JOURS 19 HEURES » pouvait aussi bien être une durée
-            de cours qu’un délai de livraison. C’est la première chose que
-            l’œil doit lire dans ce bloc. */}
-        <span className="rebours__libelle">
-          {/* Le chronomètre du Cyber Monday (29/11/2026) : caché dans les autres saisons. */}
-          <svg className="rebours__chrono" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="13.5" r="8.5" fill="#ffb21a" stroke="#c46a00" strokeWidth="1.4" />
-            <circle cx="12" cy="13.5" r="6" fill="#fff4d6" />
-            <path d="M12 13.5V9.6M12 13.5l2.6 1.6" stroke="#7a3d00" strokeWidth="1.6" strokeLinecap="round" />
-            <path d="M9.5 2.6h5M12 2.6v2.4" stroke="#c46a00" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          {dernierJour ? 'Dernier jour — plus que' : 'Fin de l’offre dans'}
-        </span>
-
-        {/* `aria-hidden` sur les cases, et une phrase lisible à côté : un
-            lecteur d'écran qui épellerait « 12 JOURS 06 HEURES 45 MINUTES »
-            case par case donne une bouillie de chiffres. */}
-        <div className="rebours__cases" aria-hidden="true">
-          {temps.jours > 0 && (
-            <span className="rebours__case">
-              <strong>{temps.jours}</strong>
-              <small>{temps.jours > 1 ? 'jours' : 'jour'}</small>
+        {/* `aria-hidden` sur les cases, et une phrase lisible à côté : un lecteur d'écran épellerait sinon une
+            bouillie de chiffres. */}
+        <div className="offre-bandeau__cases" aria-hidden="true">
+          {cases.map((c) => (
+            <span key={c.long} className="offre-bandeau__case">
+              <strong>{c.valeur}</strong>
+              <small className="offre-bandeau__unite-longue">{c.long}</small>
+              <small className="offre-bandeau__unite-courte">{c.court}</small>
             </span>
-          )}
-
-          <span className="rebours__case">
-            <strong>{String(temps.heures).padStart(2, '0')}</strong>
-            <small>{temps.heures > 1 ? 'heures' : 'heure'}</small>
-          </span>
-
-          {/* LES MINUTES N'APPARAISSENT QU'AU DERNIER JOUR. Avant, elles
-              n'ajoutent rien à « il reste 12 jours » ; après, elles sont
-              exactement ce qu'on vient regarder. */}
-          {dernierJour && (
-            <span className="rebours__case">
-              <strong>{String(temps.minutes).padStart(2, '0')}</strong>
-              <small>min</small>
-            </span>
-          )}
+          ))}
         </div>
 
         <span className="visuellement-cache">
@@ -168,11 +218,10 @@ export default function CompteARebours() {
         </span>
       </div>
 
-      <Link className="btn rebours__bouton" to="/tarifs">
-        Voir l’offre
-        {/* La flèche du Cyber Monday (29/11/2026) : cachée dans les autres saisons. */}
-        <span className="rebours__fleche" aria-hidden="true"> →</span>
+      <Link className="btn offre-bandeau__bouton" to="/tarifs">
+        Voir l’offre <span aria-hidden="true">→</span>
       </Link>
     </div>
+    </>
   );
 }

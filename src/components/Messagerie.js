@@ -3,6 +3,7 @@ import {
   getMessages,
   getMessage,
   marquerMessageLu,
+  toutMarquerLu,
   repondreMessage,
   deconnecterBoite,
   supprimerMessages,
@@ -593,6 +594,24 @@ export default function Messagerie({ boite = 'moi', parents = [] }) {
 
   const toutCocher = () => setSelection(toutCoche ? new Set() : new Set(identifiantsPage));
 
+  // TOUT MARQUER LU — Camara, le 01/12/2026 : « marquer tous les mails lus d'un coup, pour la masse ». Tout le dossier,
+  // pas seulement la page : c'est le serveur IMAP qui cherche les non lus.
+  const [marquageTotal, setMarquageTotal] = useState(false);
+  const marquerToutLu = async () => {
+    setMarquageTotal(true);
+    setErreur(null);
+    try {
+      await toutMarquerLu(boite, dossier);
+      setMessages((liste) => liste?.map((m) => ({ ...m, lu: true })));
+      setNonLus(0);
+      chargerCompteurs();
+    } catch {
+      setErreur('Le marquage de tous les messages a échoué. Réessayez dans un instant.');
+    } finally {
+      setMarquageTotal(false);
+    }
+  };
+
   const supprimer = async () => {
     const ids = [...selection];
     if (ids.length === 0) return;
@@ -773,6 +792,16 @@ export default function Messagerie({ boite = 'moi', parents = [] }) {
                 <input type="checkbox" checked={toutCoche} onChange={toutCocher} />
                 Tout sélectionner
               </label>
+              {(nonLus > 0 || messages.some((m) => !m.lu)) && (
+                <button
+                  type="button"
+                  className="messagerie__tout-lu"
+                  onClick={marquerToutLu}
+                  disabled={marquageTotal}
+                >
+                  {marquageTotal ? 'Marquage…' : 'Tout marquer lu'}
+                </button>
+              )}
               {selection.size > 0 && (
                 <button
                   type="button"

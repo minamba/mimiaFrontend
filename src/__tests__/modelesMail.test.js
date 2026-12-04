@@ -49,6 +49,10 @@ beforeEach(() => {
   }));
   api.diffuserModeleMail.mockResolvedValue({ data: {} });
   api.getDestinatairesDiffusion.mockResolvedValue({ data: { nombre: 3 } });
+  api.getGroupesDiffusion.mockResolvedValue({ data: [
+    { code: 'formule:SOLO', libelle: 'Formule Solo', nombre: 4 },
+    { code: 'paiement_refuse', libelle: 'Paiement refusé', nombre: 1 },
+  ] });
 });
 
 afterEach(() => jest.useRealTimers());
@@ -187,7 +191,7 @@ test('envoyer sans template enregistre le message comme template avant de le dif
   fireEvent.click(screen.getByRole('button', { name: /^Envoyer à tous les parents/ }));
   fireEvent.click(await screen.findByRole('button', { name: /Confirmer l’envoi à 3 parent/ }));
 
-  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9));
+  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9, { mode: undefined, groupes: [] }));
   expect(api.creerModeleMail.mock.invocationCallOrder[0])
     .toBeLessThan(api.diffuserModeleMail.mock.invocationCallOrder[0]);
 });
@@ -200,7 +204,7 @@ test('une modification en attente est enregistrée avant l’envoi', async () =>
   fireEvent.click(screen.getByRole('button', { name: /^Envoyer à tous les parents/ }));
   fireEvent.click(await screen.findByRole('button', { name: /Confirmer l’envoi à 3 parent/ }));
 
-  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(7));
+  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(7, { mode: undefined, groupes: [] }));
 
   expect(api.modifierModeleMail).toHaveBeenCalledWith(
     7, expect.objectContaining({ texte: 'Corrigé à la dernière seconde' }),
@@ -287,8 +291,8 @@ test('message de diffusion : à TOUS les parents par défaut, le nombre sur le b
   ecrire('Message', 'Bonjour {{prenom}}, les fiches de révision arrivent.');
 
   const envoyer = await screen.findByRole('button', { name: 'Envoyer à tous les parents (5)' });
-  expect(api.getDestinatairesDiffusion).toHaveBeenCalledWith();
-  expect(api.getDestinatairesDiffusion).not.toHaveBeenCalledWith('offres');
+  expect(api.getDestinatairesDiffusion).toHaveBeenCalledWith(undefined, []);
+  expect(api.getDestinatairesDiffusion).not.toHaveBeenCalledWith('offres', []);
   fireEvent.click(envoyer);
 
   const confirmer = await screen.findByRole('button', { name: /Confirmer l’envoi à 5 parent/ });
@@ -297,7 +301,7 @@ test('message de diffusion : à TOUS les parents par défaut, le nombre sur le b
   expect(confirmer).toBeEnabled();
 
   fireEvent.click(confirmer);
-  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9));
+  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9, { mode: undefined, groupes: [] }));
 });
 
 test('message de diffusion : les courriels automatiques restent ici', async () => {
@@ -315,7 +319,7 @@ test('case « Promotion » cochée : le bouton compte les consentants et l’env
   fireEvent.click(casePromotion());
 
   const envoyer = await screen.findByRole('button', { name: 'Envoyer aux 2 parents qui ont accepté les offres' });
-  expect(api.getDestinatairesDiffusion).toHaveBeenCalledWith('offres');
+  expect(api.getDestinatairesDiffusion).toHaveBeenCalledWith('offres', []);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   fireEvent.click(envoyer);
 
@@ -324,7 +328,7 @@ test('case « Promotion » cochée : le bouton compte les consentants et l’env
   expect(screen.getByText(/accepté de recevoir les offres et nouveautés par e-mail/)).toBeInTheDocument();
 
   fireEvent.click(confirmer);
-  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9, { mode: 'offres' }));
+  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9, { mode: 'offres', groupes: [] }));
 });
 
 test('case « Promotion » : décocher revient à tous les parents, et un autre template la remet décochée', async () => {
@@ -419,4 +423,31 @@ test('écrire à un parent : {{lien_desinscription}} sans la case « Promotion �
   fireEvent.click(screen.getByRole('checkbox', { name: 'Promotion' }));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Envoyer la promotion à ce parent' })).toBeEnabled();
+});
+
+test('les groupes de parents montrent leur nombre, et l’envoi ne part qu’aux groupes cochés', async () => {
+  // Camara, le 04/12/2026 : choisir un type de parents ; rien de coché = tous.
+  api.getDestinatairesDiffusion.mockImplementation((mode, groupes = []) =>
+    Promise.resolve({ data: { nombre: groupes.length > 0 ? 1 : 3 } }));
+  render(<Diffusion nombreParents={3} />);
+  await choisirRentree();
+
+  const refuse = await screen.findByRole('checkbox', { name: /Paiement refusé/ });
+  expect(screen.getByLabelText('1 parent(s)')).toBeInTheDocument();
+  expect(screen.getByLabelText('4 parent(s)')).toBeInTheDocument();
+
+  fireEvent.click(refuse);
+  await waitFor(() => expect(api.getDestinatairesDiffusion).toHaveBeenLastCalledWith(undefined, ['paiement_refuse']));
+
+  fireEvent.click(await screen.findByRole('button', { name: /^Envoyer aux parents des groupes choisis \(1\)/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Confirmer l’envoi à 1 parent/ }));
+
+  await waitFor(() => expect(api.diffuserModeleMail)
+    .toHaveBeenCalledWith(7, { mode: undefined, groupes: ['paiement_refuse'] }));
+});
+
+test('le bouton « Mail » de l’admin ouvre la fenêtre avec l’adresse du parent déjà saisie', async () => {
+  // Camara, le 04/12/2026 : choisir ensuite un template, ou écrire un message personnel.
+  render(<MessageParent parents={[]} boite="support" destinataireInitial="parent@exemple.fr" />);
+  expect(await screen.findByDisplayValue('parent@exemple.fr')).toBeInTheDocument();
 });

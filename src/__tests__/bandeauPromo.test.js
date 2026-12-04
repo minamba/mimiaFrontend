@@ -248,3 +248,19 @@ test('sans le drapeau, le bandeau reste une bulle', async () => {
   // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- idem.
   expect(container.firstChild).not.toHaveClass('promo--pleine');
 });
+
+// ------------------------------------------- invisible mais présent (01/12/2026)
+
+test('invisible : il garde sa place (le média est là) mais ne se voit, ne se clique ni ne se lit', async () => {
+  mockPromo = { ...PROMO, invisible: true };
+  const { container } = render(<BandeauPromo />);
+
+  await waitFor(() => expect(container.querySelector('.promo')).not.toBeNull());
+  const bandeau = container.querySelector('.promo');
+
+  expect(bandeau).toHaveClass('promo--invisible');
+  expect(bandeau).toHaveAttribute('aria-hidden', 'true');
+  expect(bandeau.tagName).toBe('DIV');
+  expect(container.querySelector('a')).toBeNull();
+  expect(bandeau.querySelector('img, video')).not.toBeNull();
+});

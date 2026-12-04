@@ -29,7 +29,7 @@
           theme = 'dark';
           // La déclinaison de Blue Sky (soldes, French Days, Black Friday),
           // pour la même raison : pas d'éclair du bleu d'origine au chargement.
-          if (/^(soldes-ete|soldes-hiver|french-days|black-friday|cyber-monday|back-to-school)$/.test(saison || '')) {
+          if (/^(soldes-ete|soldes-hiver|french-days|black-friday|cyber-monday|cyber-week|back-to-school)$/.test(saison || '')) {
             document.documentElement.setAttribute('data-saison', saison);
           }
         }

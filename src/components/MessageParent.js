@@ -67,10 +67,12 @@ const nomAffiche = (parent) => [parent.prenom, parent.nom].filter(Boolean).join(
  */
 export default function MessageParent({
   parents, brouillonAReprendre = null, onBrouillonRepris = null, onConnecterBoite = null, boite = 'moi',
+  // LE BOUTON « MAIL » DE LA LIGNE D'UN PARENT (Camara, 04/12/2026) : la fenêtre s'ouvre avec son adresse déjà saisie.
+  destinataireInitial = '',
 }) {
   const [recherche, setRecherche] = useState('');
   const [listeOuverte, setListeOuverte] = useState(false);
-  const [destinataire, setDestinataire] = useState('');
+  const [destinataire, setDestinataire] = useState(destinataireInitial ?? '');
   // LES COPIES ET COPIES CACHÉES (19/10/2026) — « comme sur Gmail » : un clic
   // sur « Cc » ou « Cci » ouvre leur champ.
   const [copies, setCopies] = useState([]);

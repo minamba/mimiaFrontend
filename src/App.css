@@ -3438,7 +3438,7 @@ button.prof:focus-visible {
    et pagode, traînées de néon). L'image garde SES couleurs : pas de teinte de saison par-dessus (`luminosity`
    recolorait la carte de l'accent orange). Liseré néon cyan → violet comme les autres cartes ; titre en sans-serif
    gras blanc, « ce soir » orange ; sous-titre encadré de deux traits cyan ; bouton orange lumineux avec sa flèche. */
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing section.final {
   border: 2px solid transparent;
   background:
     url('./assets/saisons/cyber_monday_final.webp') center / cover no-repeat padding-box,
@@ -3452,7 +3452,7 @@ button.prof:focus-visible {
     0 30px 70px rgba(0, 0, 0, 0.5);
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final h2 {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing section.final h2 {
   font-family: var(--sans);
   font-size: clamp(28px, 3.9vw, 52px);
   font-weight: 800;
@@ -3461,21 +3461,21 @@ button.prof:focus-visible {
   text-shadow: 0 0 18px rgba(120, 190, 255, 0.45), 0 3px 14px rgba(5, 10, 40, 0.6);
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .titre-accent { color: #ffa51f; }
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .final .titre-accent { color: #ffa51f; }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .titre-accent::before {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .final .titre-accent::before {
   background:
     linear-gradient(#ffa51f, #ffa51f) 0 60% / 0.07em 0.4em no-repeat,
     linear-gradient(#ffa51f, #ffa51f) 50% 0 / 0.07em 0.46em no-repeat,
     linear-gradient(#ffa51f, #ffa51f) 100% 60% / 0.07em 0.4em no-repeat;
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .titre-accent::after {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .final .titre-accent::after {
   height: 0.12em;
   background: linear-gradient(90deg, rgba(255, 140, 20, 0), #ff8a14 15%, #ffa51f 85%, rgba(255, 165, 31, 0));
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing section.final p {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3484,8 +3484,8 @@ button.prof:focus-visible {
   color: rgba(255, 255, 255, 0.92);
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p::before,
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p::after {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing section.final p::before,
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing section.final p::after {
   content: '';
   flex: 0 0 clamp(28px, 6vw, 90px);
   height: 2px;
@@ -3494,7 +3494,7 @@ button.prof:focus-visible {
   box-shadow: 0 0 8px rgba(63, 216, 255, 0.7);
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .final .btn.btn--principal {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .final .btn.btn--principal {
   padding: 18px 46px;
   border: 2px solid rgba(255, 214, 150, 0.85);
   background: linear-gradient(180deg, #ffa23a 0%, #ff7a12 55%, #f25c00 100%);
@@ -3508,15 +3508,15 @@ button.prof:focus-visible {
   font-weight: 800;
 }
 
-:root[data-da='blue-sky'][data-saison='cyber-monday'] .final__fleche {
+:root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .final__fleche {
   display: inline-block;
   margin-left: 12px;
   font-weight: 900;
 }
 
 @media (max-width: 560px) {
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing section.final p { gap: 10px; }
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .final .btn.btn--principal { padding: 14px 28px; }
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing section.final p { gap: 10px; }
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .final .btn.btn--principal { padding: 14px 28px; }
 }
 
 /* ===================================================== pages applicatives */
@@ -36427,7 +36427,7 @@ body:has(.cookies) .bouton-signalement { display: none; }
   background: radial-gradient(circle at 35% 35%, #f5b301 0 35%, #111111 36% 100%);
 }
 
-.mode__declinaison[data-saison-apercu='cyber-monday'] .mode__declinaison-pastille {
+.mode__declinaison:is([data-saison-apercu='cyber-monday'], [data-saison-apercu='cyber-week']) .mode__declinaison-pastille {
   background: linear-gradient(135deg, #ff3fd2 0 50%, #22e4ff 50% 100%);
 }
 
@@ -36752,7 +36752,7 @@ body:has(.cookies) .bouton-signalement { display: none; }
      Refait le 29/11/2026 d'après la maquette de Camara (fond cyber.png) : nuit BLEUE au Japon, cerisiers roses,
      néons BLEU ÉLECTRIQUE autour des cartes, boutons ORANGE lumineux, « pourquoi. » orange, accent secondaire
      turquoise (« Voir la méthode »). Remplace la nuit violette à néons magenta du 15/11/2026. */
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] {
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) {
     --marque: #061852;
     --papier: #041140;
     --surface: #0b2268;
@@ -36928,10 +36928,86 @@ body:has(.cookies) .bouton-signalement { display: none; }
     background-image: var(--bs-voile-fond), url('./assets/saisons/cyber_monday_bg.webp');
   }
 
+  /* CYBER WEEK (01/12/2026) : le fond porte le logo « CYBER WEEK » — il n'est presque pas voilé en haut (le logo et le
+     personnage restent éclatants, comme sur la maquette), et s'assombrit vers le bas, où le texte doit se lire. */
+  /* Les autres pages (Camara, 01/12/2026 : « assombris le fond ») : un voile franc et uniforme sur la ville, pour que
+     menus, formulaires et tableaux se lisent. L'accueil garde son voile léger (l'affiche doit rester éclatante). */
+  :root[data-da='blue-sky'][data-saison='cyber-week'] {
+    --bs-voile-fond: linear-gradient(rgba(2, 8, 32, 0.62), rgba(2, 8, 32, 0.62));
+  }
+
+  /* SUR TÉLÉPHONE SEULEMENT, un voile bien plus sombre (Camara, 02/12/2026) : l'écran étroit met le texte directement
+     sur la ville ; sur ordinateur, la ville a de la place sur les côtés et garde son voile d'origine. */
+  @media (max-width: 900px), (hover: none) {
+    :root[data-da='blue-sky'][data-saison='cyber-week'] {
+      --bs-voile-fond: linear-gradient(rgba(2, 8, 32, 0.86), rgba(2, 8, 32, 0.86));
+    }
+  }
+
+  /* L'ACCUEIL AUSSI (Camara, 01/12/2026 : « assombris le second fond ») : la ville sous l'affiche prend le même voile que
+     les autres pages. L'affiche, elle, est un calque à part, au-dessus du voile : elle reste éclatante. */
+
+  /* Le contenu de l'accueil descend SOUS le logo du fond (sur grand écran ; sur téléphone, le fond est recadré). Le bas
+     de « WEEK » est à ~51 % de la hauteur de l'image (cyberweek2.png), calée sur la largeur (hauteur = 56,28 % de la
+     largeur) : ~29 % de la largeur de l'écran, moins la barre et la marge du haut, déjà là. */
+  @media (min-width: 901px) {
+    :root[data-da='blue-sky'][data-saison='cyber-week'] .landing > :first-child {
+      margin-top: clamp(170px, calc(18vw - 28px), 540px);
+    }
+  }
+
+  /* Un bandeau promo VISIBLE occupe déjà cet espace : on ne descend pas deux fois. Un bandeau INVISIBLE, lui, cède sa
+     place à la descente calculée (Camara, 01/12/2026) : sa hauteur à lui faisait commencer l'offre au milieu de « WEEK »,
+     la descente place l'offre juste sous le logo, à toutes les tailles d'écran. */
+  :root[data-da='blue-sky'][data-saison='cyber-week'] .promo:not(.promo--invisible) + .landing > :first-child { margin-top: 0; }
+
+  @media (min-width: 901px) {
+    :root[data-da='blue-sky'][data-saison='cyber-week'] .promo.promo--invisible { display: none; }
+  }
+
+  /* L'accroche en italique, comme sur la maquette. */
+  :root[data-da='blue-sky'][data-saison='cyber-week'] .heros h1 { font-style: italic; }
+
+  /* CYBER WEEK (01/12/2026) : l'habit du Cyber Monday, son propre fond. SUR LES PAGES AUTRES QUE L'ACCUEIL, la ville
+     sans affiche (cyberweeek_autre_page.png, Camara) : le logo et le personnage de l'affiche rendaient illisibles les
+     écrans de travail (Mes enfants, Mon compte, l'administration). L'affiche est réservée à l'accueil, juste dessous. */
+  :root[data-da='blue-sky'][data-saison='cyber-week'] body,
+  :root[data-da='blue-sky'][data-saison='cyber-week'] .maintenance.maintenance--blue-sky {
+    background-image: var(--bs-voile-fond), url('./assets/saisons/cyber_week_autre_bg.webp');
+  }
+
+  /* PAS DE « COVER » POUR LA CYBER WEEK — Camara, le 01/12/2026 : « le background est trop zoomé ». En « cover », une
+     fenêtre plus haute que l'image (en proportion) l'agrandit pour remplir la hauteur et rogne les côtés : le logo
+     sortait 1,2 fois plus gros que sur la maquette. L'affiche est calée sur la LARGEUR, comme la maquette, et fond vers
+     le bleu nuit en dessous (le voile reste sur toute la fenêtre). 0,5628 = 941 / 1672, ses proportions (cyberweek2.png). */
+  /* L'AFFICHE, SUR L'ACCUEIL SEULEMENT, POSÉE SUR LA VILLE — Camara, le 01/12/2026. Le fond de la page reste la ville
+     des autres pages (fixe, comme ailleurs) ; l'affiche est un calque PAR-DESSUS, en haut de l'accueil, qui DÉFILE avec
+     la page et dont le bas s'efface en transparence : pas de ligne de raccord, pas de bleu uni sans vie (première
+     version), et le logo ne reste plus derrière les sections du bas (« Un seul compagnon », les jeux, le suivi…).
+     Calée sur la largeur (0,5628 = 941 / 1672, cyberweek2.png), remontée de 11 % de la largeur (« plus haut »).
+     Sur grand écran à souris seulement : sur téléphone et écran tactile,  porte déjà le fond fixe. */
+  @media (min-width: 901px) and (hover: hover) {
+    :root[data-da='blue-sky'][data-saison='cyber-week'] body:has(.landing)::before {
+      content: "";
+      position: absolute;
+      top: calc(-11vw + var(--decalage-offre, 0px));
+      left: 0;
+      z-index: -1;
+      width: 100%;
+      height: calc(100vw * 0.5628);
+      background:
+        linear-gradient(180deg, rgba(2, 10, 40, 0.06) 0%, rgba(2, 10, 40, 0.2) 100%),
+        url('./assets/saisons/cyber_week_bg.webp') center top / 100% auto no-repeat;
+      -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+      pointer-events: none;
+    }
+  }
+
   /* CYBER MONDAY, LES DÉTAILS DE LA MAQUETTE (29/11/2026) : les boutons secondaires de la barre en néon BLEU (l'orange
      reste à l'appel principal), la pastille « Offre Cyber Monday » à bord rose et texte cyan, l'offre en cyan, le
      badge du haut de l'accueil en contour blanc. */
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .navbar__right > .btn-ghost {
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .navbar__right > .btn-ghost {
     border-color: rgba(110, 185, 255, 0.8);
     box-shadow: 0 0 12px rgba(70, 160, 255, 0.35);
   }
@@ -36942,7 +37018,7 @@ body:has(.cookies) .bouton-signalement { display: none; }
      bien que tu le mettes ». Un liseré cyan → bleu → violet et une double lueur bleue et violette. Technique : bordure
      transparente, le dégradé peint sous la carte (`border-box`) et le fond de la carte par-dessus (`padding-box`) —
      ce fond doit donc être OPAQUE, sinon le dégradé transparaît dans la carte. */
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing :is(.demo, .preuve, .exercices__carte, .prix-phare, .avis__carte) {
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing :is(.demo, .preuve, .exercices__carte, .prix-phare, .avis__carte) {
     border: 2px solid transparent;
     background:
       linear-gradient(170deg, #0c2470 0%, #091c5a 55%, #061445 100%) padding-box,
@@ -36955,14 +37031,14 @@ body:has(.cookies) .bouton-signalement { display: none; }
   }
 
   /* La démo garde son fil de discussion plus sombre. */
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing .demo {
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing .demo {
     background:
       linear-gradient(180deg, #071856 0%, #05103e 100%) padding-box,
       linear-gradient(135deg, #3fd8ff 0%, #4f8bff 32%, #9b5cff 66%, #e64dff 100%) border-box;
   }
 
   /* Les pastilles du haut de l'accueil : contour violet néon. */
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing :is(.etiquette, .hero__programmes) {
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing :is(.etiquette, .hero__programmes) {
     border: 1.5px solid #a45cff;
     background: rgba(110, 50, 220, 0.16);
     box-shadow: 0 0 12px rgba(170, 90, 255, 0.45), inset 0 0 8px rgba(170, 90, 255, 0.2);
@@ -36970,12 +37046,12 @@ body:has(.cookies) .bouton-signalement { display: none; }
   }
 
   /* « Voir la méthode » : turquoise lumineux. */
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing .btn.btn--fantome {
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing .btn.btn--fantome {
     border-color: #3fe6d6;
     box-shadow: 0 0 14px rgba(63, 230, 214, 0.45), inset 0 0 10px rgba(63, 230, 214, 0.15);
   }
 
-  :root[data-da='blue-sky'][data-saison='cyber-monday'] .landing .etiquette { border-color: rgba(255, 255, 255, 0.55); }
+  :root[data-da='blue-sky']:is([data-saison='cyber-monday'], [data-saison='cyber-week']) .landing .etiquette { border-color: rgba(255, 255, 255, 0.55); }
 
   :root[data-da='blue-sky'][data-saison='back-to-school'] body,
   :root[data-da='blue-sky'][data-saison='back-to-school'] .maintenance.maintenance--blue-sky {
@@ -37011,6 +37087,45 @@ body:has(.cookies) .bouton-signalement { display: none; }
     :root[data-da='blue-sky'][data-saison='cyber-monday'] body::before {
       background-image: var(--bs-voile-fond), url('./assets/saisons/cyber_monday_bg.webp');
     }
+
+    :root[data-da='blue-sky'][data-saison='cyber-week'] body::before {
+      background-image: var(--bs-voile-fond), url('./assets/saisons/cyber_week_autre_bg.webp');
+    }
+
+    /* L'ACCUEIL SUR TÉLÉPHONE (Camara, 01/12/2026 : « on ne voit pas le fond avec les images ») : la ville des autres
+       pages, recadrée en hauteur, ne montrait que son centre vide. L'affiche, cadrée sur le personnage et le logo. */
+    /* LA VILLE DESSOUS, L'AFFICHE PAR-DESSUS (Camara : « que ça enchaîne avec le fond des autres pages ») : le fond
+       fixe est la ville des autres pages, cadrée sur son côté gauche (temple, tours, cerisiers : recadrée au centre,
+       un écran en hauteur n'en voyait que le ciel vide). L'affiche est un calque à part (::after) qui défile avec
+       l'accueil et dont le bas s'efface en transparence dans la ville : aucune bande de raccord. */
+    :root[data-da='blue-sky'][data-saison='cyber-week'] body:has(.landing)::before {
+      background-image: var(--bs-voile-fond), url('./assets/saisons/cyber_week_autre_bg.webp');
+      background-size: 100% 100%, cover;
+      background-position: center top, 12% center;
+    }
+
+    /* CADRÉE SUR LE CONTENU DE L'AFFICHE : du personnage (x ≈ 200 px sur 1672) à « 1 semaine de promos » (x ≈ 1350)
+       dans toute la largeur — 145 % de la largeur, décalée de 17,3 % —, « Offre exceptionnelle » (y ≈ 250 sur 941)
+       juste sous la barre. La boîte reste à 100 % de large : rien ne déborde, pas de défilement horizontal. */
+    :root[data-da='blue-sky'][data-saison='cyber-week'] body:has(.landing)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: -1;
+      width: 100%;
+      /* + 12 px : un peu d'air sous le bandeau de l'offre (Camara, 03/12/2026 : « plus centré »). */
+      height: calc(64px + 59.9vw + var(--decalage-offre, 0px));
+      background: url('./assets/saisons/cyber_week_bg.webp') -17.3vw calc(64px - 21.7vw + var(--decalage-offre, 0px)) / 145vw auto no-repeat;
+      -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* Le contenu de l'accueil descend sous le logo de l'affiche. */
+    :root[data-da='blue-sky'][data-saison='cyber-week'] .landing > :first-child { margin-top: calc(19.9vw + 60px); }
+
+    :root[data-da='blue-sky'][data-saison='cyber-week'] .promo.promo--invisible { display: none; }
 
     :root[data-da='blue-sky'][data-saison='back-to-school'] body::before {
       background-image: var(--bs-voile-fond), url('./assets/saisons/back_to_school_bg.webp');
@@ -37366,7 +37481,7 @@ body:has(.cookies) .bouton-signalement { display: none; }
   /* « Mon avis sur Mimia » (15/11/2026, Camara : « fais en sorte que l'écriture soit visible ») : la même bulle que
      « Signaler », oubliée dans cette liste. */
   :root[data-da='blue-sky'][data-saison='black-friday'] :is(
-    .btn:not(.btn--fantome):not(.btn--danger):not(.btn--actuelle),
+    .btn:not(.btn--fantome):not(.btn--danger):not(.btn--actuelle):not(.navbar__connexion),
     .carrousel__fleche:hover:not(:disabled),
     .bouton-signalement,
     .bouton-avis,
@@ -42986,6 +43101,26 @@ html:has(
 
 :root[data-theme='light'] .messagerie__supprimer { color: #c62a2f; }
 
+/* TOUT MARQUER LU (01/12/2026) : même gabarit que « Supprimer », en bleu neutre — une action sans danger. */
+.messagerie__tout-lu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, #4f8cff 60%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #4f8cff 16%, transparent);
+  color: #a9c6ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.messagerie__tout-lu:hover:not(:disabled) { background: color-mix(in srgb, #4f8cff 26%, transparent); }
+.messagerie__tout-lu:disabled { opacity: 0.6; cursor: default; }
+:root[data-theme='light'] .messagerie__tout-lu { color: #1f56c4; }
+
 /* La case à gauche : l'initiale garde sa place, un peu moins de marge. */
 .messagerie__ligne .messagerie__ouvrir { padding-left: 10px; }
 .messagerie__ligne.est-coche { background: color-mix(in srgb, var(--corail) 8%, transparent); }
@@ -45971,3 +46106,487 @@ html:has(
   .chat-espace .chat__fil { padding-top: 12px; }
   .chat-espace .chat__bas { padding-bottom: 10px; }
 }
+
+/* INVISIBLE MAIS PRÉSENT — Camara, le 01/12/2026 : le bandeau promo garde sa place (même média, même taille) mais ne
+   se voit ni ne se clique ; le fond de la saison se voit à travers. `visibility` et non `display` : la place reste. */
+.promo.promo--invisible { visibility: hidden; pointer-events: none; }
+
+.promos__pastille.promos__pastille--invisible {
+  background: color-mix(in srgb, #8a94b8 30%, transparent);
+  color: #dfe4f5;
+}
+
+/* CYBER WEEK — UNE OMBRE SOUS LES TEXTES (Camara, 01/12/2026 : « pour que ça ressorte mieux ») : la ville néon passe
+   derrière les paragraphes ; une ombre sombre et diffuse détache chaque lettre du fond, sans changer les couleurs. */
+/* L'ACCUEIL SEULEMENT (Camara, 02/12/2026 : « les fiches de révision sont floues ») : partout ailleurs, l'ombre
+   atteignait des textes posés sur fond CLAIR (fiches, fenêtres) et les brouillait. Sur l'accueil, les textes sont
+   directement sur la ville ; les cartes claires (la démonstration, le tableau…) n'en ont pas besoin non plus. */
+:root[data-da='blue-sky'][data-saison='cyber-week'] .landing :is(h1, h2, h3, h4, p, li, small, label, dt, dd, figcaption, blockquote) {
+  text-shadow: 0 1px 2px rgba(0, 4, 20, 0.9), 0 2px 12px rgba(0, 4, 20, 0.75);
+}
+
+/* SAUF LES TITRES EN DÉGRADÉ (Camara, 02/12/2026 : « le titre de Ma carte et de mes podcasts est noir ») : leurs lettres
+   sont transparentes (`background-clip: text`), l'ombre se voyait À TRAVERS et les noircissait. Ils ont déjà leur
+   propre relief : pas d'ombre, ni sur eux ni sur leurs morceaux. */
+:root[data-da='blue-sky'][data-saison='cyber-week'] :is(
+  .carte-illustree__titre, .podi-banniere__titre, .pod-entete__accent, .mf-entete__accent,
+  .ajout-enfant-entete__accent, .choix-mode__question-texte, .controles-section h2, .titre-accent, .echecs__piece
+),
+:root[data-da='blue-sky'][data-saison='cyber-week'] :is(.carte-illustree__titre, .podi-banniere__titre) * {
+  text-shadow: none;
+}
+
+/* PAS DE HALO SUR LES FEUILLES CLAIRES — Camara, 02/12/2026 (« les fiches de révision sont floues ») : Blue Sky et
+   toutes ses saisons donnent un halo coloré à TOUS les h1/h2. Sur le fond blanc d'une fiche de révision, ce halo
+   devient un flou rose ou bleu autour du titre. Une feuille de papier garde des titres nets, quel que soit le thème. */
+:root[data-da='blue-sky'] .fdr-feuille :is(h1, h2, h3, h4, p, li, span, small, strong, em) {
+  text-shadow: none;
+}
+
+/* ------------------------------------------------------------------ BLUE SKY CLASSIQUE : L'AFFICHE DE L'ACCUEIL
+   Camara, le 02/12/2026 : quand la vidéo promo est rendue INVISIBLE, le thème classique (Blue Sky sans saison) montre
+   en haut de l'accueil l'affiche « Académie Mimia » (classique.png) : le personnage à gauche, l'académie à droite, le
+   héros de l'accueil posé dessous, comme sur sa maquette. Un calque qui défile avec la page, posé sur le fond habituel,
+   son bas fondu en transparence. Bandeau visible ou autre saison : rien ne change. 0,5628 = 941 / 1672 (classique4.png). */
+@media (min-width: 901px) and (hover: hover) {
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible)::before {
+    content: "";
+    position: absolute;
+    top: calc(-10vw + var(--decalage-offre, 0px));
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    height: calc(100vw * 0.5628);
+    /* classique4.png (03/12/2026, après classique2 et 3) : les deux élèves passent derrière le titre ; le bas de l'affiche est assombri en
+       douceur pour que le texte posé dessus se lise, le haut (visages, académie) reste éclatant. */
+    background:
+      linear-gradient(180deg, transparent 42%, rgba(4, 12, 48, 0.55) 62%, rgba(4, 12, 48, 0.7) 100%),
+      url('./assets/saisons/classique_bg.webp') center top / 100% auto no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 75%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* La vidéo invisible cède sa place ; le héros descend sur le sol de l'affiche (sous le personnage et l'académie). */
+  :root[data-da='blue-sky']:not([data-saison]) .promo.promo--invisible { display: none; }
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child {
+    margin-top: clamp(120px, calc(20vw - 150px), 480px);
+  }
+}
+
+/* Sur téléphone : l'affiche entière dans la largeur, en haut, puis le fond habituel (fixe) prend le relais. */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    height: calc(52px + 100vw * 0.5628 + var(--decalage-offre, 0px));
+    background: url('./assets/saisons/classique_bg.webp') center calc(52px + var(--decalage-offre, 0px)) / 100% auto no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+    pointer-events: none;
+  }
+
+  :root[data-da='blue-sky']:not([data-saison]) .promo.promo--invisible { display: none; }
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child {
+    margin-top: calc(100vw * 0.5628 - 90px);
+  }
+}
+
+/* L'ÉTIQUETTE SUR L'AFFICHE CLASSIQUE (Camara, 03/12/2026 : « c'est pas visible ») : posée sur le blouson des élèves,
+   son texte saumon sur fond translucide disparaissait. Fond nuit presque opaque, texte blanc, liseré corail franc. */
+:root[data-da='blue-sky'] body:has(.landing) .heros .etiquette {
+  background: color-mix(in srgb, var(--marque, #0a1a4a) 55%, rgba(4, 8, 30, 0.9));
+  border-color: var(--corail, #ff8c5a);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: 0 4px 16px rgba(0, 4, 24, 0.5);
+}
+
+/* LE COMPTE À REBOURS SUR L'AFFICHE CLASSIQUE (Camara, 03/12/2026 : « baisse-le et réduis-le, on ne voit pas les
+   personnages derrière ») : quand l'offre de lancement s'affiche au-dessus du héros, elle descend sous les visages des
+   élèves et de l'enseigne, plus petite et plus étroite. */
+@media (min-width: 901px) and (hover: hover) {
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > .rebours:first-child {
+    margin-top: clamp(200px, calc(27vw - 150px), 560px);
+  }
+
+  /* MOINS HAUT, PAS MOINS LARGE (Camara : « réduire la taille, c'est pas en largeur ») : marges, étiquette, phrase,
+     cases et bouton resserrés en hauteur ; la largeur reste celle de la colonne. */
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > .rebours.rebours.rebours {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .rebours.rebours .rebours__mention { padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
+  :root[data-da='blue-sky'] body:has(.landing) .rebours.rebours .rebours__phrase { margin-top: 4px; font-size: 18px; line-height: 1.3; }
+  :root[data-da='blue-sky'] body:has(.landing) .rebours.rebours .rebours__case { padding-top: 5px; padding-bottom: 4px; }
+  :root[data-da='blue-sky'] body:has(.landing) .rebours.rebours .rebours__case strong { font-size: 24px; }
+  :root[data-da='blue-sky'] body:has(.landing) .rebours.rebours .rebours__bouton { padding-top: 9px; padding-bottom: 9px; }
+
+  /* Moins d'espace entre le compteur et le héros (Camara, 03/12/2026) : le héros garde 84 px en haut d'habitude. */
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > .rebours:first-child + .heros { padding-top: 36px; }
+}
+
+
+/* ------------------------------------------------------------------ L'ACCUEIL SUR TÉLÉPHONE, D'APRÈS LA MAQUETTE — TOUS LES THÈMES
+   (né pour le Classique le 03/12/2026, étendu le même jour à tous les thèmes Blue Sky, Cyber Week compris, par Camara :
+   « pareil sur tous les autres thèmes »). Couleurs du thème via --corail / --marque ; le doré reste la marque du titre.
+   Camara, le 03/12/2026 : sous l'affiche, tout centré — l'étiquette sur deux lignes entre deux lauriers (la seconde
+   dorée), le titre en sans-serif gras italique avec « pourquoi » doré souligné, le badge des programmes avec son
+   bouclier, trois cartes d'atouts, le pitch, puis les deux boutons centrés (flèche, icône de lecture). Les nouveaux
+   éléments (lauriers, bouclier, cartes, flèche, icône) sont cachés partout ailleurs. */
+.etiquette__laurier, .hero__bouclier, .heros__atouts, .heros__fleche, .heros__lecture { display: none; }
+
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros {
+    --or: #ffc83d;
+  }
+
+  :root[data-da='blue-sky'] body:has(.landing) .heros__texte {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* L'étiquette : deux lignes, lauriers dorés de part et d'autre, cadre nuit à liseré bleu-violet. */
+  :root[data-da='blue-sky'] body:has(.landing) .heros .etiquette {
+    position: relative;
+    display: block;
+    padding: 10px 44px;
+    border: 2px solid color-mix(in srgb, var(--corail, #9688ff) 80%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--marque, #08103c) 60%, rgba(4, 8, 30, 0.9));
+    box-shadow: 0 0 18px color-mix(in srgb, var(--corail, #786eff) 40%, transparent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros .etiquette__suite { display: block; color: var(--or); }
+  :root[data-da='blue-sky'] body:has(.landing) .etiquette__laurier {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 18px;
+    height: 32px;
+    transform: translateY(-50%);
+    color: var(--or);
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .etiquette__laurier--droite { left: auto; right: 12px; transform: translateY(-50%) scaleX(-1); }
+
+  /* Le titre : sans-serif gras italique, « pourquoi » doré et souligné d'un trait de pinceau orange. */
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 {
+    margin-top: 18px;
+    font-family: var(--sans);
+    font-style: italic;
+    font-weight: 800;
+    font-size: clamp(28px, 8vw, 40px);
+    line-height: 1.12;
+    text-shadow: 0 2px 14px rgba(0, 4, 24, 0.7);
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 em {
+    display: inline-block;
+    position: relative;
+    color: var(--or);
+    font-family: var(--sans);
+    font-weight: 900;
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 em::after {
+    content: "";
+    position: absolute;
+    left: -4%;
+    right: 8%;
+    bottom: -2px;
+    height: 7px;
+    border-radius: 6px 2px 8px 2px;
+    background: linear-gradient(90deg, #ff6a1a, #ffb04a);
+    transform: rotate(-1.5deg);
+    z-index: -1;
+  }
+
+  /* Le badge des programmes et son bouclier. */
+  :root[data-da='blue-sky'] body:has(.landing) .hero__programmes { gap: 10px; }
+  :root[data-da='blue-sky'] body:has(.landing) .hero__bouclier { display: block; width: 22px; height: 22px; color: #4fd8ff; flex: none; }
+
+  /* Les trois atouts. */
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin: 18px 0 4px;
+    padding: 0;
+    list-style: none;
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts li {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 6px;
+    border: 1px solid color-mix(in srgb, var(--corail, #5aaaff) 45%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--marque, #0a1850) 65%, rgba(4, 8, 30, 0.75));
+    box-shadow: inset 0 0 14px color-mix(in srgb, var(--corail, #4696ff) 15%, transparent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts svg { width: 34px; height: 34px; }
+
+  /* Le pitch, centré, la mise en avant dorée. */
+  :root[data-da='blue-sky'] body:has(.landing) .heros__pitch { font-size: 16px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__pitch strong { color: var(--or); }
+
+  /* Les boutons, centrés et larges ; la flèche et l'icône de lecture. */
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions {
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    gap: 14px;
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions .btn--principal { width: min(100%, 360px); justify-content: center; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions .btn--fantome {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: min(85%, 300px);
+    border-color: color-mix(in srgb, var(--corail, #50c8ff) 85%, transparent);
+    color: #fff;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--corail, #3cb4ff) 40%, transparent);
+  }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__fleche { display: inline; margin-left: 6px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__lecture { display: block; width: 24px; height: 24px; flex: none; }
+}
+
+/* Le titre un peu plus petit sur téléphone, Classique et Cyber Week (Camara, 03/12/2026). */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 {
+    font-size: clamp(27px, 7.8vw, 38px); /* ré-agrandi le 03/12/2026, une fois le bandeau de l'offre affiné */
+  }
+}
+
+/* « CONNEXION » EN CONTOUR, PLUS EN PLEIN — Camara, le 03/12/2026 : avec le bandeau de l'offre juste dessous, deux
+   gros boutons orange pleins se répondaient (« Connexion », « Voir l'offre »). Connexion garde sa couleur en liseré et
+   en texte, sur fond sombre, dans TOUS les thèmes. Sélecteurs doublés : ils passent devant les styles de saison. */
+.navbar .navbar__right .btn.navbar__connexion.navbar__connexion {
+  /* Fond tiré du thème (--marque) : plus de bleu nuit fixe sur un thème noir ou clair. */
+  border: 2px solid var(--corail, #ff8a3d);
+  background: color-mix(in srgb, var(--marque, #0a1a4a) 70%, transparent);
+  box-shadow: none;
+  color: var(--corail-texte, #ffb07a);
+  -webkit-text-fill-color: currentColor;
+}
+.navbar .navbar__right .btn.navbar__connexion.navbar__connexion :is(svg, span) { color: inherit; stroke: currentColor; }
+.navbar .navbar__right .btn.navbar__connexion.navbar__connexion:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--corail, #ff8a3d) 18%, var(--marque, #0a1a4a));
+  color: #fff;
+}
+.navbar .navbar__right .btn.navbar__connexion.navbar__connexion::before,
+.navbar .navbar__right .btn.navbar__connexion.navbar__connexion::after { display: none; }
+
+/* LES AFFICHES DE SAISON DESCENDENT SOUS LE BANDEAU DE L'OFFRE (03/12/2026) : posées par rapport au haut de la page,
+   elles passeraient sinon derrière lui. La hauteur du bandeau (marges comprises) les décale. */
+body:has(.offre-bandeau) { --decalage-offre: 68px; }
+@media (max-width: 900px) { body:has(.offre-bandeau) { --decalage-offre: 92px; } }
+
+/* L'ancre « Ce qui nous distingue » ne se cache pas sous la barre et le bandeau collés (03/12/2026). */
+#ce-qui-nous-distingue { scroll-margin-top: 140px; }
+
+/* CLASSIQUE SUR TÉLÉPHONE : tout remonte un peu, pour que « Voir la méthode » tienne dans le premier écran. */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 { margin-top: 10px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts { margin: 12px 0 0; gap: 8px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts li { padding: 8px 4px; gap: 4px; font-size: 12px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts svg { width: 28px; height: 28px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__pitch { margin-top: 10px; font-size: 15px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__pitch-suite { display: none; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions { margin-top: 12px; gap: 10px; }
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child { margin-top: calc(100vw * 0.5628 - 110px); }
+}
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros .etiquette { padding-top: 7px; padding-bottom: 7px; }
+  :root[data-da='blue-sky'] body:has(.landing) .hero__programmes { margin-top: 6px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions .btn { padding-top: 12px; padding-bottom: 12px; }
+}
+
+/* Plus d'air autour du badge « Programmes officiels » sur téléphone (Camara, 03/12/2026), Classique et Cyber Week. */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .hero__programmes {
+    margin-top: 16px;
+    margin-bottom: 8px;
+  }
+}
+
+/* « Voir la méthode » à la même largeur que « Commencer gratuitement » sur téléphone (Camara, 03/12/2026). */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions .btn--fantome {
+    width: min(100%, 360px);
+  }
+}
+
+
+/* Classique et Cyber Week gardent les couleurs de leurs maquettes (liseré violet, cartes et bouton bleus). */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky']:is(:not([data-saison]), [data-saison='cyber-week']) body:has(.landing) .heros .etiquette {
+    border-color: rgba(150, 140, 255, 0.85); background: rgba(8, 16, 60, 0.85); box-shadow: 0 0 18px rgba(120, 110, 255, 0.45);
+  }
+  :root[data-da='blue-sky']:is(:not([data-saison]), [data-saison='cyber-week']) body:has(.landing) .heros__atouts li {
+    border-color: rgba(90, 170, 255, 0.45); background: rgba(10, 24, 80, 0.7);
+  }
+  :root[data-da='blue-sky']:is(:not([data-saison]), [data-saison='cyber-week']) body:has(.landing) .heros__actions .btn--fantome {
+    border-color: rgba(80, 200, 255, 0.85); box-shadow: 0 0 16px rgba(60, 180, 255, 0.4);
+  }
+}
+
+/* ------------------------------------------------------------------ « COMMENCER GRATUITEMENT » DANS LE PREMIER ÉCRAN
+   Camara, le 04/12/2026 (iPhone et Android) : depuis l'extension à tous les thèmes, il fallait défiler pour voir le
+   bouton. Sur téléphone, tout se resserre : l'étiquette mord sur le bas de l'affiche, titre et cartes plus compacts,
+   écarts réduits. */
+@media (max-width: 900px), (hover: none) {
+
+  :root[data-da='blue-sky'] body:has(.landing) .heros { padding-top: 0; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros .etiquette { padding-top: 6px; padding-bottom: 6px; font-size: 13.5px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 { margin-top: 8px; font-size: clamp(24px, 7vw, 34px); line-height: 1.08; }
+  :root[data-da='blue-sky'] body:has(.landing) .hero__programmes { margin-top: 10px; margin-bottom: 2px; padding-top: 6px; padding-bottom: 6px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts { margin: 10px 0 0; gap: 8px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts li { padding: 6px 4px; gap: 3px; font-size: 11.5px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts svg { width: 24px; height: 24px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__pitch { margin-top: 8px; font-size: 14px; line-height: 1.4; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions { margin-top: 10px; gap: 10px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__actions .btn { padding-top: 11px; padding-bottom: 11px; }
+
+  /* L'AFFICHE AU-DESSUS DU FOND, SOUS LE CONTENU — sans z-index négatif : sur iPhone, l'affiche de la Cyber Week
+     passait sous le fond de la page (zone vide). */
+  :root[data-da='blue-sky'] body:has(.landing)::after { z-index: 0; }
+  :root[data-da='blue-sky'] body:has(.landing) .landing { position: relative; z-index: 1; }
+}
+
+/* SUR TÉLÉPHONE, LA VIDÉO INVISIBLE NE GARDE SA PLACE DANS AUCUN THÈME (Camara, 04/12/2026 : « sur tous les
+   thèmes ») : sans affiche derrière, ses ~110 px vides repoussaient « Commencer gratuitement » hors du premier écran. */
+/* (Annulé le 04/12/2026 : retirer la vidéo invisible remontait trop les thèmes sans affiche — Camara.) */
+
+/* Petits téléphones (≤ 380 px de large) : encore un cran plus serré. */
+@media (max-width: 380px) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 { font-size: 23px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts li { padding: 5px 3px; font-size: 11px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts svg { width: 22px; height: 22px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__pitch { font-size: 13.5px; }
+}
+@media (max-width: 900px), (hover: none) {
+  /* Une vidéo promo VISIBLE occupe déjà le haut : pas de descente sous l'affiche en plus. */
+  :root[data-da='blue-sky'] .promo:not(.promo--invisible) + .landing > :first-child { margin-top: 0; }
+}
+
+/* L'ÉTIQUETTE « LE PROFESSEUR PARTICULIER D'UNE NOUVELLE ÈRE » MASQUÉE SUR TÉLÉPHONE (Camara, 04/12/2026) : la place
+   gagnée laisse voir l'affiche et « Commencer gratuitement ». Toujours là sur ordinateur. */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'] body:has(.landing) .heros .etiquette { display: none; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros h1 { margin-top: 0; }
+}
+
+/* SANS L'ÉTIQUETTE, LE TITRE DESCEND SOUS L'AFFICHE (Camara, 04/12/2026 : « le gros titre va trop sur le
+   background ») ; et plus d'air autour du badge « Programmes officiels ». */
+@media (max-width: 900px), (hover: none) {
+  :root[data-da='blue-sky'][data-saison='cyber-week'] body:has(.landing) .landing > :first-child { margin-top: calc(19.9vw + 95px); }
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child { margin-top: calc(100vw * 0.5628 - 62px); }
+  :root[data-da='blue-sky'] body:has(.landing) .promo:not(.promo--invisible) + .landing > :first-child { margin-top: 0; }
+  :root[data-da='blue-sky'] body:has(.landing) .hero__programmes { margin-top: 20px; margin-bottom: 8px; }
+  :root[data-da='blue-sky'] body:has(.landing) .heros__atouts { margin-top: 16px; }
+}
+
+/* LES GROUPES DE PARENTS DE LA DIFFUSION (Camara, 04/12/2026) : des pastilles à cocher, chacune avec son nombre de
+   parents ; au-dessus de la case « Promotion ». */
+.diffusion__groupes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.diffusion__groupes legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+
+.diffusion__groupes-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.diffusion__groupe {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.diffusion__groupe input { width: 16px; height: 16px; margin: 0; flex: none; }
+
+.diffusion__groupe.est-coche {
+  border-color: var(--corail, #ff8a3d);
+  background: color-mix(in srgb, var(--corail, #ff8a3d) 16%, transparent);
+}
+
+.diffusion__groupe-nombre {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.diffusion__groupes-total { margin: 2px 0 0; }
+
+.diffusion__groupes-effacer {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  opacity: 0.85;
+}
+
+/* À QUI PART UN COURRIEL RELIÉ À UNE RÈGLE (Camara, 04/12/2026) : la règle en clair, puis les groupes qui la
+   restreignent (mêmes pastilles que la diffusion de masse). */
+.planification__destinataires { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; }
+.planification__destinataires-titre { font-weight: 700; }
+.planification__regle {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  line-height: 1.45;
+}
+.planification__destinataires .diffusion__groupes { margin-top: 6px; }
+
+/* LE COURRIEL « PAIEMENT REFUSÉ » SOUS L'ÉTAT DU COMPTE (Camara, 04/12/2026). */
+.etat-compte__mail {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #ff9b8a;
+}
+.etat-compte__mail.est-envoye { color: #7fe0b0; }
+
+/* LES FICHES ET LES PODCASTS DANS « CE QU'IL A COÛTÉ » (Camara, 04/12/2026) : la part comprise dans le total. */
+.cout__extras { display: block; font-size: 11px; opacity: 0.8; white-space: nowrap; }

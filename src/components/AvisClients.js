@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { getAvisPublics } from '../lib/api/avisApi';
 import CarrouselAvis from './CarrouselAvis';
@@ -30,8 +29,6 @@ const AU_CARROUSEL = 10;
  * dans « Mon compte », qui est le seul endroit où il ira vraiment.
  */
 export default function AvisClients() {
-  const { authentifie } = useSelector((state) => state.auth);
-
   const [publics, setPublics] = useState(null);
 
   const charger = useCallback(async () => {
@@ -58,8 +55,9 @@ export default function AvisClients() {
   // elle est énoncée.
   const auCarrousel = (publics?.avis ?? []).slice(0, AU_CARROUSEL);
 
-  // Rien à montrer et personne pour écrire : la section n'existe pas.
-  if (total === 0 && !authentifie) return null;
+  // PAS D'AVIS PUBLIÉ, PAS DE SECTION — Camara, le 03/12/2026 : même pour un parent connecté. Le premier avis arrive
+  // par la bulle « Mon avis sur Mimia » et par Mon compte ; la section apparaît avec lui.
+  if (total === 0) return null;
 
   return (
     <section className="avis" id="avis">

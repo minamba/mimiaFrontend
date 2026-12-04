@@ -147,3 +147,46 @@ test('relances, rappels et courriels codés n’ont pas la case « Promotion »'
   render(<PlanificationModele modele={FIN_ESSAI} />);
   expect(screen.queryByRole('checkbox', { name: 'Promotion' })).not.toBeInTheDocument();
 });
+
+// ------------------------- à qui part un courriel relié à une règle (Camara, 04/12/2026)
+
+test('un courriel relié à une règle montre sa règle et se restreint aux groupes cochés', async () => {
+  api.getGroupesDiffusion.mockResolvedValue({ data: [
+    { code: 'formule:SOLO', libelle: 'Formule Solo', nombre: 4 },
+    { code: 'paiement_refuse', libelle: 'Paiement refusé', nombre: 1 },
+  ] });
+  const BILANS = {
+    ...FIN_ESSAI, code: 'BILANS', frequence: 'Semaine', jourSemaine: 1, actif: true,
+    restrictionParGroupes: true, groupesRestriction: [],
+    destinatairesFixes: 'Les parents qui ont une formule payante en cours (ni essai, ni pause) : un bilan par enfant.',
+  };
+  api.planifierModeleMail.mockResolvedValue({ data: { ...BILANS, groupesRestriction: ['formule:SOLO'] } });
+
+  render(<PlanificationModele modele={BILANS} />);
+
+  expect(screen.getByText(/un bilan par enfant/)).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Formule Solo/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la programmation' }));
+
+  await waitFor(() => expect(api.planifierModeleMail).toHaveBeenCalledWith(
+    4, expect.objectContaining({ cible: 'formule:SOLO' }),
+  ));
+});
+
+test('le courriel « Paiement refusé » n’a qu’un interrupteur, sans heure ni fréquence', async () => {
+  // Camara, le 04/12/2026 : il part sur un événement (le refus signalé par Stripe), pas à une heure.
+  const REFUS = {
+    ...FIN_ESSAI, id: 12, code: 'PRELEVEMENT_REFUSE', frequence: 'Aucune', actif: true, surEvenement: true,
+    destinatairesFixes: 'Le parent abonné dont le prélèvement vient d’être refusé.',
+  };
+  api.planifierModeleMail.mockResolvedValue({ data: { ...REFUS, actif: false } });
+
+  render(<PlanificationModele modele={REFUS} />);
+
+  expect(screen.queryByLabelText('Heure (Paris)')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Enregistrer la programmation' })).not.toBeInTheDocument();
+  expect(screen.getByText(/vient d’être refusé/)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('switch'));
+  await waitFor(() => expect(api.planifierModeleMail).toHaveBeenCalledWith(12, { actif: false }));
+});

@@ -485,3 +485,15 @@ section.page--tarifs-illu .tarifs > .tarif--vedette::before {
   section.page--tarifs-illu .tarifs > .tarif.tarif { padding: 24px 18px 18px; }
   section.page--tarifs-illu .tarifs > .tarif.tarif.tarif--choisie { padding: 23.5px 17.5px 17.5px; }
 }
+
+/* PLUS D'ESPACE ENTRE LES FORMULES SUR TÉLÉPHONE (Camara, 03/12/2026) : le ruban « Recommandé » touchait presque la
+   carte du dessus. */
+@media (max-width: 700px) {
+  .tarifs.tarifs { row-gap: 34px; }
+}
+
+/* Les cartes d'heures supplémentaires moins hautes sur téléphone (Camara, 03/12/2026). */
+@media (max-width: 700px) {
+  :root[data-da] section .recharges .recharge-carte.recharge-carte { padding-top: 7px; padding-bottom: 7px; }
+  :root[data-da] section .recharges .recharge-carte.recharge-carte strong { font-size: 24px; }
+}

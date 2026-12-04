@@ -820,7 +820,7 @@ export default function Tarifs() {
 
       {recharges.length > 0 && (
         <div className="separateur separateur--recharges">
-          <h2>Besoin de plus un mois donné ?</h2>
+          <h2>Besoin de plus ?</h2>
           <p>
             Une semaine de révisions, un contrôle qui approche : vous ajoutez des
             heures sans changer de formule. Elles sont valables jusqu'au

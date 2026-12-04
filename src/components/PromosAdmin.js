@@ -4,6 +4,7 @@ import {
   creerPromo,
   modifierPromo,
   afficherPromo,
+  rendreInvisiblePromo,
   supprimerPromo,
   urlImagePromo,
 } from '../lib/api/promosApi';
@@ -358,6 +359,21 @@ export default function PromosAdmin() {
     }
   };
 
+  // INVISIBLE MAIS PRÉSENT (01/12/2026) : le bandeau garde sa place sur l'accueil sans se voir.
+  const basculerInvisible = async (promo) => {
+    setOccupe(promo.id);
+    setErreur(null);
+
+    try {
+      await rendreInvisiblePromo(promo.id, !promo.invisible);
+      await charger();
+    } catch {
+      setErreur("La visibilité n'a pas pu être changée.");
+    } finally {
+      setOccupe(null);
+    }
+  };
+
   const supprimer = async (promo) => {
     setOccupe(promo.id);
 
@@ -443,6 +459,7 @@ export default function PromosAdmin() {
                 <strong className="promos__titre">
                   {promo.titre}
                   {promo.actif && <span className="promos__pastille">Affiché</span>}
+                  {promo.invisible && <span className="promos__pastille promos__pastille--invisible">Invisible</span>}
                 </strong>
 
                 <span className="promos__alt">{promo.texteAlternatif}</span>
@@ -480,6 +497,19 @@ export default function PromosAdmin() {
                     : active
                       ? 'Afficher à la place'
                       : 'Afficher'}
+                </button>
+
+                {/* INVISIBLE MAIS PRÉSENT (01/12/2026) : la place reste sur l'accueil, le bandeau ne se voit plus. */}
+                <button
+                  type="button"
+                  className="btn-ghost btn-ghost--mini"
+                  disabled={occupe === promo.id}
+                  onClick={() => basculerInvisible(promo)}
+                  title={promo.invisible
+                    ? 'Le bandeau se voit de nouveau'
+                    : 'Le bandeau garde sa place sur l’accueil, mais ne se voit plus (le fond de la saison apparaît)'}
+                >
+                  {promo.invisible ? 'Rendre visible' : 'Rendre invisible'}
                 </button>
 
                 <button

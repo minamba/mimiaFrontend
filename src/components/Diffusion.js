@@ -5,6 +5,7 @@ import {
   diffuserModeleMail,
   getDestinatairesDiffusion,
   getEtatDiffusion,
+  getGroupesDiffusion,
 } from '../lib/api/adminApi';
 import { useModeleMail } from '../lib/hooks/useModeleMail';
 import BandeauModele from './BandeauModele';
@@ -73,6 +74,11 @@ export default function Diffusion({ nombreParents }) {
   // LA CASE « PROMOTION » : décochée par défaut, et à chaque message choisi ou nouveau.
   const [promotion, setPromotion] = useState(false);
 
+  // LES GROUPES DE PARENTS (Camara, 04/12/2026) : aucun coché = tous les parents ; plusieurs = un parent reçoit le
+  // message s'il est dans au moins un. Chaque groupe montre combien de parents il compte (case « Promotion » comprise).
+  const [groupesCoches, setGroupesCoches] = useState([]);
+  const [groupes, setGroupes] = useState(null);
+
   // L'APERÇU, DANS UN CADRE ISOLÉ PLEIN ÉCRAN (contrôle d'Omar, 24/11/2026) : plus d'onglet `blob:`, qui prenait
   // l'origine du site admin (un script collé s'y serait exécuté). Voir ApercuCourriel.
   const [apercu, setApercu] = useState(null);
@@ -107,12 +113,29 @@ export default function Diffusion({ nombreParents }) {
   useEffect(() => {
     let vivant = true;
     setDestinataires(null);
-    (promotion ? getDestinatairesDiffusion('offres') : getDestinatairesDiffusion())
+    getDestinatairesDiffusion(promotion ? 'offres' : undefined, groupesCoches)
       .then(({ data }) => { if (vivant) setDestinataires(Number.isFinite(data?.nombre) ? data.nombre : 'erreur'); })
       .catch(() => { if (vivant) setDestinataires('erreur'); });
 
     return () => { vivant = false; };
-  }, [confirme, promotion]);
+  }, [confirme, promotion, groupesCoches]);
+
+  // Le décompte de chaque groupe, relu quand la case « Promotion » change.
+  useEffect(() => {
+    let vivant = true;
+    getGroupesDiffusion(promotion ? 'offres' : undefined)
+      .then(({ data }) => { if (vivant) setGroupes(Array.isArray(data) ? data : 'erreur'); })
+      .catch(() => { if (vivant) setGroupes('erreur'); });
+
+    return () => { vivant = false; };
+  }, [promotion]);
+
+  const basculerGroupe = (code) => {
+    setConfirme(false);
+    setGroupesCoches((avant) => (avant.includes(code) ? avant.filter((c) => c !== code) : [...avant, code]));
+  };
+
+  const ciblee = groupesCoches.length > 0;
 
   const nombreDestinataires = typeof destinataires === 'number' ? destinataires : null;
   const libelleDestinataires = nombreDestinataires === null ? '…' : nombreDestinataires;
@@ -125,6 +148,10 @@ export default function Diffusion({ nombreParents }) {
       : (nombreDestinataires === 1
         ? 'Envoyer à 1 parent qui a accepté les offres'
         : `Envoyer aux ${libelleDestinataires} parents qui ont accepté les offres`);
+  } else if (ciblee) {
+    libelleEnvoi = destinataires === 'erreur'
+      ? 'Envoyer aux parents des groupes choisis'
+      : `Envoyer aux parents des groupes choisis (${libelleDestinataires})`;
   } else {
     libelleEnvoi = destinataires === 'erreur'
       ? 'Envoyer à tous les parents'
@@ -233,10 +260,10 @@ export default function Diffusion({ nombreParents }) {
       if (id) await enregistrer();
       else id = await creer();
 
-      if (promotion) await diffuserModeleMail(id, { mode: 'offres' });
-      else await diffuserModeleMail(id);
+      await diffuserModeleMail(id, { mode: promotion ? 'offres' : undefined, groupes: groupesCoches });
       setConfirme(false);
       setPromotion(false);
+      setGroupesCoches([]);
 
       const { data } = await getEtatDiffusion();
       setEtat(data);
@@ -255,6 +282,7 @@ export default function Diffusion({ nombreParents }) {
     setErreur(null);
     setConfirme(false);
     setPromotion(false);
+    setGroupesCoches([]);
     setCreationAuto(false);
     selectionner(id).catch(() => setErreur("Le template n'a pas pu être ouvert."));
   };
@@ -264,6 +292,7 @@ export default function Diffusion({ nombreParents }) {
   const nouveau = () => {
     setConfirme(false);
     setPromotion(false);
+    setGroupesCoches([]);
     setErreur(null);
     deselectionner();
     setCreationAuto(nature === 'Automatique');
@@ -522,6 +551,42 @@ export default function Diffusion({ nombreParents }) {
             </SectionMail>
           )}
 
+          {/* LES GROUPES DE PARENTS (Camara, 04/12/2026), au-dessus de la case « Promotion ». */}
+          {!cadreAutomatique && (
+            <fieldset className="diffusion__groupes" disabled={envoi}>
+              <legend>À qui l’envoyer&nbsp;?</legend>
+              <span className="champ__aide">
+                Rien de coché&nbsp;: tous les parents. Plusieurs groupes&nbsp;: chaque parent qui est dans au moins un
+                d’entre eux, un seul courriel par adresse.
+              </span>
+              {groupes === null && <p className="champ__aide">Chargement des groupes…</p>}
+              {groupes === 'erreur' && <p className="champ__aide" role="alert">Les groupes n’ont pas pu être lus.</p>}
+              {Array.isArray(groupes) && (
+                <div className="diffusion__groupes-liste">
+                  {groupes.map((g) => (
+                    <label key={g.code} className={`diffusion__groupe${groupesCoches.includes(g.code) ? ' est-coche' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={groupesCoches.includes(g.code)}
+                        onChange={() => basculerGroupe(g.code)}
+                      />
+                      <span className="diffusion__groupe-nom">{g.libelle}</span>
+                      <span className="diffusion__groupe-nombre" aria-label={`${g.nombre} parent(s)`}>{g.nombre}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {ciblee && (
+                <p className="diffusion__groupes-total">
+                  Groupes choisis&nbsp;: <strong>{libelleDestinataires === 'erreur' ? '?' : libelleDestinataires} parent(s)</strong>
+                  {' '}<button type="button" className="diffusion__groupes-effacer" onClick={() => { setGroupesCoches([]); setConfirme(false); }}>
+                    Tout décocher
+                  </button>
+                </p>
+              )}
+            </fieldset>
+          )}
+
           {/* LA CASE « PROMOTION », juste au-dessus du bouton qu'elle change. */}
           {!cadreAutomatique && (
             <div className="diffusion__promotion">
@@ -556,7 +621,10 @@ export default function Diffusion({ nombreParents }) {
                 ) : (
                   <>
                     Ce message partira à <strong>{libelleDestinataires} parent(s)</strong>
-                    {Number.isFinite(nombreParents) && <> sur {nombreParents} compte(s)</>}, chacun
+                    {Number.isFinite(nombreParents) && <> sur {nombreParents} compte(s)</>}
+                    {ciblee && Array.isArray(groupes) && (
+                      <> (groupes&nbsp;: {groupes.filter((g) => groupesCoches.includes(g.code)).map((g) => g.libelle).join(', ')})</>
+                    )}, chacun
                     dans son propre courriel.
                   </>
                 )}{' '}

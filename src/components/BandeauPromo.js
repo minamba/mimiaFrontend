@@ -135,6 +135,13 @@ export default function BandeauPromo() {
 
   const classe = `promo ${promo.pleineLargeur ? 'promo--pleine' : ''}`;
 
+  // INVISIBLE MAIS PRÉSENT — Camara, le 01/12/2026 : le bandeau garde exactement sa place (même média, même taille),
+  // mais ne se voit pas, ne se clique pas et n'est pas lu par les lecteurs d'écran. Le fond de la saison (Cyber Week)
+  // se voit à travers, et la suite de l'accueil reste où elle était.
+  if (promo.invisible) {
+    return <div className={`${classe} promo--invisible`} aria-hidden="true">{media}</div>;
+  }
+
   // PAS DE LIEN, PAS DE CADRE CLIQUABLE. Un bloc qui réagit au survol et ne
   // mène nulle part est plus frustrant qu'une image inerte.
   if (!promo.lien) return <div className={classe}>{media}</div>;

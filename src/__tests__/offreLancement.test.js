@@ -40,6 +40,8 @@ let mockOffre;
 
 jest.mock('../lib/storage/modeTest', () => ({
   useOffreLancement: () => mockOffre,
+  // Hors Cyber Week : jours et heures seulement (le comportement que ces tests décrivent).
+  useStyleSaison: () => null,
 }));
 
 // React Router v7 expose ses sous-chemins d’une façon que le résolveur de Jest
@@ -154,7 +156,8 @@ test('le décompte montre les jours et les heures restantes', () => {
 
   dessiner();
 
-  expect(screen.getByText('3')).toBeInTheDocument();
+  // Bandeau du 03/12/2026 : quatre cases à deux chiffres (jours, heures, min, sec).
+  expect(screen.getByText('03')).toBeInTheDocument();
   expect(screen.getByText('jours')).toBeInTheDocument();
   expect(screen.getByText('05')).toBeInTheDocument();
 });
@@ -178,23 +181,15 @@ test('le dernier jour, la légende change de ton', () => {
 
   // L'urgence n'est signalée qu'au moment où elle est réelle. Annoncée
   // pendant les trois semaines qui précèdent, elle apprend à ne plus se voir.
-  expect(screen.getByText(/Dernier jour/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Dernier jour/).length).toBeGreaterThan(0);
 });
 
-test('les minutes n’apparaissent qu’au dernier jour', () => {
+test('le bandeau compte jours, heures, minutes et secondes, même loin de l’échéance', () => {
+  // Bandeau du 03/12/2026 (maquette de Camara) : les quatre cases, dans tous les thèmes.
   mockOffre = vivante(dansDesJours(3, 5));
-
-  const { unmount } = dessiner();
-
-  // À trois jours, « min » n'ajoute rien à « il reste 3 jours ».
-  expect(screen.queryByText('min')).not.toBeInTheDocument();
-  unmount();
-
-  // À quelques heures, c'est exactement ce qu'on vient regarder.
-  mockOffre = vivante(dansDesJours(0, 4));
   dessiner();
 
-  expect(screen.getByText('min')).toBeInTheDocument();
+  ['jours', 'heures', 'min', 'sec'].forEach((unite) => expect(screen.getAllByText(unite).length).toBeGreaterThan(0));
 });
 
 test('la mention affichée est celle réglée en administration', () => {
@@ -204,7 +199,16 @@ test('la mention affichée est celle réglée en administration', () => {
 
   dessiner();
 
-  expect(screen.getByText('RENTRÉE 2026')).toBeInTheDocument();
+  // Le dernier mot est mis en couleur à part : on lit le nom en entier.
+  expect(screen.getByTestId('offre-nom')).toHaveTextContent(/^RENTRÉE 2026$/);
+});
+
+test('« Offre » devant le nom est retiré : « Offre Cyber Week » s’affiche « Cyber Week »', () => {
+  mockOffre = vivante(dansDesJours(5), { texte: 'Offre Cyber Week' });
+
+  dessiner();
+
+  expect(screen.getByTestId('offre-nom')).toHaveTextContent(/^Cyber Week$/);
 });
 
 test('le décompte mène à la page des tarifs', () => {
@@ -214,10 +218,14 @@ test('le décompte mène à la page des tarifs', () => {
 
   // Une promotion qu'on annonce sans dire où la prendre laisse le visiteur
   // chercher dans la barre de navigation — et beaucoup renoncent là.
-  expect(screen.getByRole('link')).toHaveAttribute('href', '/tarifs');
+  // Deux liens depuis le 03/12/2026 (le bandeau et sa forme compacte en défilant) : tous mènent aux tarifs.
+  screen.getAllByRole('link').forEach((lien) => expect(lien).toHaveAttribute('href', '/tarifs'));
 });
 
 // ------------------------------------------------- ce qui est offert
+
+// Le gain en gras (« 3 h de cours offertes ») : le mot « offertes » y est coloré à part.
+const gain = (_, el) => el?.tagName === 'STRONG' && /h de cours/.test(el.textContent);
 
 test('le nombre d’heures offertes vient du serveur, pas du code', () => {
   // ÉCRIT EN DUR, IL AURAIT MENTI AU PREMIER CHANGEMENT D'OFFRE. Le pack est
@@ -228,7 +236,7 @@ test('le nombre d’heures offertes vient du serveur, pas du code', () => {
 
   dessiner();
 
-  expect(screen.getByText(/10 h de cours offertes/)).toBeInTheDocument();
+  expect(screen.getByText(gain)).toHaveTextContent(/^10 h de cours offertes$/);
 });
 
 test('sans pack résolu, le décompte ne promet rien', () => {
@@ -258,21 +266,35 @@ test('les formules concernées sont nommées, pas devinées', () => {
   expect(screen.getByText(/la formule Solo et Duo/)).toBeInTheDocument();
 });
 
+test('toutes les formules concernées : on ne les énumère plus', () => {
+  // Camara, le 03/12/2026 : « 3 h de cours offertes sur toutes les formules » au lieu de quatre noms.
+  mockOffre = vivante(dansDesJours(5), {
+    formules: ['STARTER', 'SOLO', 'DUO', 'FAMILLE'],
+    formulesTexte: 'Starter, Solo, Duo et Famille',
+    toutesLesFormules: true,
+  });
+
+  dessiner();
+
+  expect(screen.getByText(/sur toutes les formules/)).toBeInTheDocument();
+  expect(screen.queryByText(/Starter, Solo/)).not.toBeInTheDocument();
+});
+
 // #69 v5 (recherche élargie) : le participe s'accorde avec le nombre d'heures, réglé en administration.
 test('une heure offerte : « 1 h de cours offerte », jamais « offertes »', () => {
   mockOffre = vivante(dansDesJours(5), { heures: 1 });
   dessiner();
-  expect(screen.getByText(/h de cours offert/)).toHaveTextContent(/^1 h de cours offerte$/);
+  expect(screen.getByText(gain)).toHaveTextContent(/^1 h de cours offerte$/);
 });
 
 test('une heure et demie : « 1,5 h de cours offerte » (virgule, singulier sous 2)', () => {
   mockOffre = vivante(dansDesJours(5), { heures: 1.5 });
   dessiner();
-  expect(screen.getByText(/h de cours offert/)).toHaveTextContent(/^1,5 h de cours offerte$/);
+  expect(screen.getByText(gain)).toHaveTextContent(/^1,5 h de cours offerte$/);
 });
 
 test('trois heures : « 3 h de cours offertes »', () => {
   mockOffre = vivante(dansDesJours(5), { heures: 3 });
   dessiner();
-  expect(screen.getByText(/h de cours offert/)).toHaveTextContent(/^3 h de cours offertes$/);
+  expect(screen.getByText(gain)).toHaveTextContent(/^3 h de cours offertes$/);
 });

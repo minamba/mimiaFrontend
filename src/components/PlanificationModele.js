@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { planifierModeleMail } from '../lib/api/adminApi';
+import { getGroupesDiffusion, planifierModeleMail } from '../lib/api/adminApi';
 import {
   JOURS_SEMAINE,
   formaterProchainEnvoi,
@@ -42,6 +42,8 @@ const regleDe = (modele) => ({
   jourMois: modele.jourMois ?? 1,
   cible: modele.cible ?? '',
   promotion: Boolean(modele.promotion),
+  // Les groupes qui restreignent un courriel relié à une règle (04/12/2026) ; aucun = toute la règle.
+  groupes: Array.isArray(modele.groupesRestriction) ? modele.groupesRestriction : [],
 });
 
 /**
@@ -71,6 +73,25 @@ export default function PlanificationModele({ modele, onPlanifie }) {
   const cibles = modele.cibles ?? [];
   const libelleCible = (code) => cibles.find((c) => c.code === code)?.libelle;
 
+  // UN COURRIEL RELIÉ À UNE RÈGLE (bilans, avis…) — Camara, le 04/12/2026 : on voit à qui il part, et on peut le
+  // restreindre aux mêmes groupes de parents que la diffusion de masse. Jamais au-delà de sa règle.
+  const restriction = Boolean(modele.restrictionParGroupes);
+  const [groupesProposes, setGroupesProposes] = useState(null);
+
+  useEffect(() => {
+    if (!restriction) return undefined;
+    let vivant = true;
+    getGroupesDiffusion()
+      .then(({ data }) => { if (vivant) setGroupesProposes(Array.isArray(data) ? data : 'erreur'); })
+      .catch(() => { if (vivant) setGroupesProposes('erreur'); });
+    return () => { vivant = false; };
+  }, [restriction]);
+
+  const libelleGroupe = (code) => (Array.isArray(groupesProposes)
+    ? groupesProposes.find((g) => g.code === code)?.libelle
+    : null) ?? code;
+  const groupesEnregistres = Array.isArray(modele.groupesRestriction) ? modele.groupesRestriction : [];
+
   const [regle, setRegle] = useState(() => regleDe(modele));
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -83,6 +104,46 @@ export default function PlanificationModele({ modele, onPlanifie }) {
     setEnregistre(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele.id]);
+
+  // UN COURRIEL SUR ÉVÉNEMENT (« Paiement refusé », Camara, 04/12/2026) : il part tout seul quand l'événement arrive,
+  // sans fréquence ni heure. L'interrupteur seul, et à qui il part.
+  if (modele.surEvenement) {
+    const basculer = async () => {
+      setOccupe(true);
+      setErreur(null);
+      try {
+        const { data } = await planifierModeleMail(modele.id, { actif: !modele.actif });
+        onPlanifie?.(data);
+      } catch (e) {
+        setErreur(e?.response?.data?.message ?? 'Le réglage n’a pas pu être enregistré.');
+      } finally {
+        setOccupe(false);
+      }
+    };
+
+    return (
+      <div className="planification">
+        <Interrupteur
+          titre="Envoi automatique"
+          actif={Boolean(modele.actif)}
+          connu
+          occupe={occupe}
+          onBasculer={basculer}
+          description={modele.actif
+            ? 'Il part tout seul, dès que l’événement arrive : pas d’heure à programmer.'
+            : 'Éteint : il ne part pas, même quand l’événement arrive.'}
+          note="Vous êtes aussi prévenu dans le groupe Telegram des mails, à chaque prélèvement refusé, que ce courriel soit allumé ou non."
+        />
+        {modele.destinatairesFixes && (
+          <div className="champ planification__destinataires">
+            <span className="planification__destinataires-titre">Destinataires</span>
+            <p className="planification__regle">{modele.destinatairesFixes}</p>
+          </div>
+        )}
+        {erreur && <div className="alert">{erreur}</div>}
+      </div>
+    );
+  }
 
   if (modele.reglesADefinir && !parCible) {
     return (
@@ -118,6 +179,7 @@ export default function PlanificationModele({ modele, onPlanifie }) {
         jourSemaine: Number(aEnregistrer.jourSemaine),
         jourMois: Number(aEnregistrer.jourMois),
         ...(parCible ? { cible: aEnregistrer.cible } : {}),
+        ...(restriction ? { cible: (aEnregistrer.groupes ?? []).join(',') } : {}),
         ...(avecCasePromotion ? { promotion: Boolean(aEnregistrer.promotion) } : {}),
       });
 
@@ -140,7 +202,7 @@ export default function PlanificationModele({ modele, onPlanifie }) {
         occupe={occupe}
         onBasculer={() => enregistrer({ ...regle, actif: !modele.actif })}
         description={modele.actif
-          ? `${resumerPlanification(modele)} (heure de Paris)${parCible && libelleCible(modele.cible) ? ` — ${libelleCible(modele.cible).toLowerCase()}` : ''}${avecCasePromotion && modele.promotion ? ', promotion : seulement ceux qui ont accepté les offres' : ''}.`
+          ? `${resumerPlanification(modele)} (heure de Paris)${parCible && libelleCible(modele.cible) ? ` — ${libelleCible(modele.cible).toLowerCase()}` : ''}${avecCasePromotion && modele.promotion ? ', promotion : seulement ceux qui ont accepté les offres' : ''}${restriction && groupesEnregistres.length > 0 ? ` — seulement : ${groupesEnregistres.map(libelleGroupe).join(', ').toLowerCase()}` : ''}.`
           : 'Ce courriel ne part pas tant qu’il n’est pas programmé.'}
         note={bilans
           ? 'Les bilans sont écrits pour une semaine : ils se programment chaque semaine, le jour et l’heure de votre choix.'
@@ -158,6 +220,45 @@ export default function PlanificationModele({ modele, onPlanifie }) {
             <option value="" disabled>Choisir à qui il part…</option>
             {cibles.map((c) => <option key={c.code} value={c.code}>{c.libelle}</option>)}
           </select>
+        </div>
+      )}
+
+      {/* À QUI PART UN COURRIEL RELIÉ À UNE RÈGLE (Camara, 04/12/2026) : la règle en clair, puis les groupes qui la
+          restreignent. */}
+      {restriction && (
+        <div className="champ planification__destinataires">
+          <span className="planification__destinataires-titre">Destinataires</span>
+          {modele.destinatairesFixes && <p className="planification__regle">{modele.destinatairesFixes}</p>}
+
+          <fieldset className="diffusion__groupes" disabled={occupe}>
+            <legend>Restreindre à certains parents</legend>
+            <span className="champ__aide">
+              Rien de coché&nbsp;: toute la règle ci-dessus. Des groupes cochés&nbsp;: seulement les parents de la règle
+              qui sont aussi dans au moins un de ces groupes. Enregistrez la programmation pour l’appliquer.
+            </span>
+            {groupesProposes === null && <p className="champ__aide">Chargement des groupes…</p>}
+            {groupesProposes === 'erreur' && <p className="champ__aide" role="alert">Les groupes n’ont pas pu être lus.</p>}
+            {Array.isArray(groupesProposes) && (
+              <div className="diffusion__groupes-liste">
+                {groupesProposes.map((g) => {
+                  const coche = regle.groupes.includes(g.code);
+                  return (
+                    <label key={g.code} className={`diffusion__groupe${coche ? ' est-coche' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={coche}
+                        onChange={() => modifier('groupes', coche
+                          ? regle.groupes.filter((c) => c !== g.code)
+                          : [...regle.groupes, g.code])}
+                      />
+                      <span className="diffusion__groupe-nom">{g.libelle}</span>
+                      <span className="diffusion__groupe-nombre" aria-label={`${g.nombre} parent(s)`}>{g.nombre}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </fieldset>
         </div>
       )}
 

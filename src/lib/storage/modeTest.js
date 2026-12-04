@@ -170,6 +170,8 @@ function interroger() {
                   ? data.offreLancement.formules
                   : [],
                 formulesTexte: data.offreLancement.formulesTexte ?? '',
+                // Toutes les formules payantes concernées : « sur toutes les formules » (03/12/2026).
+                toutesLesFormules: Boolean(data.offreLancement.toutesLesFormules),
               }
             : PAR_DEFAUT.offreLancement,
         };
@@ -308,6 +310,12 @@ export function useMaintenance() {
  * le reste. Seuls les écrans dont le BALISAGE change s'en servent — la page
  * d'attente, dont les deux versions ne sont pas faites des mêmes éléments.
  */
+/** La déclinaison de Blue Sky en cours (`cyber-week`…), ou null (01/12/2026). */
+export function useStyleSaison() {
+  const { blueSky, styleSaison } = useDrapeaux();
+  return blueSky ? styleSaison ?? null : null;
+}
+
 export function useBlueSky() {
   return useDrapeaux().blueSky;
 }

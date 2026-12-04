@@ -23,6 +23,13 @@ function Badge({ modele }) {
       );
     }
 
+    // UN COURRIEL SUR ÉVÉNEMENT (« Paiement refusé », 04/12/2026) : pas d'heure, il est allumé ou éteint.
+    if (modele.surEvenement) {
+      return modele.actif
+        ? <span className="modeles__badge modeles__badge--programme">Automatique · activé</span>
+        : <span className="modeles__badge">Désactivé</span>;
+    }
+
     // « POUR CEUX QUI SONT DÉJÀ PROGRAMMÉS, JE VEUX VOIR QUAND » — Camara.
     return modele.actif
       ? (

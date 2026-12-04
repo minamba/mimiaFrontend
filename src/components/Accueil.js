@@ -484,16 +484,13 @@ export default function Accueil() {
 
           Ne rend RIEN quand il n’y a pas de promotion en cours, ce qui est
           l’état ordinaire du site. */}
+      {/* LE BANDEAU DE L'OFFRE, JUSTE SOUS LA BARRE (Camara, 03/12/2026) : une bande fine, au-dessus du visuel et du
+          héros, au lieu de la grande carte qui cachait l'affiche des saisons. */}
+      <CompteARebours />
+
       <BandeauPromo />
 
       <div className="landing">
-          {/* APRÈS LE VISUEL, AVANT LE HÉROS. L’un annonce, l’autre presse :
-              les mettre côte à côte donnerait deux appels à l’action qui se
-              disputent le même regard.
-
-              Celui-ci reste DANS la colonne : c’est une carte, pas une bande.
-              Étirée d’un bord à l’autre, elle n’aurait plus de forme. */}
-          <CompteARebours />
 
         {/* ----------------------------------------------------------- héros */}
         <section className="heros">
@@ -505,7 +502,13 @@ export default function Accueil() {
                 ère » : on cherche parce qu'un enfant bloque, que les notes
                 tombent, et qu'on ne sait plus comment l'aider. La formule de
                 marque reste, mais au-dessus — elle signe, elle ne vend pas. */}
-            <span className="etiquette">Le professeur particulier d'une nouvelle ère</span>
+            {/* Lauriers et deuxième ligne dorée : visibles sur l'affiche Classique en mobile seulement
+                (maquette de Camara, 03/12/2026) ; ailleurs, l'étiquette reste d'une seule ligne. */}
+            <span className="etiquette">
+              <svg className="etiquette__laurier" viewBox="0 0 24 40" aria-hidden="true"><path d="M18 38C8 32 4 22 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M7 12c-4-1-6-4-6-7 4 0 6 3 6 7zM6 20c-4 0-6-3-6-6 4 0 6 2 6 6zM8 28c-4 1-7-1-8-4 4-1 7 1 8 4zM8 12c3-2 6-2 8 0-3 2-6 2-8 0zM8 20c3-2 6-2 8 0-3 2-6 2-8 0zM11 28c3-1 6 0 7 2-3 1-6 0-7-2z" fill="currentColor" /></svg>
+              Le professeur particulier <span className="etiquette__suite">d'une nouvelle ère</span>
+              <svg className="etiquette__laurier etiquette__laurier--droite" viewBox="0 0 24 40" aria-hidden="true"><path d="M18 38C8 32 4 22 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M7 12c-4-1-6-4-6-7 4 0 6 3 6 7zM6 20c-4 0-6-3-6-6 4 0 6 2 6 6zM8 28c-4 1-7-1-8-4 4-1 7 1 8 4zM8 12c3-2 6-2 8 0-3 2-6 2-8 0zM8 20c3-2 6-2 8 0-3 2-6 2-8 0zM11 28c3-1 6 0 7 2-3 1-6 0-7-2z" fill="currentColor" /></svg>
+            </span>
 
             <h1>
               Votre enfant bloque&nbsp;?
@@ -523,7 +526,28 @@ export default function Accueil() {
             <span className="hero__programmes" data-testid="badge-programmes">
               <span className="hero__drapeau" aria-hidden="true" />
               {programmes}
+              <svg className="hero__bouclier" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                <path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </span>
+
+            {/* LES TROIS ATOUTS EN CARTES — maquette mobile de Camara (03/12/2026), affiche Classique seulement :
+                cachés partout ailleurs (App.css), où le pitch juste dessous dit la même chose. */}
+            <ul className="heros__atouts" aria-hidden="true">
+              <li>
+                <svg viewBox="0 0 32 32"><path d="M4 7a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7l-5 4v-4a4 4 0 0 1-3-4Z" fill="none" stroke="#4fd8ff" strokeWidth="2.2" strokeLinejoin="round" /><circle cx="9.5" cy="10" r="1.4" fill="#4fd8ff" /><circle cx="13.5" cy="10" r="1.4" fill="#4fd8ff" /><circle cx="17.5" cy="10" r="1.4" fill="#4fd8ff" /><path d="M25 12a4 4 0 0 1 3 4v5a4 4 0 0 1-3 4v3l-4-3h-3" fill="none" stroke="#ffb31a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span>Échanges<br />en temps réel</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 32 32"><rect x="4" y="18" width="5" height="10" rx="1" fill="#4fd8ff" /><rect x="11.5" y="13" width="5" height="15" rx="1" fill="#4fd8ff" /><rect x="19" y="9" width="5" height="19" rx="1" fill="#4fd8ff" /><path d="M4 13 12 6l5 4 9-7m0 0h-5m5 0v5" fill="none" stroke="#ffb31a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span>Identifie<br />les difficultés</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 32 32"><circle cx="15" cy="17" r="11" fill="none" stroke="#4fd8ff" strokeWidth="2.2" /><circle cx="15" cy="17" r="6" fill="none" stroke="#4fd8ff" strokeWidth="2.2" /><circle cx="15" cy="17" r="2" fill="#4fd8ff" /><path d="m15 17 12-12m0 0h-4m4 0v4" fill="none" stroke="#ffb31a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span>Suit<br />les progrès</span>
+              </li>
+            </ul>
 
             {/* « IL LUI PARLE » RESTE EN GRAS CORAIL — c'est l'argument que
                 Camara tenait à mettre en avant le 12/09/2026, et le seul que
@@ -534,8 +558,10 @@ export default function Accueil() {
                 pédagogique ». Courte : une seule phrase. */}
             <p className="heros__pitch">
               Une équipe de professeurs particuliers qui{' '}
-              <strong>échangent en temps réel</strong> avec votre enfant,
-              identifient ses difficultés et suivent ses progrès.
+              <strong>échangent en temps réel</strong> avec votre enfant
+              {/* Raccourcie sur téléphone en Cyber Week (Camara, 03/12/2026) : la phrase s'arrête à « votre enfant. »,
+                  pour que « Voir la méthode » tienne dans le premier écran. */}
+              <span className="heros__pitch-suite">, identifient ses difficultés et suivent ses progrès</span>.
             </p>
 
             {error && <div className="alert alert--heros">{error}</div>}
@@ -543,8 +569,10 @@ export default function Accueil() {
             <div className="heros__actions">
               <button type="button" className="btn btn--principal" onClick={seConnecter}>
                 {libelleAction}
+                <span className="heros__fleche" aria-hidden="true"> →</span>
               </button>
-              <a className="btn btn--fantome" href="#methode">
+              <a className="btn btn--fantome" href="#ce-qui-nous-distingue">
+                <svg className="heros__lecture" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 8.5v7l6-3.5-6-3.5Z" fill="currentColor" /></svg>
                 Voir la méthode
               </a>
             </div>
@@ -852,7 +880,8 @@ export default function Accueil() {
         <JeuxApercu />
 
         {/* ------------------------------------------------------------ graphe */}
-        <section className="graphe">
+        {/* Cible de « Voir la méthode » (Camara, 03/12/2026). */}
+        <section className="graphe" id="ce-qui-nous-distingue">
           <div className="graphe__texte">
             <span className="etiquette">Ce qui nous distingue</span>
             {/* La mémoire en sarcelle, comme « la vraie cause » du graphe d'à côté. */}

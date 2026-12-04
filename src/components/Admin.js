@@ -71,6 +71,7 @@ import Modes from './Modes';
 import Diffusion from './Diffusion';
 import CalendrierEleveModale from './CalendrierEleveModale';
 import Messagerie from './Messagerie';
+import MessageParent from './MessageParent';
 import SignaturesMail from './SignaturesMail';
 import MessageInformation from './MessageInformation';
 import PromosAdmin from './PromosAdmin';
@@ -310,7 +311,10 @@ function Cout({ parent }) {
   }
 
   const euros = coutDollars * EURO_PAR_DOLLAR;
-  const voix = coutDollars - (coutDialogueDollars ?? 0);
+  // LES FICHES ET LES PODCASTS DE LA FAMILLE (Camara, 04/12/2026) : compris dans le total, dits à part.
+  const fiches = parent.coutFichesDollars ?? 0;
+  const podcasts = parent.coutPodcastsDollars ?? 0;
+  const voix = coutDollars - (coutDialogueDollars ?? 0) - fiches - podcasts;
   const prix = (prixMensuelCentimes ?? 0) / 100;
 
   /**
@@ -347,12 +351,20 @@ function Cout({ parent }) {
   const detail = [
     `dialogue ${(coutDialogueDollars ?? 0).toFixed(2)} $ (mesuré)`,
     ...lignesVoix,
+    fiches > 0 ? `fiches de révision ${fiches.toFixed(2)} $ (mesuré)` : null,
+    podcasts > 0 ? `podcasts ${podcasts.toFixed(2)} $ (mesuré)` : null,
     prix > 0 ? `soit ${Math.round(part * 100)} % des ${prix.toFixed(2)} € payés` : null,
   ].filter(Boolean).join(' · ');
 
   return (
     <div className="cout" title={detail}>
       <span className="cout__dollars">{coutDollars.toFixed(2)} $</span>
+      {(fiches > 0 || podcasts > 0) && (
+        <span className="cout__extras">
+          {[fiches > 0 ? `dont fiches ${fiches.toFixed(2)} $` : null,
+            podcasts > 0 ? `podcasts ${podcasts.toFixed(2)} $` : null].filter(Boolean).join(' · ')}
+        </span>
+      )}
       <span className="cout__euros">
         {euros.toFixed(2).replace('.', ',')} €
         {part !== null && (
@@ -1255,6 +1267,8 @@ export default function Admin() {
 
   /** Le parent à qui l'on offre un abonnement (13/11/2026), ou null. */
   const [offrirPour, setOffrirPour] = useState(null);
+  // LE BOUTON « MAIL » (Camara, 04/12/2026) : la fenêtre « Nouveau message du support », adresse du parent saisie.
+  const [mailPour, setMailPour] = useState(null);
 
   // ARRÊTER UN ABONNEMENT OFFERT (13/11/2026) : tout de suite, sur
   // confirmation ; le parent repasse sans forfait.
@@ -2284,7 +2298,15 @@ export default function Admin() {
                     </td>
                     <td>{p.mail}</td>
                     <td>{[p.prenom, p.nom].filter(Boolean).join(' ') || '—'}</td>
-                    <td><EtatCompte etat={p.etatCompte} /></td>
+                    <td>
+                      <EtatCompte etat={p.etatCompte} />
+                      {/* LE COURRIEL « PAIEMENT REFUSÉ » EST-IL PARTI ? (Camara, 04/12/2026) — sous l'état, en impayé. */}
+                      {p.mailPaiementRefuseEnvoye != null && (
+                        <span className={`etat-compte__mail${p.mailPaiementRefuseEnvoye ? ' est-envoye' : ''}`}>
+                          {p.mailPaiementRefuseEnvoye ? 'Mail envoyé' : 'Mail non envoyé'}
+                        </span>
+                      )}
+                    </td>
                     <td className="num">{p.nombreEleves}</td>
 
                     {/* UN INTERRUPTEUR QUI DIT SON ÉTAT, pas une case à cocher.
@@ -2484,6 +2506,15 @@ export default function Admin() {
                         }
                       >
                         Crédit fiche
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost btn-ghost--mini"
+                        disabled={!p.mail}
+                        title="Écrire à ce parent depuis la boîte du support : template ou message personnel"
+                        onClick={() => setMailPour(p)}
+                      >
+                        Mail
                       </button>
                       {/* OFFRIR UN ABONNEMENT (13/11/2026). Un abonnement offert
                           en cours se montre et s'arrête ici ; sinon on l'offre.
@@ -2750,6 +2781,31 @@ export default function Admin() {
           Cette dernière est déjà une chaîne de ternaires sur trois
           opérations ; y greffer une quatrième branche aurait rendu les
           quatre illisibles pour économiser un composant. */}
+      {mailPour && (
+        <div className="modale messagerie-ecrire">
+          <div className="modale__boite messagerie-ecrire__boite" role="dialog" aria-modal="true" aria-label="Nouveau message">
+            <header className="messagerie-ecrire__tete">
+              <h3>Nouveau message du support</h3>
+              <button type="button" className="messagerie-grand__fermer" aria-label="Fermer" onClick={() => setMailPour(null)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
+                  stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </header>
+            <div className="messagerie-ecrire__corps">
+              <MessageParent
+                key={mailPour.id}
+                parents={parents}
+                boite="support"
+                destinataireInitial={mailPour.mail ?? ''}
+                onConnecterBoite={() => setMailPour(null)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {offrirPour && (
         <OffrirAbonnementAdmin
           parent={offrirPour}

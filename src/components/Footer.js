@@ -5,6 +5,7 @@ import logoFondClair from '../assets/logo-fond-clair.png';
 import logoFondSombre from '../assets/logo-fond-sombre.png';
 import { useModeTest } from '../lib/storage/modeTest';
 import { useConsentement } from '../lib/storage/consentement';
+import { useAvisPublies } from '../lib/api/avisPublies';
 
 /**
  * Le pied de page.
@@ -24,6 +25,7 @@ export default function Footer() {
   const modeTest = useModeTest();
   const { choix: choixCookies, rouvrir: rouvrirCookies } = useConsentement();
   const annee = new Date().getFullYear();
+  const avisPublies = useAvisPublies();
 
   // Le cours occupe toute la hauteur de l'écran, tableau compris : un pied de
   // page en dessous ajouterait un défilement là où il ne doit y en avoir
@@ -73,7 +75,8 @@ export default function Footer() {
                   d'un certain nombre d'avis. Une page qu'on ne peut pas
                   atteindre se référence mal — et c'est celle qu'un parent
                   cherche avant de payer. */}
-              <li><Link to="/avis">Avis des familles</Link></li>
+              {/* Seulement quand au moins un avis est publié (Camara, 03/12/2026). */}
+              {avisPublies && <li><Link to="/avis">Avis des familles</Link></li>}
             </ul>
           </div>
 
