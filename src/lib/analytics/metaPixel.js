@@ -161,6 +161,23 @@ export function signalerProspect() {
   if (charge && !endormi && window.fbq) window.fbq('track', 'Lead');
 }
 
+/**
+ * L'ESSAI GRATUIT VIENT DE S'OUVRIR (04/12/2026) — le seul événement que le navigateur envoie hors du site public.
+ * Appelé par `repereMeta` au retour de connexion, seulement si ce navigateur a dit oui à la publicité, avec
+ * l'identifiant que le serveur a donné à SON envoi (API Conversions) : Meta dédoublonne les deux (même nom, même
+ * `eventID`). Un seul événement, sans page vue : le pixel est réveillé le temps de cet appel puis rendormi.
+ */
+export function signalerEssai(identifiant) {
+  if (!ID || typeof window === 'undefined' || !identifiant) return false;
+  chargerPixel();
+  if (!window.fbq) return false;
+  window.fbq('consent', 'grant');
+  window.fbq('track', 'StartTrial', {}, { eventID: identifiant });
+  window.fbq('consent', 'revoke');
+  endormi = true;
+  return true;
+}
+
 /** Le visiteur refuse la publicité : le pixel se tait, et ses cookies sont effacés. */
 export function refuserPixel() {
   if (typeof document === 'undefined') return;

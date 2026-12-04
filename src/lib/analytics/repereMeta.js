@@ -1,5 +1,6 @@
 import httpClient from '../api/httpClient';
 import { consentement } from '../storage/consentement';
+import { signalerEssai } from './metaPixel';
 
 /**
  * LE REPÈRE PUBLICITAIRE DU PARENT — Camara, le 01/12/2026 (« l'identifiant seul pour commencer »).
@@ -14,6 +15,8 @@ import { consentement } from '../storage/consentement';
  */
 
 const DEJA = 'mimia-repere-meta';
+/** L'appel « sans repère local » (voir `envoyerRepereMeta`) n'est fait qu'une fois par appareil. */
+const DEJA_COMPTE = 'mimia-repere-meta-compte';
 
 /** La valeur d'un cookie, ou null. */
 export function lireCookie(nom) {
@@ -62,18 +65,39 @@ const attendre = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
  * double, corrigée côté serveur). Le repère n'est envoyé qu'ici, au retour de connexion : un seul échec le perdait.
  */
 export async function envoyerRepereMeta({ pause = 1500 } = {}) {
-  const repere = repereAEnvoyer();
-  if (!repere) return false;
+  const choix = consentement();
+  const local = repereAEnvoyer();
+
+  // CONFIRMATION DANS UN AUTRE NAVIGATEUR (04/12/2026, aucun repère pour le parent venu de Facebook) : il s'inscrit dans
+  // le navigateur de l'appli Facebook / Instagram, puis ouvre le lien de confirmation depuis sa messagerie, dans un
+  // AUTRE navigateur. Ici, ni cookie `_fbp` ni réponse au bandeau. Le serveur d'identité a relevé le repère au moment
+  // de l'inscription (seulement s'il avait dit oui à la publicité) : on demande au serveur de s'en servir, en
+  // n'envoyant RIEN de ce navigateur. Pas si ce navigateur a dit NON à la publicité ; une seule fois par appareil.
+  let repere = local;
+  if (!repere) {
+    if (choix !== null) return false;
+    try {
+      if (localStorage.getItem(DEJA_COMPTE)) return false;
+    } catch { /* sans stockage, on demande : le serveur ne garde qu'un repère par parent */ }
+    repere = { corps: {}, retenir: () => localStorage.setItem(DEJA_COMPTE, '1') };
+  } else {
+    repere = {
+      corps: { fbp: local.fbp, fbc: local.fbc, navigateur: local.navigateur },
+      retenir: () => localStorage.setItem(DEJA, local.empreinte),
+    };
+  }
 
   for (let tentative = 1; tentative <= 2; tentative += 1) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      await httpClient.post('/parents/moi/publicite', {
-        fbp: repere.fbp,
-        fbc: repere.fbc,
-        navigateur: repere.navigateur,
-      });
-      try { localStorage.setItem(DEJA, repere.empreinte); } catch { /* rien */ }
+      const reponse = await httpClient.post('/parents/moi/publicite', repere.corps);
+      try { repere.retenir(); } catch { /* rien */ }
+
+      // L'ESSAI VIENT DE S'OUVRIR : le serveur l'a signalé à Meta (API Conversions) et renvoie l'identifiant de
+      // l'événement. Le pixel envoie le MÊME (même nom, même event_id) si CE navigateur a dit oui à la publicité :
+      // Meta n'en garde qu'un, et on ne dépend plus d'un seul canal.
+      const evenement = reponse?.data?.evenementEssai;
+      if (choix?.publicite && typeof evenement === 'string') signalerEssai(evenement);
       return true;
     } catch (erreur) {
       if (tentative === 2 || !retentable(erreur)) return false;

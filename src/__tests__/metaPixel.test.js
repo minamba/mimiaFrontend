@@ -89,6 +89,32 @@ describe('metaPixel', () => {
     expect(appels()).not.toContain('track Lead');
   });
 
+  // 04/12/2026 : le StartTrial navigateur, avec l'identifiant de l'envoi serveur (dédoublonnage chez Meta).
+  test('StartTrial : un seul événement, avec l’eventID du serveur, puis le pixel se rendort (pas de page vue)', () => {
+    pixel.chargerPixel();
+    pixel.endormirPixel(); // /callback = espace connecté
+    expect(pixel.signalerEssai('essai-50')).toBe(true);
+
+    const q = window.fbq.queue;
+    const i = q.findIndex((a) => a[0] === 'track' && a[1] === 'StartTrial');
+    expect(q[i][3]).toEqual({ eventID: 'essai-50' });
+    expect(q[i - 1].join(' ')).toBe('consent grant');
+    expect(q[i + 1].join(' ')).toBe('consent revoke');
+    expect(appels()).not.toContain('track PageView');
+
+    pixel.signalerPage(); // toujours endormi ensuite
+    expect(appels()).not.toContain('track PageView');
+  });
+
+  test('StartTrial sans pixel encore chargé (retour de connexion) : il se charge sans page vue', () => {
+    expect(pixel.signalerEssai('essai-7')).toBe(true);
+    expect(appels()).toEqual([
+      'set autoConfig false 123456789', 'init 123456789', 'consent grant',
+      'track StartTrial [object Object] [object Object]', 'consent revoke',
+    ]);
+    expect(pixel.signalerEssai('')).toBe(false);
+  });
+
   test('sans identifiant, rien ne se charge', () => {
     jest.resetModules();
     delete process.env.REACT_APP_META_PIXEL_ID;

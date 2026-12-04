@@ -8,6 +8,9 @@ import { envoyerRepereMeta, lireCookie, repereAEnvoyer } from '../lib/analytics/
 const mockPost = jest.fn(() => Promise.resolve({}));
 jest.mock('../lib/api/httpClient', () => ({ __esModule: true, default: { post: (...a) => mockPost(...a) } }));
 
+const mockSignalerEssai = jest.fn();
+jest.mock('../lib/analytics/metaPixel', () => ({ signalerEssai: (...a) => mockSignalerEssai(...a) }));
+
 const FBP = 'fb.1.1796092107402.932240978936900168';
 
 function effacerCookies() {
@@ -19,6 +22,7 @@ beforeEach(() => {
   effacerCookies();
   mockPost.mockClear();
   mockPost.mockImplementation(() => Promise.resolve({}));
+  mockSignalerEssai.mockClear();
 });
 
 test('lit un cookie par son nom', () => {
@@ -89,4 +93,40 @@ test('un refus (401) n’est pas retenté', async () => {
 
   expect(await envoyerRepereMeta({ pause: 0 })).toBe(false);
   expect(mockPost).toHaveBeenCalledTimes(1);
+});
+
+// 04/12/2026, 14h : le parent venu de Facebook confirme son adresse dans un AUTRE navigateur (ni cookie ni bandeau).
+test('sans réponse au bandeau ici : demande UNE fois au serveur le repère de l’inscription, sans rien envoyer d’ici', async () => {
+  document.cookie = `_fbp=${FBP}; path=/`; // même s'il y en avait un : sans « oui » ici, il ne part pas
+  expect(await envoyerRepereMeta()).toBe(true);
+  expect(mockPost).toHaveBeenCalledWith('/parents/moi/publicite', {});
+
+  expect(await envoyerRepereMeta()).toBe(false);
+  expect(mockPost).toHaveBeenCalledTimes(1);
+  expect(mockSignalerEssai).not.toHaveBeenCalled(); // pas de « oui » ici : le pixel reste muet
+});
+
+test('un NON à la publicité dans ce navigateur : rien du tout, même pas la demande au serveur', async () => {
+  definirConsentement({ mesure: true, publicite: false });
+  expect(await envoyerRepereMeta()).toBe(false);
+  expect(mockPost).not.toHaveBeenCalled();
+});
+
+test('essai tout juste ouvert : le pixel envoie le StartTrial avec l’identifiant du serveur (dédoublonnage)', async () => {
+  document.cookie = `_fbp=${FBP}; path=/`;
+  definirConsentement({ mesure: false, publicite: true });
+  mockPost.mockImplementationOnce(() => Promise.resolve({ data: { evenementEssai: 'essai-50' } }));
+
+  expect(await envoyerRepereMeta()).toBe(true);
+  expect(mockSignalerEssai).toHaveBeenCalledWith('essai-50');
+  expect(mockSignalerEssai).toHaveBeenCalledTimes(1);
+});
+
+test('réponse vide (essai ancien) : aucun StartTrial navigateur', async () => {
+  document.cookie = `_fbp=${FBP}; path=/`;
+  definirConsentement({ mesure: false, publicite: true });
+  mockPost.mockImplementationOnce(() => Promise.resolve({ status: 204, data: '' }));
+
+  expect(await envoyerRepereMeta()).toBe(true);
+  expect(mockSignalerEssai).not.toHaveBeenCalled();
 });
