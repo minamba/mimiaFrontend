@@ -39,8 +39,28 @@ describe('une consigne ou une question ne bouge pas', () => {
     'Tu as bien écrit « pain » !',
     'Ici, tu l’as écrit « sa ».',
     'Tu avais noté 73.',
+    // Contrôle Ismail #134 : l'inversion et « encore » racontent aussi ce que l'élève a écrit.
+    'As-tu écrit « sa » ?',
+    'Tu as encore écrit « sa ».',
+    'Tu as encore écrit « sa »',
   ])('« %s »', (texte) => {
     expect(masquer(texte)).toBe(texte);
+  });
+});
+
+// Contrôle Ismail #134 : la règle du passé composé ne vise que le PARTICIPE « écrit » précédé d'un auxiliaire.
+// Un infinitif (« à écrire », « a écrire » sans accent), un futur proche ou un impératif fautif restent des consignes.
+describe('#134 — les consignes restent masquées malgré un auxiliaire ou un adverbe voisin', () => {
+  test.each([
+    ['Écris « soixante » sur ton cahier.', 'Écris 🔊 sur ton cahier.'],
+    ['écrit « soixante »', 'écrit 🔊'],
+    ['Tu vas écrire « soixante ».', 'Tu vas écrire 🔊.'],
+    ['Mot à écrire : « soixante »', 'Mot à écrire : 🔊'],
+    ['Mot a écrire : « soixante »', 'Mot a écrire : 🔊'],
+    ['Tu as juste à écrire « soixante »', 'Tu as juste à écrire 🔊'],
+    ['Tu as juste a écrire « soixante »', 'Tu as juste a écrire 🔊'],
+  ])('« %s »', (avant, apres) => {
+    expect(masquer(avant)).toBe(apres);
   });
 });
 

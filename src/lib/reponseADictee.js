@@ -21,8 +21,14 @@ const CONSIGNE = String.raw`(?:moi|le|ce|un|une|la|cette|l|nombre|mot|chiffre|sy
 
 const NOMBRE_EN_LETTRES = String.raw`(?:(?:zéro|zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|et)(?:[-\s]+(?=\S)(?:zéro|zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|et))*)`;
 
-// Le verbe au passé composé (« tu as écrit », « tu n'as pas noté », « il a bien tapé ») raconte ce que l'élève a fait.
-const PASSE_COMPOSE = String.raw`(?<!(?<!\p{L})(?:ai|as|a|avons|avez|ont|avais|avait|aviez)(?:\s+(?:bien|mal|déjà|pas|plutôt|juste|encore|aussi|seulement|toi-même))*\s+)`;
+// Le verbe au passé composé (« tu as écrit », « tu n'as pas écrit », « as-tu écrit ») raconte ce que l'élève a fait.
+// Seul le PARTICIPE « écrit » est concerné (contrôle Ismail #134) : « Tu as juste a écrire « soixante » » (« à » tapé
+// sans accent) ou « Mot a écrire : … » gardent un infinitif, ce sont des consignes. « écrit » sans auxiliaire
+// (impératif fautif « écrit « soixante » ») reste aussi une consigne.
+const ADVERBES_PC = String.raw`(?:\s+(?:bien|mal|déjà|pas|plutôt|juste|encore|aussi|seulement|toi-même))*`;
+const AUXILIAIRE = String.raw`(?:ai|as|a|avons|avez|ont|avais|avait|aviez)`;
+const AUXILIAIRE_INVERSE = String.raw`(?:ai-je|as-tu|a-t-(?:il|elle|on)|avons-nous|avez-vous|ont-(?:ils|elles)|avais-tu|avait-(?:il|elle|on))`;
+const PASSE_COMPOSE = String.raw`(?:(?!écrit(?!\p{L}))|(?<!(?<!\p{L})(?:${AUXILIAIRE}|${AUXILIAIRE_INVERSE})${ADVERBES_PC}\s+))`;
 
 const CHIFFRES = String.raw`\d+(?:[.,]\d+)?`;
 const GUILLEMETS = String.raw`(?:«\s*[^»\n]{1,60}?\s*»|"[^"\n]{1,60}?"|“[^”\n]{1,60}?”)`;
