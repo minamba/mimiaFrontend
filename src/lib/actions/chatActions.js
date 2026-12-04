@@ -18,6 +18,17 @@ export const annoncer = (conversationId, type) => ({
 });
 
 /** Fragment reçu du flux SSE. */
+/**
+ * LE PROFESSEUR QUI SE FIGE (04/12/2026) : la connexion de la réponse est morte sans se fermer (voir `FLUX_MUET_MS`).
+ * PROF_REVIENT : un nouvel essai automatique part (« Le professeur revient… »).
+ * PROF_SILENCIEUX : le nouvel essai a échoué aussi ; l'écran propose « Relancer », qui redispatche l'action gardée.
+ * REPONSE_RECUPEREE : le serveur avait bien fini sa réponse, seule la connexion s'était perdue ; on la reprend
+ * dans l'historique au lieu de la redemander (aucun appel au modèle).
+ */
+export const PROF_REVIENT = 'PROF_REVIENT';
+export const PROF_SILENCIEUX = 'PROF_SILENCIEUX';
+export const REPONSE_RECUPEREE = 'REPONSE_RECUPEREE';
+
 export const MESSAGE_DELTA = 'MESSAGE_DELTA';
 /** Fin du flux : la réponse en cours devient un message définitif. */
 export const MESSAGE_DONE = 'MESSAGE_DONE';

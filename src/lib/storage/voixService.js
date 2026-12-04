@@ -329,6 +329,13 @@ const PRECHARGEMENTS_MAX = 2;
 const DOUBLON_APRES_MS = 1500;
 
 /**
+ * Silence complet (aucun octet) au-delà duquel une synthèse est jugée coupée — voir `diffuser` (04/12/2026). Le
+ * premier son arrive d'ordinaire en moins d'une seconde et demie (DOUBLON_APRES_MS), et le serveur l'envoie ensuite
+ * d'un trait : 8 s de rien, c'est une connexion morte. Un objet modifiable, pour que les tests le raccourcissent.
+ */
+export const delaisVoix = { SYNTHESE_MUETTE_MS: 8000 };
+
+/**
  * CE QU'ON RÉ-ACCUMULE AVANT DE REPRENDRE APRÈS UN TROU, en secondes de son.
  *
  * Camara, le 28/09/2026, avec le professeur d'informatique : « il dit une
@@ -2065,6 +2072,19 @@ class Lecteur {
     const controleur = new AbortController();
     const entete = await enTeteAuth();
 
+    // LE PROFESSEUR QUI SE TAIT (retour d'une maman, 04/12/2026) : « ils n'entendent plus le professeur ». Ni le
+    // `fetch` ni le `read()` n'avaient de délai. Une connexion morte sans fermeture AVANT le premier son laissait
+    // `diffuserAvecDoublon` sans réponse — ses deux requêtes pendues — et toute la file de lecture derrière elle :
+    // plus un mot jusqu'à ce que l'enfant quitte la séance. PENDANT le son, la boucle attendait pour toujours un
+    // morceau qui ne viendrait plus. Désormais, SYNTHESE_MUETTE_MS sans un octet = connexion coupée : avant le premier
+    // son, c'est un échec (nouvel essai, puis voix du navigateur) ; après, le passage s'arrête là et la suite part.
+    let veille = null;
+    const rearmer = () => {
+      clearTimeout(veille);
+      veille = setTimeout(() => controleur.abort(), delaisVoix.SYNTHESE_MUETTE_MS);
+    };
+    rearmer();
+
     const reponse = await fetch(`${API_BASE_URL}/voix/synthese`, {
       method: 'POST',
       signal: controleur.signal,
@@ -2081,6 +2101,7 @@ class Lecteur {
     });
 
     if (!reponse.ok || !reponse.body) {
+      clearTimeout(veille);
       const erreur = new Error(`La synthèse a répondu ${reponse.status}.`);
       erreur.statut = reponse.status;
       throw erreur;
@@ -2112,6 +2133,7 @@ class Lecteur {
         for (;;) {
           const { done, value } = await lecteur.read();
           if (done) break;
+          rearmer();
 
           // L'élève a coupé : inutile de télécharger la suite d'une phrase
           // que plus personne n'entendra.
@@ -2146,6 +2168,7 @@ class Lecteur {
         // plus qu'une phrase écourtée. Seul un échec avant tout son compte.
         echec = erreur;
       } finally {
+        clearTimeout(veille);
         this.passages.delete(passage);
         passage.clore(echec);
         liberer?.();
@@ -2721,7 +2744,25 @@ class Lecteur {
         contexte.addEventListener?.('statechange', surReveil);
         this.finirLecture = surFin;
 
-        if (jeton !== this.jeton) surFin();
+        if (jeton !== this.jeton) {
+          surFin();
+          return;
+        }
+
+        // PERSONNE NE LE RÉVEILLAIT (retour d'une maman, 04/12/2026 : « ils n'entendent plus le professeur »).
+        // Le graphe s'endort EN PLEINE PHRASE quand le système lui prend le son — notification, appel, autre onglet
+        // ou appli, casque qui se déconnecte ; Safari le met alors « interrupted ». La boucle attendait son réveil,
+        // mais rien ne le demandait et le bandeau « clique n'importe où » ne partait qu'au passage SUIVANT, qui ne
+        // venait jamais : silence jusqu'à ce que l'enfant quitte la séance. On demande le réveil tout de suite (sans
+        // geste, Chrome l'accorde à une page déjà touchée), et s'il ne vient pas, on le dit à l'enfant : son clic
+        // réveille le graphe (`reveillerSon`, appelé par l'écran).
+        if (!this.enPause) {
+          this.reveillerSon();
+          setTimeout(() => {
+            if (jeton === this.jeton && !this.enPause
+              && contexte.state !== 'running' && contexte.state !== 'closed') this.surBlocage?.();
+          }, BLOCAGE_CONSTATE_MS);
+        }
       });
     }
 
@@ -3010,6 +3051,18 @@ class Lecteur {
     }
 
     this.libererLaReprise();
+  }
+
+  /**
+   * Réveille le graphe audio endormi par le navigateur (04/12/2026). Appelé au clic de l'enfant et au retour sur
+   * l'onglet : un geste sur la page fait accepter `resume()` partout. Jamais en pause : là, le sommeil est voulu.
+   */
+  reveillerSon() {
+    const contexte = this.contexte;
+    if (!contexte || this.enPause) return;
+    if (contexte.state === 'suspended' || contexte.state === 'interrupted') {
+      contexte.resume?.()?.catch?.(() => {});
+    }
   }
 
   attendreLaReprise() {

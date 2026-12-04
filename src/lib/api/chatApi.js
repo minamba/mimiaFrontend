@@ -6,8 +6,8 @@ export const getConversations = (eleveId) =>
 
 export const creerConversation = (data) => httpClient.post('/conversations', data);
 
-export const getMessages = (conversationId) =>
-  httpClient.get(`/conversations/${conversationId}/messages`);
+export const getMessages = (conversationId, options = {}) =>
+  httpClient.get(`/conversations/${conversationId}/messages`, options);
 
 /** Signale que l'élève quitte le cours : il sera accueilli à son retour. */
 /**
@@ -215,6 +215,12 @@ export const accueilStream = (
 export const annonceStream = (conversationId, type, options) =>
   consommerFlux(`/conversations/${conversationId}/annonce?type=${type}`, null, options);
 
+/**
+ * Délai sans AUCUN octet reçu au-delà duquel la connexion est jugée morte. Le battement du serveur part toutes les
+ * 10 s : 40 s, c'est quatre battements perdus d'affilée. Un objet modifiable, pour que les tests le raccourcissent.
+ */
+export const delaisFlux = { FLUX_MUET_MS: 40000 };
+
 const consommerFlux = async (chemin, corps, {
   onDelta, onErreur, onQuota, onEcheance, onVerdict, signal,
 } = {}) => {
@@ -229,20 +235,62 @@ const consommerFlux = async (chemin, corps, {
   // fonctionnait pour le parent qui teste, et pour personne d'autre.
   const entete = await enTeteAuth();
 
-  const reponse = await fetch(`${API_BASE_URL}${chemin}`, {
-    method: 'POST',
-    headers: avecBillet({
-      'Content-Type': 'application/json',
-      ...(entete ? { Authorization: entete } : {}),
-    }),
-    body: corps ? JSON.stringify(corps) : undefined,
-    signal,
-  });
+  // LE PROFESSEUR QUI SE FIGE (retour d'une maman, 04/12/2026) : « la conversation se figeait, ils n'entendent plus
+  // le professeur ». Ni le `fetch` ni le `read()` n'avaient de délai : une connexion morte sans fermeture (réseau
+  // mobile, wifi qui décroche une seconde, box qui oublie la connexion) laissait la séance suspendue POUR TOUJOURS,
+  // « le professeur écrit » affiché, le micro fermé. Seul remède de l'enfant : quitter et revenir.
+  // Le serveur envoie maintenant un battement (« : ping ») toutes les 10 s, même pendant que le modèle réfléchit :
+  // un silence complet de FLUX_MUET_MS veut donc dire que la connexion est morte. On l'interrompt et on le dit
+  // (erreur nommée `FluxMuet`) : la saga relance une fois, puis propose « Relancer » à l'enfant.
+  const veille = new AbortController();
+  let muet = false;
+  const surAbandon = () => veille.abort();
+  if (signal?.aborted) veille.abort();
+  signal?.addEventListener?.('abort', surAbandon);
 
-  if (!reponse.ok) {
-    throw new Error(`Le serveur a répondu ${reponse.status}.`);
+  let minuteur = null;
+  const rearmer = () => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => {
+      muet = true;
+      veille.abort();
+    }, delaisFlux.FLUX_MUET_MS);
+  };
+
+  try {
+    rearmer();
+
+    const reponse = await fetch(`${API_BASE_URL}${chemin}`, {
+      method: 'POST',
+      headers: avecBillet({
+        'Content-Type': 'application/json',
+        ...(entete ? { Authorization: entete } : {}),
+      }),
+      body: corps ? JSON.stringify(corps) : undefined,
+      signal: veille.signal,
+    });
+
+    if (!reponse.ok) {
+      throw new Error(`Le serveur a répondu ${reponse.status}.`);
+    }
+
+    await lireFlux(reponse, {
+      onDelta, onErreur, onQuota, onEcheance, onVerdict, rearmer,
+    });
+  } catch (erreur) {
+    if (muet && !signal?.aborted) {
+      throw Object.assign(new Error('Le professeur ne répond plus.'), { name: 'FluxMuet' });
+    }
+    throw erreur;
+  } finally {
+    clearTimeout(minuteur);
+    signal?.removeEventListener?.('abort', surAbandon);
   }
+};
 
+const lireFlux = async (reponse, {
+  onDelta, onErreur, onQuota, onEcheance, onVerdict, rearmer,
+}) => {
   const reader = reponse.body.getReader();
 
   // INTERROMPRE UNE REQUÊTE REJETTE DEUX PROMESSES, PAS UNE.
@@ -270,6 +318,8 @@ const consommerFlux = async (chemin, corps, {
     const { done, value } = await reader.read();
     if (done) break;
 
+    // Chaque octet reçu — battement compris — prouve que la connexion vit.
+    rearmer();
     tampon += decoder.decode(value, { stream: true });
 
     const evenements = tampon.split('\n\n');
