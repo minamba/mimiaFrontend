@@ -15,6 +15,7 @@ import ColonneModeles from './ColonneModeles';
 import LegendeVariables from './LegendeVariables';
 import PlanificationModele from './PlanificationModele';
 import { AIDE_CASE_PROMOTION } from '../lib/casePromotion';
+import { AIDE_CODE_PROMO, emploieCodePromo, siCodePromo } from '../lib/codePromo';
 import { avecMarqueur as avecMarqueurHtml, estHtmlComplet, sansMarqueur } from '../lib/htmlComplet';
 import ApercuCourriel from './ApercuCourriel';
 import CarteExpediteur from './CarteExpediteur';
@@ -73,6 +74,8 @@ const MOTIF_LIEN_DESINSCRIPTION = /\{\{\s*(lien_desinscription|liendesinscriptio
 export default function Diffusion({ nombreParents }) {
   // LA CASE « PROMOTION » : décochée par défaut, et à chaque message choisi ou nouveau.
   const [promotion, setPromotion] = useState(false);
+  // Le code promo Stripe (05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
+  const [codePromo, setCodePromo] = useState('');
 
   // LES GROUPES DE PARENTS (Camara, 04/12/2026) : aucun coché = tous les parents ; plusieurs = un parent reçoit le
   // message s'il est dans au moins un. Chaque groupe montre combien de parents il compte (case « Promotion » comprise).
@@ -220,7 +223,10 @@ export default function Diffusion({ nombreParents }) {
       if (modele) {
         // Ce qui est tapé d'abord : l'aperçu montre ce qui est enregistré.
         await enregistrer();
-        const { data } = await (promotion ? apercuModeleMail(modele.id, { mode: 'offres' }) : apercuModeleMail(modele.id));
+        const { data } = await apercuModeleMail(modele.id, {
+          ...(promotion ? { mode: 'offres' } : {}),
+          ...siCodePromo(codePromo),
+        });
         setApercu(data);
       } else {
         const { data } = await (promotion ? apercuDiffusion(composition, { mode: 'offres' }) : apercuDiffusion(composition));
@@ -249,6 +255,9 @@ export default function Diffusion({ nombreParents }) {
   // tous (le serveur le refuse aussi).
   const lienSansPromotion = !promotion && [sujet, titre, texte].some((t) => MOTIF_LIEN_DESINSCRIPTION.test(t ?? ''));
 
+  // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et vérifie le code chez Stripe).
+  const codePromoManquant = !cadreAutomatique && emploieCodePromo(sujet, titre, texte) && codePromo.trim() === '';
+
   const envoyer = async () => {
     setEnvoi(true);
     setErreur(null);
@@ -262,9 +271,10 @@ export default function Diffusion({ nombreParents }) {
       if (id) await enregistrer();
       else id = await creer();
 
-      await diffuserModeleMail(id, { mode: promotion ? 'offres' : undefined, groupes: groupesCoches });
+      await diffuserModeleMail(id, { mode: promotion ? 'offres' : undefined, groupes: groupesCoches, ...siCodePromo(codePromo) });
       setConfirme(false);
       setPromotion(false);
+      setCodePromo('');
       setGroupesCoches([]);
 
       const { data } = await getEtatDiffusion();
@@ -284,6 +294,7 @@ export default function Diffusion({ nombreParents }) {
     setErreur(null);
     setConfirme(false);
     setPromotion(false);
+    setCodePromo('');
     setGroupesCoches([]);
     setCreationAuto(false);
     selectionner(id).catch(() => setErreur("Le template n'a pas pu être ouvert."));
@@ -294,6 +305,7 @@ export default function Diffusion({ nombreParents }) {
   const nouveau = () => {
     setConfirme(false);
     setPromotion(false);
+    setCodePromo('');
     setGroupesCoches([]);
     setErreur(null);
     deselectionner();
@@ -617,6 +629,28 @@ export default function Diffusion({ nombreParents }) {
                   Cochez «&nbsp;Promotion&nbsp;», ou retirez cette variable pour l’envoyer à tous.
                 </p>
               )}
+
+              {/* LE CODE PROMO (Min's, 05/12/2026) : lu chez Stripe, jamais recopié à la main dans le texte. */}
+              <div className="champ diffusion__code-promo">
+                <label htmlFor="dif-code-promo">Code promo</label>
+                <input
+                  id="dif-code-promo"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={64}
+                  placeholder="NOEL20"
+                  value={codePromo}
+                  disabled={envoi}
+                  onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
+                />
+                <span className="champ__aide">{AIDE_CODE_PROMO}</span>
+              </div>
+              {codePromoManquant && (
+                <p className="diffusion__lien-offre" role="alert">
+                  Ce message affiche un code promo&nbsp;: saisissez le code (tel qu’il existe dans Stripe) pour l’envoyer.
+                </p>
+              )}
             </div>
           )}
 
@@ -692,7 +726,7 @@ export default function Diffusion({ nombreParents }) {
                   type="button"
                   className="btn btn--compact btn--danger"
                   disabled={envoi || enCours || nombreDestinataires === null || nombreDestinataires === 0
-                    || lienSansPromotion}
+                    || lienSansPromotion || codePromoManquant}
                   onClick={envoyer}
                 >
                   {envoi ? 'Lancement…' : `Confirmer l’envoi à ${libelleDestinataires} parent(s)`}
@@ -710,7 +744,7 @@ export default function Diffusion({ nombreParents }) {
               <button
                 type="button"
                 className="btn btn--compact diffusion__envoi"
-                disabled={!pret || enCours || lienSansPromotion}
+                disabled={!pret || enCours || lienSansPromotion || codePromoManquant}
                 onClick={() => setConfirme(true)}
               >
                 {libelleEnvoi}

@@ -19,6 +19,7 @@ import CarteExpediteur from './CarteExpediteur';
 import ChampAdresses, { adressesValides, lireAdresses } from './ChampAdresses';
 import useContactsEquipe from '../lib/hooks/useContactsEquipe';
 import ColonneModeles from './ColonneModeles';
+import { AIDE_CODE_PROMO, emploieCodePromo, siCodePromo } from '../lib/codePromo';
 import SectionMail from './SectionMail';
 
 const REGEX_MAIL = /^\S+@\S+\.\S+$/;
@@ -125,6 +126,8 @@ export default function MessageParent({
   // parent choisi. Cochée, une offre : seulement à un parent qui a accepté les offres, sans copie, avec le lien pour se
   // désinscrire — contrôlé par le serveur, qui ne le fait que pour un template (sans template, il en crée un).
   const [promotion, setPromotion] = useState(false);
+  // Le code promo Stripe (05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
+  const [codePromo, setCodePromo] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [enregistrementEnCours, setEnregistrementEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -318,7 +321,11 @@ export default function MessageParent({
   // partirait brut, ou le serveur le refuse pour un template). Même motif que le serveur et que la diffusion.
   const lienSansPromotion = !promotion
     && [sujet, titre, texte].some((t) => /\{\{\s*(lien_desinscription|liendesinscription)\s*\}\}/i.test(t ?? ''));
-  const pret = adresseValide && contenuPret && adressesValides(copies) && adressesValides(cachees) && !lienSansPromotion;
+  // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le vérifie chez Stripe).
+  const avecCodePromo = emploieCodePromo(sujet, titre, texte);
+  const codePromoManquant = avecCodePromo && codePromo.trim() === '';
+  const pret = adresseValide && contenuPret && adressesValides(copies) && adressesValides(cachees) && !lienSansPromotion
+    && !codePromoManquant;
   const nombreCopies = copies.length + cachees.length;
   const suggestions = useMemo(
     () => [...equipe, ...(parents ?? []).map((p) => ({ nom: nomAffiche(p), mail: p.mail }))],
@@ -335,7 +342,7 @@ export default function MessageParent({
         await enregistrer();
         // LE PARENT CHOISI (04/12/2026) : un template « Paiement refusé » se prévisualise avec SES valeurs.
         ({ data: html } = await apercuModeleMail(modele.id, {
-          signature: true, boite, promotion, destinataire: destinataire.trim() || undefined,
+          signature: true, boite, promotion, destinataire: destinataire.trim() || undefined, ...siCodePromo(codePromo),
         }));
       } else {
         ({ data: html } = await apercuDiffusion(composition, { signature: true, boite, mode: promotion ? 'offres' : undefined }));
@@ -377,11 +384,12 @@ export default function MessageParent({
       let reponse;
       if (modele) {
         await enregistrer();
-        reponse = await envoyerModeleParent(modele.id, adresse, boite, { cc: copies, cci: cachees, promotion });
-      } else if (promotion) {
+        reponse = await envoyerModeleParent(modele.id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
+      } else if (promotion || avecCodePromo) {
         // UNE PROMOTION PASSE TOUJOURS PAR UN TEMPLATE : c'est là que le serveur contrôle le consentement du parent.
+        // Un code promo aussi (05/12/2026) : c'est là que le serveur le vérifie chez Stripe et remplit ses variables.
         const id = await creer();
-        reponse = await envoyerModeleParent(id, adresse, boite, { cc: copies, cci: cachees, promotion });
+        reponse = await envoyerModeleParent(id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
         await deselectionner();
       } else {
         reponse = await envoyerMailParent({ ...composition, destinataire: adresse, cc: copies, cci: cachees }, boite);
@@ -425,6 +433,7 @@ export default function MessageParent({
     setErreur(null);
     setConfirme(false);
     setPromotion(false);
+    setCodePromo('');
     await nouveauBrouillon();
     selectionner(id).catch(() => setErreur("Le template n'a pas pu être ouvert."));
   };
@@ -657,6 +666,28 @@ export default function MessageParent({
             <p className="diffusion__lien-offre" role="alert">
               Ce message contient <code>{'{{lien_desinscription}}'}</code>&nbsp;: c’est une offre.
               Cochez «&nbsp;Promotion&nbsp;», ou retirez cette variable.
+            </p>
+          )}
+
+          {/* LE CODE PROMO (Min's, 05/12/2026) : lu chez Stripe, jamais recopié à la main dans le texte. */}
+          <div className="champ diffusion__code-promo">
+            <label htmlFor="mp-code-promo">Code promo</label>
+            <input
+              id="mp-code-promo"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={64}
+              placeholder="NOEL20"
+              value={codePromo}
+              disabled={envoi}
+              onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
+            />
+            <span className="champ__aide">{AIDE_CODE_PROMO}</span>
+          </div>
+          {codePromoManquant && (
+            <p className="diffusion__lien-offre" role="alert">
+              Ce message affiche un code promo&nbsp;: saisissez le code (tel qu’il existe dans Stripe) pour l’envoyer.
             </p>
           )}
         </div>

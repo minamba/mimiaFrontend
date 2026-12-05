@@ -16708,6 +16708,10 @@ html.defilement-bloque body {
 
 .diffusion__promotion-case input { width: 18px; height: 18px; margin: 0; flex: none; }
 
+/* LE CODE PROMO (Min's, 05/12/2026) : sous la case « Promotion », un champ court. */
+.diffusion__code-promo { margin: 10px 0 0; }
+.diffusion__code-promo input { max-width: 260px; text-transform: uppercase; letter-spacing: 0.04em; }
+
 /* LE MODE « HTML COMPLET » (Min's, 24/11/2026) : la case au-dessus du champ,
    et un champ en chasse fixe pour relire un HTML collé. */
 .diffusion__html {

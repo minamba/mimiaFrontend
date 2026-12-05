@@ -776,20 +776,24 @@ export const supprimerModeleMail = (id) => httpClient.delete(`/admin/modeles-mai
 
 /** Le template rendu en HTML, tel qu'il est enregistré. */
 export const apercuModeleMail = (id, {
-  signature = false, boite = undefined, mode = undefined, promotion = false, destinataire = undefined,
+  signature = false, boite = undefined, mode = undefined, promotion = false, destinataire = undefined, codePromo = undefined,
 } = {}) =>
   httpClient.post(`/admin/modeles-mail/${id}/apercu`, null, {
     responseType: 'text',
     // `promotion` (20/11/2026) : l'aperçu d'un template envoyé à un parent avec la case « Promotion » cochée.
     // `destinataire` (04/12/2026) : le parent choisi, pour les vraies valeurs du template « Paiement refusé ».
-    params: signature
-      ? {
-        signature: true,
-        ...(promotion ? { promotion: true } : {}),
-        ...(destinataire ? { destinataire } : {}),
-        ...parBoite(boite),
-      }
-      : (mode ? { mode } : undefined),
+    // `codePromo` (05/12/2026) : le code promo Stripe saisi, pour les vraies valeurs de {{remise}}, {{code_promo}}…
+    params: {
+      ...(signature
+        ? {
+          signature: true,
+          ...(promotion ? { promotion: true } : {}),
+          ...(destinataire ? { destinataire } : {}),
+          ...parBoite(boite),
+        }
+        : (mode ? { mode } : {})),
+      ...(codePromo && codePromo.trim() ? { codePromo: codePromo.trim() } : {}),
+    },
   });
 
 /**
@@ -798,10 +802,12 @@ export const apercuModeleMail = (id, {
  * Sans mode (20/11/2026) : le « Message de diffusion », une information à TOUS les parents joignables. `mode: 'offres'`
  * (case « Promotion » cochée) : seulement aux parents qui ont accepté les offres, avec un lien pour se désinscrire.
  */
-export const diffuserModeleMail = (id, { mode = undefined, groupes = [] } = {}) => {
+export const diffuserModeleMail = (id, { mode = undefined, groupes = [], codePromo = undefined } = {}) => {
   const params = {};
   if (mode) params.mode = mode;
   if (groupes.length > 0) params.segments = groupes.join(',');
+  // Le code promo Stripe (05/12/2026) : vérifié par le serveur avant le départ, le même pour tous les parents.
+  if (codePromo && codePromo.trim()) params.codePromo = codePromo.trim();
   return httpClient.post(`/admin/modeles-mail/${id}/diffusion`, null, { params });
 };
 
@@ -809,8 +815,14 @@ export const diffuserModeleMail = (id, { mode = undefined, groupes = [] } = {}) 
  * Envoie un template à UN parent. `promotion` (20/11/2026) : la case « Promotion » — seulement à un parent qui a
  * accepté les offres, sans copie, avec le lien pour se désinscrire. Sans elle, une correspondance.
  */
-export const envoyerModeleParent = (id, destinataire, boite = undefined, { cc = [], cci = [], promotion = false } = {}) =>
-  httpClient.post(`/admin/modeles-mail/${id}/envoi-parent`, { destinataire, cc, cci, promotion }, { params: parBoite(boite) });
+export const envoyerModeleParent = (id, destinataire, boite = undefined, {
+  cc = [], cci = [], promotion = false, codePromo = undefined,
+} = {}) =>
+  httpClient.post(
+    `/admin/modeles-mail/${id}/envoi-parent`,
+    { destinataire, cc, cci, promotion, ...(codePromo && codePromo.trim() ? { codePromo: codePromo.trim() } : {}) },
+    { params: parBoite(boite) },
+  );
 
 /**
  * Programme un courriel automatique :
