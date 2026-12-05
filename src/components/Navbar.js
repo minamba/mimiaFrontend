@@ -143,17 +143,25 @@ export default function Navbar() {
             <Link
               to="/tarifs"
               className="btn-ghost navbar__lien-direct navbar__lien-direct--tarifs"
+              /* Sous 380 px, « Tarifs » n'est plus qu'une icône (App.css) : le nom accessible reste « Tarifs ». */
+              aria-label="Tarifs"
             >
               <svg className="navbar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a1.5 1.5 0 0 1 1.06.44l7 7a1.5 1.5 0 0 1 0 2.12l-8.1 8.1a1.5 1.5 0 0 1-2.12 0l-7-7A1.5 1.5 0 0 1 3 12.6Z" /><circle cx="8" cy="8" r="1.6" /></svg>
-              Tarifs
+              <span className="navbar__lien-texte">Tarifs</span>
             </Link>
           )}
           {/* LA PORTE DES ENFANTS, À CÔTÉ DE CELLE DES PARENTS.
               Un enfant qui arrive sur mimia.fr ne doit pas avoir à comprendre
               que « Connexion » n'est pas pour lui. */}
-          <Link to="/code" className="btn-ghost navbar__lien-direct">
+          <Link
+            to="/code"
+            className="btn-ghost navbar__lien-direct navbar__lien-direct--code"
+            /* Sur téléphone, dans la barre qui porte la pilule, « J'ai un code » n'est plus qu'une icône (App.css,
+               planche de Slimane validée par Min's le 05/12) : le nom accessible reste « J'ai un code ». */
+            aria-label="J’ai un code"
+          >
             <svg className="navbar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" /></svg>
-            J’ai un code
+            <span className="navbar__lien-texte">J’ai un code</span>
           </Link>
           <button
             type="button"

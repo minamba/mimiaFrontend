@@ -46709,15 +46709,31 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   .navbar__right .navbar__connexion { width: 32px; }
 }
 
-/* SUR PETIT TÉLÉPHONE (≤ 480 px), LA BARRE QUI PORTE LA PILULE SE RESSERRE pour tenir sur une ligne sans grandir :
-   le logo passe à son seul pictogramme (le livre ouvert, rogné à gauche de l'image), les gouttières se resserrent,
-   et le bouton de thème s'efface (seulement dans cette barre-là ; il est déjà masqué en Blue Sky). « Tarifs » et
-   « J'ai un code » gardent leur texte : le second est la seule porte des enfants. Mesuré à 360 px. */
+/* SUR PETIT TÉLÉPHONE (≤ 480 px), LA BARRE QUI PORTE LA PILULE TIENT SUR UNE LIGNE SANS GRANDIR — planche de
+   Slimane validée par Min's le 05/12/2026 : le logo garde son texte « mimia.fr » ; « J'ai un code » passe à son icône
+   (32 × 32, comme Connexion ; nom accessible par aria-label dans Navbar.js) et le bouton de thème s'efface (il est
+   déjà masqué en Blue Sky). Mesuré : à 390 px, la pilule s'arrête vers 370 px et l'en-tête garde 57 px. */
 @media (max-width: 480px) {
-  .navbar.navbar--essai { padding-left: 10px; padding-right: 10px; gap: 8px; }
-  .navbar--essai .navbar__brand { flex: 0 0 auto; }
-  .navbar--essai .navbar__logo { width: 34px; height: 30px; object-fit: cover; object-position: left center; }
-  .navbar--essai .navbar__right { gap: 5px; }
-  .navbar--essai .navbar__right > .navbar__essai { padding-left: 9px; padding-right: 9px; }
+  .navbar--essai .navbar__right .navbar__lien-direct--code {
+    justify-content: center;
+    width: 32px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .navbar--essai .navbar__right .navbar__lien-direct--code .navbar__icone { display: block; margin-right: 0; }
+  .navbar--essai .navbar__lien-direct--code .navbar__lien-texte { display: none; }
   .navbar--essai .navbar__right .navbar__theme { display: none; }
+}
+
+/* SOUS 380 PX, « TARIFS » PASSE AUSSI À SON ICÔNE (32 × 32, nom accessible par aria-label). Sans cela la barre
+   débordait déjà en ligne à 360 px (Connexion finissait à 373 px). Toutes les barres de visiteur, pilule ou non. */
+@media (max-width: 379px) {
+  .navbar__right .navbar__lien-direct--tarifs {
+    justify-content: center;
+    width: 32px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .navbar__right .navbar__lien-direct--tarifs .navbar__icone { display: block; margin-right: 0; }
+  .navbar__lien-direct--tarifs .navbar__lien-texte { display: none; }
 }

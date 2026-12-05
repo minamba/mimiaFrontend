@@ -9,6 +9,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Navbar from '../components/Navbar';
 import Accueil from '../components/Accueil';
 import { getMonQuota } from '../lib/api/abonnementApi';
+import { login } from '../lib/actions/authActions';
 
 const mockDispatch = jest.fn();
 let mockAuth = { authentifie: false, estAdmin: false, utilisateur: null, error: null };
@@ -70,6 +71,23 @@ describe('visiteur non connecté', () => {
     render(<Navbar />);
     const connexion = screen.getByRole('button', { name: 'Connexion' });
     expect(connexion).toHaveAttribute('aria-label', 'Connexion');
+  });
+
+  it('les 3 icônes de la barre (Tarifs, J’ai un code, Connexion) gardent leur nom accessible', () => {
+    render(<Navbar />);
+    expect(screen.getByRole('link', { name: 'Tarifs' })).toHaveAttribute('href', '/tarifs');
+    expect(screen.getByRole('link', { name: 'J’ai un code' })).toHaveAttribute('href', '/code');
+    expect(screen.getByRole('button', { name: 'Connexion' })).toBeInTheDocument();
+    // Le texte reste dans un span que le CSS masque : les icônes sont du trait décoratif (aria-hidden).
+    expect(document.querySelectorAll('.navbar__right a svg[aria-hidden="true"]')).toHaveLength(2);
+  });
+
+  it('clic sur l’icône Connexion = la connexion d’avant (login simple, sans inscription ni intention d’essai)', () => {
+    render(<Navbar />);
+    fireEvent.click(screen.getByRole('button', { name: 'Connexion' }));
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
+    expect(mockDispatch.mock.calls[0][0]).toEqual(login());
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('le clic fait EXACTEMENT le geste du bouton du héros', () => {
