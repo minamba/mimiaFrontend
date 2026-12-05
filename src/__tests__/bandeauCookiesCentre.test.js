@@ -65,6 +65,12 @@ test('fenêtre centrée, modale, sur un voile, avec le texte validé', () => {
   const accepter = screen.getByRole('button', { name: 'Tout accepter' });
   expect(refuser).toHaveClass('cookies__bouton');
   expect(accepter).toHaveClass('cookies__bouton');
+  // Min's 4559 : « Tout accepter » garde l'orange du site (btn), « Tout refuser »
+  // la pilule marron (btn-ghost) ; côte à côte, dans le même rang.
+  expect(accepter).toHaveClass('btn', 'btn--principal');
+  expect(refuser).toHaveClass('btn-ghost');
+  expect(refuser).not.toHaveClass('btn');
+  expect(refuser.parentElement).toBe(accepter.parentElement);
   expect(screen.getByRole('link', { name: 'En savoir plus' })).toHaveAttribute('href', '/confidentialite');
   expect(screen.getByRole('button', { name: 'Choisir' })).toBeInTheDocument();
 });

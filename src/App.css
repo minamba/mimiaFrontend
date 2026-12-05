@@ -35833,6 +35833,11 @@ body:has(.cookies-voile) { overflow: hidden; }
 
 .cookies--centre .cookies__titre { font-size: 17px; }
 
+/* Min's 4559 : « Tout accepter » orange, « Tout refuser » pilule marron, mais
+   le refus ne doit être ni plus petit ni moins lisible. La DA met le libellé
+   d'un btn-ghost en 600 et celui d'un btn en 700 : même graisse pour les deux. */
+.cookies .cookies__actions .cookies__bouton { font-weight: 700; }
+
 /* « En savoir plus » et « Choisir » : deux liens discrets, côte à côte. */
 .cookies__liens {
   display: flex;
