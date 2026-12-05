@@ -277,7 +277,7 @@ section .tarifs__mention-prix { font-size: 14px; }
   max-width: calc(100% - 8px);
   min-height: 34px;
   box-sizing: border-box;
-  margin: -6px auto 12px;
+  margin: 6px auto 12px;
   padding: 5px 16px;
   border: 1px solid color-mix(in srgb, var(--corail) 55%, transparent);
   border-radius: 999px;
@@ -312,5 +312,5 @@ section .tarifs__mention-prix { font-size: 14px; }
 .page--tarifs-illu > .tarifs-essai-ligne .tarifs-essai-ligne__lien:disabled { opacity: 0.6; cursor: default; }
 
 @media (max-width: 480px) {
-  .page--tarifs-illu > .tarifs-essai-ligne { padding: 6px 14px; border-radius: 18px; font-size: 13.5px; }
+  .page--tarifs-illu > .tarifs-essai-ligne { padding: 6px 12px; border-radius: 18px; font-size: 13px; }
 }
