@@ -17,11 +17,11 @@ export const AIDE_CODE_PROMO = 'Facultatif. Un code choisi ajoute de lui-même a
   + 'un code d’essai, ne le reçoit pas.';
 
 /**
- * CODE CHOISI ⇒ CASE « PROMOTION » COCHÉE (question 4611 à Min's, en attente) : un code promo fait d'un mail de service un
+ * CODE CHOISI ⇒ CASE « PROMOTION » COCHÉE (OUI de Min's, 4622, 05/12/2026) : un code promo fait d'un mail de service un
  * mail commercial (règle du 19/11 : seulement aux parents qui ont accepté les offres). `true` = la case se coche d'elle-même
  * quand un code est choisi (l'admin peut encore la décocher) ; `false` = comportement d'avant.
  */
-export const PROMOTION_AVEC_CODE = false;
+export const PROMOTION_AVEC_CODE = true;
 
 /** `{ codePromo }` s'il est saisi, sinon rien : les appels sans code restent ceux d'avant. */
 export const siCodePromo = (code) => (code && code.trim() ? { codePromo: code.trim() } : {});

@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Diffusion from '../components/Diffusion';
+import MessageParent from '../components/MessageParent';
 import * as api from '../lib/api/adminApi';
 import {
-  emploieCodePromo, estEnvoyable, estPourTousLesParents, libelleCodePromo, siCodePromo,
+  PROMOTION_AVEC_CODE, emploieCodePromo, estEnvoyable, estPourTousLesParents, libelleCodePromo, siCodePromo,
 } from '../lib/codePromo';
 
 jest.mock('../lib/api/adminApi');
@@ -67,13 +68,14 @@ test('sans code l’envoi est bloqué ; avec code, l’aperçu et l’envoi le t
   fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: 'NOEL20' } });
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
+  // Code choisi ⇒ case « Promotion » cochée (OUI de Min's 4622) : l'aperçu et l'envoi partent en mode « offres ».
   fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
-  await waitFor(() => expect(api.apercuModeleMail).toHaveBeenCalledWith(9, { codePromo: 'NOEL20' }));
+  await waitFor(() => expect(api.apercuModeleMail).toHaveBeenCalledWith(9, { mode: 'offres', codePromo: 'NOEL20' }));
 
-  fireEvent.click(await screen.findByRole('button', { name: /Envoyer à tous les parents/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Envoyer aux 3 parents qui ont accepté les offres/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmer l’envoi à 3 parent(s)' }));
   await waitFor(() => expect(api.diffuserModeleMail)
-    .toHaveBeenCalledWith(9, { mode: undefined, groupes: [], codePromo: 'NOEL20' }));
+    .toHaveBeenCalledWith(9, { mode: 'offres', groupes: [], codePromo: 'NOEL20' }));
 });
 
 test('codes envoyables et libellés repris de l’appli', () => {
@@ -85,4 +87,43 @@ test('codes envoyables et libellés repris de l’appli', () => {
   expect(libelleCodePromo(CODES[0])).toBe('NOEL20 — 20 % sur une seule facture');
   expect(libelleCodePromo({ code: 'X', pourcentage: 10, duree: 'repeating', dureeMois: 3 })).toBe('X — 10 % pendant 3 mois');
   expect(libelleCodePromo(CODES[3])).toBe('ZOE — 30 % tant que l’abonnement dure');
+});
+
+/**
+ * CODE CHOISI ⇒ CASE « PROMOTION » COCHÉE (OUI de Min's, 4622, 05/12/2026) : un code promo fait du mail une offre ;
+ * la case se coche d'elle-même au choix du code, et l'admin peut encore la décocher.
+ */
+test('le drapeau est allumé', () => {
+  expect(PROMOTION_AVEC_CODE).toBe(true);
+});
+
+test('diffusion : choisir un code coche « Promotion » ; l’admin peut la décocher', async () => {
+  render(<Diffusion nombreParents={3} />);
+  fireEvent.click(await screen.findByRole('button', { name: /^Offre Noël/ }));
+  await screen.findByText('Vous avez choisi un template');
+  await screen.findByText(/^NOEL20 — /);
+
+  const caseOffre = screen.getByRole('checkbox', { name: 'Promotion' });
+  expect(caseOffre).not.toBeChecked();
+  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: 'NOEL20' } });
+  expect(caseOffre).toBeChecked();
+
+  fireEvent.click(caseOffre);
+  expect(caseOffre).not.toBeChecked();
+  // Revenir à « Aucun code » ne recoche rien.
+  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: '' } });
+  expect(caseOffre).not.toBeChecked();
+});
+
+test('écrire à un parent : choisir un code coche « Promotion » ; l’admin peut la décocher', async () => {
+  render(<MessageParent parents={[]} />);
+  await screen.findByText(/^ESSAI10 — /);
+
+  const caseOffre = screen.getByRole('checkbox', { name: 'Promotion' });
+  expect(caseOffre).not.toBeChecked();
+  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: 'ESSAI10' } });
+  expect(caseOffre).toBeChecked();
+
+  fireEvent.click(caseOffre);
+  expect(caseOffre).not.toBeChecked();
 });
