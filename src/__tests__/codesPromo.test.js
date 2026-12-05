@@ -40,6 +40,7 @@ test('les résumés disent la durée et à qui le code s’adresse', () => {
   expect(resumePortee({ portee: 'formules', formules: ['SOLO', 'DUO'] }, donnees.formules)).toBe('Solo, Duo');
   expect(resumePortee({ portee: 'parent', parentLibelle: 'Djenny L.' })).toBe('Djenny L.');
   expect(resumePortee({ portee: 'tous' })).toBe('Tous les parents');
+  expect(resumePortee({ portee: 'essai' })).toBe('Les parents en essai');
 });
 
 test('l’onglet liste les codes et les réglages du parrainage', async () => {

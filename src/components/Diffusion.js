@@ -77,7 +77,6 @@ export default function Diffusion({ nombreParents }) {
   // LA CASE « PROMOTION » : décochée par défaut, et à chaque message choisi ou nouveau.
   const [promotion, setPromotion] = useState(false);
   // Le code promo de l'appli (Admin › Codes promo, 05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
-  const [codePromo, setCodePromo] = useState('');
 
   // LES GROUPES DE PARENTS (Camara, 04/12/2026) : aucun coché = tous les parents ; plusieurs = un parent reçoit le
   // message s'il est dans au moins un. Chaque groupe montre combien de parents il compte (case « Promotion » comprise).
@@ -93,6 +92,8 @@ export default function Diffusion({ nombreParents }) {
     description, setDescription,
     sujet, setSujet,
     titre, setTitre,
+    // LE CODE PROMO VIT DANS LE TEMPLATE (05/12/2026) : enregistré avec lui, retrouvé à la réouverture.
+    codePromo, setCodePromo,
     texte, setTexte,
     images, documents,
     zoneTexte,
@@ -261,7 +262,7 @@ export default function Diffusion({ nombreParents }) {
   const avecCodePromo = !cadreAutomatique && emploieCodePromo(sujet, titre, texte);
   const codePromoManquant = avecCodePromo && codePromo.trim() === '';
   // Les codes actifs proposés ; ceux réservés à un parent précis ne partent jamais en diffusion.
-  const codesActifs = useCodesPromoActifs(avecCodePromo, true);
+  const codesActifs = useCodesPromoActifs(true, true, true);
 
   const envoyer = async () => {
     setEnvoi(true);
@@ -279,7 +280,6 @@ export default function Diffusion({ nombreParents }) {
       await diffuserModeleMail(id, { mode: promotion ? 'offres' : undefined, groupes: groupesCoches, ...siCodePromo(codePromo) });
       setConfirme(false);
       setPromotion(false);
-      setCodePromo('');
       setGroupesCoches([]);
 
       const { data } = await getEtatDiffusion();
@@ -299,7 +299,6 @@ export default function Diffusion({ nombreParents }) {
     setErreur(null);
     setConfirme(false);
     setPromotion(false);
-    setCodePromo('');
     setGroupesCoches([]);
     setCreationAuto(false);
     selectionner(id).catch(() => setErreur("Le template n'a pas pu être ouvert."));
@@ -310,7 +309,6 @@ export default function Diffusion({ nombreParents }) {
   const nouveau = () => {
     setConfirme(false);
     setPromotion(false);
-    setCodePromo('');
     setGroupesCoches([]);
     setErreur(null);
     deselectionner();
@@ -638,21 +636,20 @@ export default function Diffusion({ nombreParents }) {
               {/* LE CODE PROMO (Min's, 05/12/2026) : lu dans Admin › Codes promo, jamais recopié à la main dans le texte. */}
               <div className="champ diffusion__code-promo">
                 <label htmlFor="dif-code-promo">Code promo</label>
-                <input
+                {/* UN SÉLECTEUR, PAS UN CHAMP À TAPER (Camara, 05/12/2026) : les codes actifs valables pour tous. */}
+                <select
                   id="dif-code-promo"
-                  type="text"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={64}
-                  placeholder="NOEL20"
-                  list="dif-codes-promo-actifs"
                   value={codePromo}
                   disabled={envoi}
                   onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
-                />
-                <datalist id="dif-codes-promo-actifs">
+                >
+                  <option value="">Aucun code</option>
+              {/* Un code enregistré dans le template mais éteint, expiré ou supprimé depuis : montré, l'envoi le refusera. */}
+              {codePromo && !codesActifs.some((c) => c.code === codePromo) && (
+                <option value={codePromo}>{codePromo} — n’est plus actif</option>
+              )}
                   {codesActifs.map((c) => <option key={c.id} value={c.code}>{libelleCodePromo(c)}</option>)}
-                </datalist>
+                </select>
                 <span className="champ__aide">{AIDE_CODE_PROMO}</span>
               </div>
               {codePromoManquant && (

@@ -686,12 +686,18 @@ const estFichier = (f) => typeof File !== 'undefined' && f instanceof File;
 /** Le message rendu en HTML, sans destinataire. */
 /** `signature` (17/10/2026) : l'aperçu d'« Écrire à un parent » porte la signature de l'expéditeur. */
 /** `mode` (20/11/2026) : 'offres' (case « Promotion » cochée) montre le lien de désinscription et le pied d'une offre ; sans mode, un message de diffusion (information, sans lien). */
-export const apercuDiffusion = (composition, { signature = false, boite = undefined, mode = undefined } = {}) =>
-  httpClient.post('/admin/diffusion/apercu', corpsDiffusion(composition), {
+export const apercuDiffusion = (
+  composition, { signature = false, boite = undefined, mode = undefined, codePromo = undefined } = {},
+) => {
+  // Avec la signature, `mode: 'offres'` : l'aperçu d'un message à un parent case « Promotion » cochée (20/11/2026).
+  const params = signature ? { signature: true, ...(mode ? { mode } : {}), ...parBoite(boite) } : (mode ? { mode } : {});
+  // LE CODE PROMO DANS L'APERÇU SANS TEMPLATE (05/12/2026) : le serveur remplit {{code_promo}}, {{remise}}…
+  if (codePromo) params.codePromo = codePromo;
+  return httpClient.post('/admin/diffusion/apercu', corpsDiffusion(composition), {
     responseType: 'text',
-    // Avec la signature, `mode: 'offres'` : l'aperçu d'un message à un parent case « Promotion » cochée (20/11/2026).
-    params: signature ? { signature: true, ...(mode ? { mode } : {}), ...parBoite(boite) } : (mode ? { mode } : undefined),
+    params: Object.keys(params).length > 0 ? params : undefined,
   });
+};
 
 // `lancerDiffusion` (POST /admin/diffusion, envoi libre à tous) est supprimé avec sa route (revue d'Omar du lot v4,
 // 20/11/2026) : la diffusion part par `diffuserModeleMail`, qui porte la case « Promotion ».
@@ -752,6 +758,8 @@ export const creerModeleMail = (composition) => {
   corps.append('nature', composition.nature ?? 'Diffusion');
   if (composition.nom) corps.append('nom', composition.nom);
   if (composition.description) corps.append('description', composition.description);
+  // Le code promo choisi (05/12/2026) : enregistré avec le template.
+  if (composition.codePromo) corps.append('codePromo', composition.codePromo);
 
   return httpClient.post('/admin/modeles-mail', corps);
 };

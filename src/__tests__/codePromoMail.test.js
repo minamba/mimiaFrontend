@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Diffusion from '../components/Diffusion';
 import * as api from '../lib/api/adminApi';
 import {
-  emploieCodePromo, estEnvoyable, libelleCodePromo, siCodePromo,
+  emploieCodePromo, estEnvoyable, estPourTousLesParents, libelleCodePromo, siCodePromo,
 } from '../lib/codePromo';
 
 jest.mock('../lib/api/adminApi');
@@ -17,6 +17,8 @@ const CODES = [
   { id: 2, code: 'ETEINT', pourcentage: 20, duree: 'once', actif: false, portee: 'tous' },
   { id: 3, code: 'VIEUX', pourcentage: 20, duree: 'once', actif: true, portee: 'tous', expireLe: '2020-01-01T00:00:00Z' },
   { id: 4, code: 'ZOE', pourcentage: 30, duree: 'forever', actif: true, portee: 'parent', parentId: 15 },
+  { id: 5, code: 'SOLO15', pourcentage: 15, duree: 'once', actif: true, portee: 'formules', formules: ['SOLO'] },
+  { id: 6, code: 'ESSAI10', pourcentage: 10, duree: 'once', actif: true, portee: 'essai' },
 ];
 
 const RESUME = {
@@ -57,26 +59,29 @@ test('sans code l’envoi est bloqué ; avec code, l’aperçu et l’envoi le t
   expect(screen.getByRole('alert')).toHaveTextContent('choisissez un code actif');
   expect(screen.getByRole('button', { name: /Envoyer à tous les parents/ })).toBeDisabled();
 
-  // La liste propose les codes ACTIFS de l'onglet « Codes promo », sans ceux réservés à un parent (jamais en diffusion).
+  // UN SÉLECTEUR (Camara, 05/12/2026) : seulement les codes actifs, non expirés, valables pour TOUS les parents.
   expect(await screen.findByText(/^NOEL20 — 20.% sur une seule facture$/)).toHaveValue('NOEL20');
-  ['ETEINT', 'VIEUX', 'ZOE'].forEach((code) => expect(screen.queryByText(new RegExp(`^${code} —`))).not.toBeInTheDocument());
+  ['ETEINT', 'VIEUX', 'ZOE', 'SOLO15'].forEach((code) => expect(screen.queryByText(new RegExp(`^${code} —`))).not.toBeInTheDocument());
+  expect(screen.getByLabelText('Code promo').tagName).toBe('SELECT');
 
-  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: ' noel20 ' } });
+  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: 'NOEL20' } });
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
-  await waitFor(() => expect(api.apercuModeleMail).toHaveBeenCalledWith(9, { codePromo: 'noel20' }));
+  await waitFor(() => expect(api.apercuModeleMail).toHaveBeenCalledWith(9, { codePromo: 'NOEL20' }));
 
   fireEvent.click(await screen.findByRole('button', { name: /Envoyer à tous les parents/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmer l’envoi à 3 parent(s)' }));
   await waitFor(() => expect(api.diffuserModeleMail)
-    .toHaveBeenCalledWith(9, { mode: undefined, groupes: [], codePromo: 'noel20' }));
+    .toHaveBeenCalledWith(9, { mode: undefined, groupes: [], codePromo: 'NOEL20' }));
 });
 
 test('codes envoyables et libellés repris de l’appli', () => {
   const maintenant = new Date('2026-12-05T10:00:00Z');
-  expect(CODES.filter((c) => estEnvoyable(c, false, maintenant)).map((c) => c.code)).toEqual(['NOEL20', 'ZOE']);
-  expect(CODES.filter((c) => estEnvoyable(c, true, maintenant)).map((c) => c.code)).toEqual(['NOEL20']);
+  expect(CODES.filter((c) => estEnvoyable(c, false, maintenant)).map((c) => c.code)).toEqual(['NOEL20', 'ZOE', 'SOLO15', 'ESSAI10']);
+  expect(CODES.filter((c) => estEnvoyable(c, true, maintenant)).map((c) => c.code)).toEqual(['NOEL20', 'SOLO15', 'ESSAI10']);
+  // Le sélecteur des mails : tous les parents seulement.
+  expect(CODES.filter((c) => estPourTousLesParents(c, maintenant)).map((c) => c.code)).toEqual(['NOEL20', 'ESSAI10']);
   expect(libelleCodePromo(CODES[0])).toBe('NOEL20 — 20 % sur une seule facture');
   expect(libelleCodePromo({ code: 'X', pourcentage: 10, duree: 'repeating', dureeMois: 3 })).toBe('X — 10 % pendant 3 mois');
   expect(libelleCodePromo(CODES[3])).toBe('ZOE — 30 % tant que l’abonnement dure');

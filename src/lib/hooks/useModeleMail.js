@@ -13,7 +13,8 @@ export const DELAI_ENREGISTREMENT = 800;
 
 const versPiece = (p) => ({ id: p.id, name: p.nomFichier, size: p.taille, type: p.typeMime });
 
-const CHAMPS = ['nom', 'description', 'sujet', 'titre', 'texte'];
+// LE CODE PROMO (Camara, 05/12/2026 : « la sélection n'est pas sauvegardée ») : enregistré comme les autres champs.
+const CHAMPS = ['nom', 'description', 'sujet', 'titre', 'texte', 'codePromo'];
 
 const identiques = (a, b) => Boolean(a && b) && CHAMPS.every((champ) => a[champ] === b[champ]);
 
@@ -42,6 +43,7 @@ export function useModeleMail() {
   const [description, setDescription] = useState('');
   const [sujet, setSujet] = useState('');
   const [titre, setTitre] = useState('');
+  const [codePromo, setCodePromo] = useState('');
   const [modele, setModele] = useState(null);
 
   // aucun | charge | modifie | enregistrement | enregistre | erreur
@@ -55,8 +57,8 @@ export function useModeleMail() {
   const modeleId = modele?.id ?? null;
 
   // Les dernières valeurs, lisibles depuis un minuteur sans fermer dessus.
-  const valeurs = useRef({ nom, description, sujet, titre, texte });
-  valeurs.current = { nom, description, sujet, titre, texte };
+  const valeurs = useRef({ nom, description, sujet, titre, texte, codePromo });
+  valeurs.current = { nom, description, sujet, titre, texte, codePromo };
 
   const idCourant = useRef(modeleId);
   idCourant.current = modeleId;
@@ -112,7 +114,7 @@ export function useModeleMail() {
     setEtat('modifie');
     clearTimeout(minuteur.current);
     minuteur.current = setTimeout(enregistrer, DELAI_ENREGISTREMENT);
-  }, [modeleId, nom, description, sujet, titre, texte, enregistrer]);
+  }, [modeleId, nom, description, sujet, titre, texte, codePromo, enregistrer]);
 
   // Quitter l'onglet « Mails » pendant la pause ne perd pas la dernière phrase.
   useEffect(() => () => {
@@ -147,9 +149,11 @@ export function useModeleMail() {
       sujet: detail.sujet ?? '',
       titre: detail.titre ?? '',
       texte: detail.texte ?? '',
+      codePromo: detail.codePromo ?? '',
     };
 
     setNom(detail.nom ?? '');
+    setCodePromo(detail.codePromo ?? '');
     setDescription(detail.description ?? '');
     setSujet(detail.sujet ?? '');
     setTitre(detail.titre ?? '');
@@ -188,6 +192,7 @@ export function useModeleMail() {
     setDescription('');
     setSujet('');
     setTitre('');
+    setCodePromo('');
     vider();
     setEtat('aucun');
     setEnregistreA(null);
@@ -201,7 +206,7 @@ export function useModeleMail() {
    */
   const creer = async ({ nature = 'Diffusion' } = {}) => {
     const { data } = await creerModeleMail({
-      nature, nom, description, sujet, titre, texte, images, documents,
+      nature, nom, description, sujet, titre, texte, images, documents, codePromo,
     });
 
     appliquer(data);
@@ -294,6 +299,7 @@ export function useModeleMail() {
     description, setDescription,
     sujet, setSujet,
     titre, setTitre,
+    codePromo, setCodePromo,
     modele,
     etat,
     enregistreA,

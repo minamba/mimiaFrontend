@@ -9,10 +9,10 @@ export const MOTIF_CODE_PROMO = /\{\{\s*(code_promo|remise|duree_remise|validite
 /** Le message (objet, titre ou texte) emploie-t-il une variable du code promo ? */
 export const emploieCodePromo = (...textes) => textes.some((t) => MOTIF_CODE_PROMO.test(t ?? ''));
 
-export const AIDE_CODE_PROMO = 'Facultatif. Pour un message qui emploie {{code_promo}}, {{remise}}, {{duree_remise}} '
-  + 'ou {{validite_code}} : un code actif de l’onglet « Codes promo ». Ses vraies valeurs (réduction, durée, date de fin) '
-  + 'sont lues dans l’appli pour l’aperçu et l’envoi ; un code inconnu, éteint ou expiré bloque l’envoi, et les parents '
-  + 'qui l’ont déjà utilisé (ou abonnés à une formule qu’il ne vise pas) ne le reçoivent pas.';
+export const AIDE_CODE_PROMO = 'Facultatif. À choisir pour un message qui emploie {{code_promo}}, {{remise}}, '
+  + '{{duree_remise}} ou {{validite_code}} : ces variables prennent les vraies valeurs du code (réduction, durée, date de '
+  + 'fin). Seuls les codes actifs pour tous les parents ou pour les parents en essai sont proposés ; un parent qui l’a '
+  + 'déjà utilisé, ou qui n’est pas en essai pour un code d’essai, ne le reçoit pas.';
 
 /** `{ codePromo }` s'il est saisi, sinon rien : les appels sans code restent ceux d'avant. */
 export const siCodePromo = (code) => (code && code.trim() ? { codePromo: code.trim() } : {});
@@ -36,7 +36,15 @@ export const estEnvoyable = (c, sansReserves = false, maintenant = new Date()) =
  * Les codes ACTIFS de l'onglet « Codes promo », chargés seulement quand le message emploie une variable du code.
  * Une liste qui ne charge pas n'empêche rien : la saisie reste libre, et le serveur vérifie le code à l'envoi.
  */
-export const useCodesPromoActifs = (actif, sansReserves = false) => {
+/**
+ * UN CODE POUR TOUS LES PARENTS — Camara, le 05/12/2026 : « un sélecteur de code promo, avec uniquement les codes qui
+ * visent tous les parents, et actifs bien sûr ». Ni ceux d'un parent précis, ni ceux de certaines formules. Ceux des
+ * parents en essai aussi (même jour) : le serveur ne les envoie qu'aux parents en essai.
+ */
+export const estPourTousLesParents = (c, maintenant = new Date()) =>
+  estEnvoyable(c, true, maintenant) && ['tous', 'essai'].includes(c.portee ?? 'tous');
+
+export const useCodesPromoActifs = (actif, sansReserves = false, pourTous = false) => {
   const [codes, setCodes] = useState([]);
   useEffect(() => {
     if (!actif || typeof getCodesPromo !== 'function') return undefined;
@@ -45,10 +53,10 @@ export const useCodesPromoActifs = (actif, sansReserves = false) => {
       .then(() => getCodesPromo())
       .then((reponse) => {
         const liste = reponse?.data?.codes ?? [];
-        if (vivant) setCodes(liste.filter((c) => estEnvoyable(c, sansReserves)));
+        if (vivant) setCodes(liste.filter((c) => (pourTous ? estPourTousLesParents(c) : estEnvoyable(c, sansReserves))));
       })
       .catch(() => { if (vivant) setCodes([]); });
     return () => { vivant = false; };
-  }, [actif, sansReserves]);
+  }, [actif, sansReserves, pourTous]);
   return codes;
 };

@@ -100,7 +100,36 @@ test('une modification s’enregistre 800 ms après la dernière frappe, une seu
     sujet: 'La rentrée',
     titre: 'Bonne rentrée',
     texte: 'Nouveau texte',
+    codePromo: '',
   });
+});
+
+// LE CODE PROMO CHOISI EST ENREGISTRÉ DANS LE TEMPLATE (Camara, 05/12/2026 : « si je change de template ou que je
+// quitte, les infos sont perdues »).
+test('le code promo choisi s’enregistre avec le template, et revient à la réouverture', async () => {
+  api.getCodesPromo.mockResolvedValue({ data: { codes: [
+    { id: 1, code: 'NOEL20', pourcentage: 20, duree: 'once', actif: true, portee: 'tous' },
+  ] } });
+  render(<Diffusion nombreParents={3} />);
+  await choisirRentree();
+  await screen.findByText(/^NOEL20 —/);
+
+  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: 'NOEL20' } });
+
+  await waitFor(() => expect(api.modifierModeleMail).toHaveBeenCalledWith(7, expect.objectContaining({ codePromo: 'NOEL20' })),
+    { timeout: 2000 });
+});
+
+test('un template enregistré avec un code le retrouve à l’ouverture', async () => {
+  api.getCodesPromo.mockResolvedValue({ data: { codes: [
+    { id: 1, code: 'NOEL20', pourcentage: 20, duree: 'once', actif: true, portee: 'tous' },
+  ] } });
+  api.getModeleMail.mockResolvedValue({ data: { ...DETAIL, codePromo: 'NOEL20' } });
+  render(<Diffusion nombreParents={3} />);
+  await choisirRentree();
+
+  await waitFor(() => expect(screen.getByLabelText('Code promo')).toHaveValue('NOEL20'));
+  expect(api.modifierModeleMail).not.toHaveBeenCalled();
 });
 
 test('le nom et la description s’enregistrent comme le reste', async () => {
@@ -463,4 +492,50 @@ test('l’autoremplissage de Chrome ne pose plus l’adresse dans l’objet ; ta
   expect(estAutoremplissageAdresse(evt('m', 'insertText'), '')).toBe(false);
   expect(estAutoremplissageAdresse(evt('Votre paiement'), '')).toBe(false);
   expect(estAutoremplissageAdresse(evt('minamba.c@gmail.com'), 'Objet déjà écrit')).toBe(false);
+});
+
+// « HTML COMPLET » DANS LA FENÊTRE DU SUPPORT (Camara, 05/12/2026) : comme dans l'éditeur des templates.
+test('écrire à un parent : la case « HTML complet » change le champ et l’envoi passe par un template', async () => {
+  api.envoyerModeleParent.mockResolvedValue({ data: {} });
+  render(<MessageParent parents={[]} />);
+  await screen.findByRole('button', { name: /^Rentrée/ });
+
+  ecrire('Adresse e-mail du destinataire', 'parent@exemple.test');
+  ecrire('Objet du message', 'Noël');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'HTML complet' }));
+
+  expect(screen.queryByLabelText('Titre affiché dans le message')).not.toBeInTheDocument();
+  ecrire('HTML du courriel', '<!DOCTYPE html><html><body><b>Bonjour</b></body></html>');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer à ce parent' }));
+  const confirmer = await screen.findByRole('button', { name: /Confirmer l’envoi à parent@exemple\.test/ });
+  fireEvent.click(confirmer);
+
+  await waitFor(() => expect(api.envoyerModeleParent).toHaveBeenCalled());
+  expect(api.creerModeleMail.mock.calls.at(-1)[0].texte).toBe(
+    '<!DOCTYPE html><html><body><b>Bonjour</b></body></html>\n<!--mimia:html-complet-->',
+  );
+  expect(api.envoyerMailParent).not.toHaveBeenCalled();
+});
+
+// LES VARIABLES DU CODE DANS L'APERÇU SANS TEMPLATE (Camara, 05/12/2026 : « je ne récupère pas les valeurs en mode HTML »).
+test('écrire à un parent : l’aperçu sans template transmet le code promo choisi', async () => {
+  api.getCodesPromo.mockResolvedValue({ data: { codes: [
+    { id: 1, code: 'ESSAI10', pourcentage: 10, duree: 'once', actif: true, portee: 'essai' },
+  ] } });
+  api.apercuDiffusion.mockResolvedValue({ data: '<html></html>' });
+  render(<MessageParent parents={[]} />);
+  await screen.findByRole('button', { name: /^Rentrée/ });
+
+  ecrire('Objet du message', 'Test');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'HTML complet' }));
+  ecrire('HTML du courriel', '<!DOCTYPE html><html><body>{{code_promo}}</body></html>');
+  await screen.findByText(/^ESSAI10 —/);
+  fireEvent.change(screen.getByLabelText('Code promo'), { target: { value: 'ESSAI10' } });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
+
+  await waitFor(() => expect(api.apercuDiffusion).toHaveBeenCalledWith(
+    expect.anything(), expect.objectContaining({ codePromo: 'ESSAI10' }),
+  ));
 });

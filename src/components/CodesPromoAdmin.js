@@ -26,6 +26,8 @@ const DUREES = [
 
 const PORTEES = [
   { valeur: 'tous', libelle: 'Tous les parents' },
+  // LES PARENTS EN ESSAI (Camara, 05/12/2026) : essai ouvert, aucune formule payante en cours.
+  { valeur: 'essai', libelle: 'Les parents en essai' },
   { valeur: 'formules', libelle: 'Certaines formules' },
   { valeur: 'parent', libelle: 'Un parent précis' },
 ];
@@ -68,6 +70,7 @@ export const resumeDuree = (code) => {
 
 export const resumePortee = (code, formules = []) => {
   if (code.portee === 'parent') return code.parentLibelle || 'Un parent précis';
+  if (code.portee === 'essai') return 'Les parents en essai';
   if (code.portee === 'formules') {
     return (code.formules ?? [])
       .map((f) => formules.find((x) => x.code === f)?.libelle ?? f)

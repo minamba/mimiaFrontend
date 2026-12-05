@@ -14,6 +14,8 @@ import { useModeleMail } from '../lib/hooks/useModeleMail';
 import ApercuCourriel from './ApercuCourriel';
 import BandeauModele from './BandeauModele';
 import BarreOutilsTexte from './BarreOutilsTexte';
+import LegendeVariables from './LegendeVariables';
+import { avecMarqueur as avecMarqueurHtml, estHtmlComplet, sansMarqueur } from '../lib/htmlComplet';
 import BlocPieces from './BlocPieces';
 import CarteExpediteur from './CarteExpediteur';
 import ChampAdresses, { adressesValides, lireAdresses } from './ChampAdresses';
@@ -30,6 +32,14 @@ const correspond = (parent, terme) => {
   const cible = `${parent.mail ?? ''} ${parent.prenom ?? ''} ${parent.nom ?? ''}`.toLowerCase();
   return cible.includes(terme.toLowerCase());
 };
+
+/** Sans template : seules les variables du code promo sont remplies (le message part alors par un template). */
+const VARIABLES_CODE_PROMO = [
+  { cle: 'code_promo', description: 'Le code promo choisi plus bas (Admin › Codes promo)' },
+  { cle: 'remise', description: 'La réduction du code : « 20 % »' },
+  { cle: 'duree_remise', description: '« sur une seule facture », « pendant 3 mois » ou « tant que l’abonnement dure »' },
+  { cle: 'validite_code', description: '« , valable jusqu’au 31 décembre 2026 inclus », ou rien si le code n’expire pas' },
+];
 
 const nomAffiche = (parent) => [parent.prenom, parent.nom].filter(Boolean).join(' ') || 'Sans nom';
 
@@ -114,10 +124,12 @@ export default function MessageParent({
     description, setDescription,
     sujet, setSujet,
     titre, setTitre,
+    // LE CODE PROMO VIT DANS LE TEMPLATE (05/12/2026) : enregistré avec lui, retrouvé à la réouverture.
+    codePromo, setCodePromo,
     texte, setTexte,
     images, documents, charger: chargerComposition,
     zoneTexte,
-    insererMarqueur, insererEmoji, insererGras,
+    insererMarqueur, insererEmoji, insererGras, insererTexte,
     modele, etat: etatModele, enregistreA, revision, erreurPiece,
     enregistrer, selectionner, deselectionner, creer, ajouterPieces, retirerPiece,
   } = useModeleMail();
@@ -129,7 +141,6 @@ export default function MessageParent({
   // désinscrire — contrôlé par le serveur, qui ne le fait que pour un template (sans template, il en crée un).
   const [promotion, setPromotion] = useState(false);
   // Le code promo de l'appli (Admin › Codes promo, 05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
-  const [codePromo, setCodePromo] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [enregistrementEnCours, setEnregistrementEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -325,8 +336,16 @@ export default function MessageParent({
     && [sujet, titre, texte].some((t) => /\{\{\s*(lien_desinscription|liendesinscription)\s*\}\}/i.test(t ?? ''));
   // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le lit dans la table des codes).
   const avecCodePromo = emploieCodePromo(sujet, titre, texte);
-  const codesActifs = useCodesPromoActifs(avecCodePromo);
+  const codesActifs = useCodesPromoActifs(true, true, true);
   const codePromoManquant = avecCodePromo && codePromo.trim() === '';
+
+  // LE MODE « HTML COMPLET » (05/12/2026) : porté par le texte (marqueur en fin, voir `htmlComplet.js`), comme dans
+  // l'éditeur des templates. À l'envoi, il passe par un template : c'est là que le serveur sait le composer.
+  const htmlComplet = estHtmlComplet(texte);
+  const basculerHtml = (coche) => {
+    setConfirme(false);
+    setTexte(coche ? avecMarqueurHtml(texte) : sansMarqueur(texte));
+  };
   const pret = adresseValide && contenuPret && adressesValides(copies) && adressesValides(cachees) && !lienSansPromotion
     && !codePromoManquant;
   const nombreCopies = copies.length + cachees.length;
@@ -348,7 +367,9 @@ export default function MessageParent({
           signature: true, boite, promotion, destinataire: destinataire.trim() || undefined, ...siCodePromo(codePromo),
         }));
       } else {
-        ({ data: html } = await apercuDiffusion(composition, { signature: true, boite, mode: promotion ? 'offres' : undefined }));
+        ({ data: html } = await apercuDiffusion(composition, {
+          signature: true, boite, mode: promotion ? 'offres' : undefined, ...siCodePromo(codePromo),
+        }));
       }
 
       // MÊME GESTE QUE LA DIFFUSION : le courriel à sa taille réelle, dans un cadre
@@ -388,8 +409,9 @@ export default function MessageParent({
       if (modele) {
         await enregistrer();
         reponse = await envoyerModeleParent(modele.id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
-      } else if (promotion || avecCodePromo) {
+      } else if (promotion || avecCodePromo || htmlComplet) {
         // UNE PROMOTION PASSE TOUJOURS PAR UN TEMPLATE : c'est là que le serveur contrôle le consentement du parent.
+        // Un HTML complet aussi (05/12/2026) : seul le composeur des templates sait l'envoyer tel quel.
         // Un code promo aussi (05/12/2026) : c'est là que le serveur le lit dans la table des codes et remplit ses variables.
         const id = await creer();
         reponse = await envoyerModeleParent(id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
@@ -436,7 +458,6 @@ export default function MessageParent({
     setErreur(null);
     setConfirme(false);
     setPromotion(false);
-    setCodePromo('');
     await nouveauBrouillon();
     selectionner(id).catch(() => setErreur("Le template n'a pas pu être ouvert."));
   };
@@ -590,36 +611,66 @@ export default function MessageParent({
             />
           </div>
 
-          <div className="champ">
-            <label htmlFor="mp-titre">Titre affiché dans le message</label>
-            <input
-              id="mp-titre"
-              autoComplete="off"
-              maxLength={150}
-              value={titre}
-              onChange={(e) => saisieSansAutoremplissage(e, titre, setTitre)}
-              placeholder="(identique à l’objet si vous le laissez vide)"
-            />
+          {/* LE MODE « HTML COMPLET », COMME DANS L'ÉDITEUR DES TEMPLATES (Camara, 05/12/2026 : « j'aimerais que cette
+              case soit là aussi ») : le HTML collé part tel quel, sans le gabarit du site. */}
+          <div className="diffusion__html">
+            <label className="diffusion__promotion-case">
+              <input
+                type="checkbox"
+                checked={htmlComplet}
+                disabled={envoi}
+                onChange={(e) => basculerHtml(e.target.checked)}
+              />
+              <span>HTML complet</span>
+            </label>
+            <span className="champ__aide">
+              Pour un courriel déjà mis en page&nbsp;: collez son HTML entier (du <code>&lt;!DOCTYPE html&gt;</code> au{' '}
+              <code>&lt;/html&gt;</code>), il part tel quel, sans le gabarit du site. Les variables marchent aussi dedans.
+            </span>
           </div>
 
+          {!htmlComplet && (
+            <div className="champ">
+              <label htmlFor="mp-titre">Titre affiché dans le message</label>
+              <input
+                id="mp-titre"
+                autoComplete="off"
+                maxLength={150}
+                value={titre}
+                onChange={(e) => saisieSansAutoremplissage(e, titre, setTitre)}
+                placeholder="(identique à l’objet si vous le laissez vide)"
+              />
+            </div>
+          )}
+
           <div className="champ">
-            <label htmlFor="mp-texte">Message</label>
-            <BarreOutilsTexte onGras={insererGras} onEmoji={insererEmoji} />
+            <label htmlFor="mp-texte">{htmlComplet ? 'HTML du courriel' : 'Message'}</label>
+            {!htmlComplet && <BarreOutilsTexte onGras={insererGras} onEmoji={insererEmoji} />}
             <textarea
               id="mp-texte"
               autoComplete="off"
               ref={zoneTexte}
               rows={12}
-              value={texte}
-              onChange={(e) => setTexte(e.target.value)}
-              placeholder={'Bonjour,\n\nUne ligne vide sépare deux paragraphes.\n\nÀ bientôt,\nL’équipe Mimia'}
+              className={htmlComplet ? 'champ-html' : undefined}
+              value={htmlComplet ? sansMarqueur(texte) : texte}
+              onChange={(e) => setTexte(htmlComplet ? avecMarqueurHtml(e.target.value) : e.target.value)}
+              placeholder={htmlComplet
+                ? '<!DOCTYPE html>\n<html lang="fr">\n…\n</html>'
+                : 'Bonjour,\n\nUne ligne vide sépare deux paragraphes.\n\nÀ bientôt,\nL’équipe Mimia'}
             />
-            <span className="champ__aide">
-              Une ligne vide crée un paragraphe. <strong>**Ainsi**</strong> devient du gras.
-              Une adresse comme <strong>https://mimia.fr</strong> devient un lien ; pour un lien avec
-              un texte, écrivez <strong>[voir les formules](https://mimia.fr/tarifs)</strong>.
-            </span>
+            {!htmlComplet && (
+              <span className="champ__aide">
+                Une ligne vide crée un paragraphe. <strong>**Ainsi**</strong> devient du gras.
+                Une adresse comme <strong>https://mimia.fr</strong> devient un lien ; pour un lien avec
+                un texte, écrivez <strong>[voir les formules](https://mimia.fr/tarifs)</strong>.
+              </span>
+            )}
           </div>
+
+          {/* LES VARIABLES, COMME DANS L'ÉDITEUR DES TEMPLATES (Camara, 05/12/2026 : « où sont ces variables ? je ne
+              les vois pas »). Celles du template choisi ; sans template, celles du code promo, qui font passer le
+              message par un template à l'envoi (le serveur y lit le code et remplit les valeurs). */}
+          <LegendeVariables variables={modele?.variables ?? VARIABLES_CODE_PROMO} onInserer={insererTexte} />
 
           <BlocPieces
             titre="Images dans le message"
@@ -675,21 +726,20 @@ export default function MessageParent({
           {/* LE CODE PROMO (Min's, 05/12/2026) : lu dans Admin › Codes promo, jamais recopié à la main dans le texte. */}
           <div className="champ diffusion__code-promo">
             <label htmlFor="mp-code-promo">Code promo</label>
-            <input
+            {/* UN SÉLECTEUR, PAS UN CHAMP À TAPER (Camara, 05/12/2026) : les codes actifs valables pour tous. */}
+            <select
               id="mp-code-promo"
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={64}
-              placeholder="NOEL20"
-              list="mp-codes-promo-actifs"
               value={codePromo}
               disabled={envoi}
               onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
-            />
-            <datalist id="mp-codes-promo-actifs">
+            >
+              <option value="">Aucun code</option>
+              {/* Un code enregistré dans le template mais éteint, expiré ou supprimé depuis : montré, l'envoi le refusera. */}
+              {codePromo && !codesActifs.some((c) => c.code === codePromo) && (
+                <option value={codePromo}>{codePromo} — n’est plus actif</option>
+              )}
               {codesActifs.map((c) => <option key={c.id} value={c.code}>{libelleCodePromo(c)}</option>)}
-            </datalist>
+            </select>
             <span className="champ__aide">{AIDE_CODE_PROMO}</span>
           </div>
           {codePromoManquant && (

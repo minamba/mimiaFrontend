@@ -46819,3 +46819,64 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   .navbar__right .navbar__lien-direct--tarifs .navbar__icone { display: block; margin-right: 0; }
   .navbar__lien-direct--tarifs .navbar__lien-texte { display: none; }
 }
+
+/* ADMIN › CODES PROMO, LISIBLE (Camara, 05/12/2026 : « c'est trop transparent, j'ai du mal à voir les éléments ») :
+   des cartes pleines, un liseré net, un en-tête de tableau marqué, des lignes alternées, des pastilles franches. */
+.codes-promo .codes-promo__carte {
+  padding: 22px 24px;
+  border: 1px solid var(--trait-bouton, #5b7bab);
+  border-radius: 16px;
+  background: var(--surface, #102546);
+  color: var(--encre);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.codes-promo .codes-promo__carte h3 { font-size: 19px; color: var(--encre); }
+.codes-promo .codes-promo__carte .champ__aide { color: var(--encre-douce); }
+
+/* Le formulaire d'un code, dans la carte : un cran plus clair, liseré orange. */
+.codes-promo .codes-promo__carte .codes-promo__formulaire {
+  background: var(--surface-2, #132b4c);
+  border-color: color-mix(in srgb, var(--corail) 70%, transparent);
+  box-shadow: none;
+}
+
+.codes-promo .codes-promo__carte input,
+.codes-promo .codes-promo__carte select {
+  background: var(--papier, #0b1a35);
+  border: 1px solid var(--trait-bouton, #5b7bab);
+  color: var(--encre);
+}
+
+.codes-promo .codes-promo__table {
+  border: 1px solid var(--trait, #223d63);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.codes-promo .codes-promo__table th {
+  background: var(--surface-2, #132b4c);
+  color: var(--encre);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.codes-promo .codes-promo__table th,
+.codes-promo .codes-promo__table td { padding: 12px 14px; border-bottom: 1px solid var(--trait, #223d63); }
+.codes-promo .codes-promo__table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2, #132b4c) 55%, transparent); }
+.codes-promo .codes-promo__table tbody tr:last-child td { border-bottom: 0; }
+.codes-promo .codes-promo__table tbody tr:hover td { background: var(--surface-2, #132b4c); }
+
+.codes-promo .codes-promo__pastille {
+  padding: 4px 12px;
+  border: 1px solid rgba(200, 210, 230, 0.35);
+  background: rgba(200, 210, 230, 0.14);
+  color: var(--encre);
+}
+.codes-promo .codes-promo__pastille.est-actif {
+  border-color: rgba(110, 227, 154, 0.6);
+  background: rgba(46, 160, 100, 0.3);
+  color: #8ef0b4;
+}
+.codes-promo .codes-promo__ok { color: #8ef0b4; }
