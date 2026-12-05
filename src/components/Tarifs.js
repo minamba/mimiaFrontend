@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { getMonQuota, getOffres, souscrire } from '../lib/api/abonnementApi';
+import { getMonQuota, getOffres, souscrire, verifierCode } from '../lib/api/abonnementApi';
 import { login } from '../lib/actions/authActions';
 import {
   useConseillereOrientation,
@@ -46,6 +46,37 @@ const euros = (centimes) =>
     currency: 'EUR',
     minimumFractionDigits: centimes % 100 === 0 ? 0 : 2,
   });
+
+/**
+ * LE PRIX D'UNE CARTE AVEC LE CODE APPLIQUÉ — Camara, le 05/12/2026 : « je ne vois pas les prix changer, avec un prix
+ * barré en précisant que c'est pour le premier mois ».
+ *
+ * Null sans code (ou pour l'essai). `valable` faux quand le code vise d'autres formules. La remise porte sur ce que
+ * Stripe facturera : le 1er mois (ou la 1re année en annuel) pour un code « une fois » ; pour un abonné qui change de
+ * formule, sur sa prochaine facture.
+ */
+export function prixAvecCode(offre, code, annuel, abonnePayant = false) {
+  if (!code || !offre || offre.estEssai || !(code.pourcentage > 0)) return null;
+
+  const formules = code.formules ?? [];
+  if (formules.length > 0 && !formules.some((f) => String(f).toUpperCase() === String(offre.code).toUpperCase())) {
+    return { valable: false };
+  }
+
+  const prix = annuel ? offre.prixAnnuelCentimes : offre.prixMensuelCentimes;
+  // COMME STRIPE (essai du 05/12/2026 : 69,90 € à -15 % = 59,41 €, pas 59,42) : c'est la RÉDUCTION qui est arrondie
+  // au centime (10,485 → 10,49 €), puis retirée du prix.
+  const remise = prix - Math.round((prix * code.pourcentage) / 100);
+  const mois = Number(code.dureeMois) || 1;
+
+  let quand;
+  if (code.duree === 'forever') quand = annuel ? 'chaque année' : 'chaque mois';
+  else if (abonnePayant) quand = code.duree === 'repeating' && mois > 1 ? `pendant ${mois} mois` : 'sur votre prochaine facture';
+  else if (annuel) quand = 'la 1re année';
+  else quand = code.duree === 'repeating' && mois > 1 ? `les ${mois} premiers mois` : 'le 1er mois';
+
+  return { valable: true, prix, remise, quand };
+}
 
 /**
  * Une durée, dans l'unité où on la pense.
@@ -398,6 +429,36 @@ export default function Tarifs() {
     };
   }, []);
 
+  // LE CODE PROMO OU DE PARRAINAGE — Camara, le 05/12/2026. Vérifié à « Appliquer » (pour la formule choisie),
+  // puis porté par la souscription ; le serveur le revérifie pour la formule cliquée et dit pourquoi s'il refuse.
+  const [saisieCode, setSaisieCode] = useState('');
+  const [codeAccepte, setCodeAccepte] = useState(null);
+  const [erreurCode, setErreurCode] = useState(null);
+  const [verificationCode, setVerificationCode] = useState(false);
+
+  const appliquerCode = async (e) => {
+    e?.preventDefault?.();
+    const valeur = saisieCode.trim();
+    if (!valeur) return;
+    setVerificationCode(true);
+    setErreurCode(null);
+    try {
+      const { data } = await verifierCode(valeur);
+      setCodeAccepte(data);
+    } catch (echec) {
+      setCodeAccepte(null);
+      setErreurCode(echec?.response?.data?.message ?? 'Ce code n’a pas pu être vérifié.');
+    } finally {
+      setVerificationCode(false);
+    }
+  };
+
+  const retirerCode = () => {
+    setCodeAccepte(null);
+    setSaisieCode('');
+    setErreurCode(null);
+  };
+
   const choisir = async (offre) => {
     setChoisie(offre.code);
 
@@ -414,7 +475,9 @@ export default function Tarifs() {
     setErreur(null);
 
     try {
-      const { data } = await souscrire(offre.code, periodicite);
+      const { data } = codeAccepte && !offre.estEssai
+        ? await souscrire(offre.code, periodicite, codeAccepte.code)
+        : await souscrire(offre.code, periodicite);
       sessionStorage.removeItem(CLE_INTENTION);
 
       // DEUX SORTIES, ET C'EST VOULU.
@@ -436,6 +499,13 @@ export default function Tarifs() {
       // deux cas le forfait est à jour, et c'est ça qu'il faut lui montrer.
       navigate('/profil?formule=changee');
     } catch (erreurAppel) {
+      // LE CODE REFUSÉ POUR CETTE FORMULE : le message va sous le champ du code, pas en haut de page.
+      if (erreurAppel?.response?.status === 400 && erreurAppel?.response?.data?.champ === 'code') {
+        setCodeAccepte(null);
+        setErreurCode(erreurAppel.response.data.message);
+        return;
+      }
+
       // 503 = notre faute, pas la sienne : clé absente ou catalogue non
       // synchronisé. Le distinguer évite de lui faire réessayer en boucle
       // quelque chose qui ne peut pas marcher.
@@ -644,6 +714,52 @@ export default function Tarifs() {
         </div>
       )}
 
+      {authentifie && (
+        <form className="tarifs-code" onSubmit={appliquerCode}>
+          {codeAccepte ? (
+            <p className="tarifs-code__accepte">
+              <span aria-hidden="true">✓ </span>
+              Code <strong>{codeAccepte.code}</strong> : {codeAccepte.libelle}
+              {codeAccepte.type === 'parrainage' ? ' (parrainage)' : ''}.
+              <button type="button" className="btn-ghost btn-ghost--mini" onClick={retirerCode}>Retirer</button>
+            </p>
+          ) : (
+            <>
+              {/* MIS EN VALEUR (Camara, 05/12/2026 : « il n'est même pas mis en valeur ») : un encadré façon bon de
+                  réduction, une icône cadeau, un titre et ce que le code apporte. */}
+              <span className="tarifs-code__icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.9"
+                  strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="8" width="18" height="4" rx="1" />
+                  <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+                  <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+                </svg>
+              </span>
+              <span className="tarifs-code__textes">
+                <label htmlFor="tarifs-code" className="tarifs-code__titre">Vous avez un code promo ou de parrainage ?</label>
+                <span className="tarifs-code__aide">
+                  Saisissez-le avant de choisir votre formule : la réduction apparaît dès la page de paiement.
+                </span>
+              </span>
+              <div className="tarifs-code__ligne">
+                <input
+                  id="tarifs-code"
+                  autoComplete="off"
+                  maxLength={40}
+                  value={saisieCode}
+                  onChange={(e) => { setSaisieCode(e.target.value); setErreurCode(null); }}
+                  placeholder="Votre code"
+                />
+                <button type="submit" className="btn btn--compact" disabled={verificationCode || !saisieCode.trim()}>
+                  {verificationCode ? 'Vérification…' : 'Appliquer'}
+                </button>
+              </div>
+            </>
+          )}
+          {erreurCode && <p className="tarifs-code__erreur" role="alert">{erreurCode}</p>}
+        </form>
+      )}
+
       {/* Un groupe de boutons radio, pas une simple liste de cartes : choisir
           une formule parmi trois EST un choix unique, et l'écrire ainsi donne
           la navigation aux flèches et l'annonce vocale sans code en plus. */}
@@ -698,12 +814,39 @@ export default function Tarifs() {
                 total de l'année, pas un « équivalent par mois » : c'est la
                 somme qui sera prélevée, et l'annoncer autrement est le genre
                 de raccourci qui se retourne au premier relevé bancaire. */}
-            <p className="tarif__prix">
-              <strong>
-                {euros(annuel ? offre.prixAnnuelCentimes : offre.prixMensuelCentimes)}
-              </strong>
-              <span>{annuel ? "par an" : 'par mois'}</span>
-            </p>
+            {(() => {
+              // LE CODE APPLIQUÉ (05/12/2026) : l'ancien prix barré, le nouveau, et pour combien de temps.
+              const avecCode = prixAvecCode(offre, codeAccepte, annuel, Boolean(abonnement) && !enEssai);
+
+              if (avecCode?.valable) {
+                return (
+                  <>
+                    <p className="tarif__prix tarif__prix--remise">
+                      <s aria-label={`au lieu de ${euros(avecCode.prix)}`}>{euros(avecCode.prix)}</s>
+                      <strong>{euros(avecCode.remise)}</strong>
+                      <span>{annuel ? 'par an' : 'par mois'}</span>
+                    </p>
+                    <p className="tarif__remise">
+                      -{codeAccepte.pourcentage} % {avecCode.quand} avec le code {codeAccepte.code}
+                    </p>
+                  </>
+                );
+              }
+
+              return (
+                <>
+                  <p className="tarif__prix">
+                    <strong>
+                      {euros(annuel ? offre.prixAnnuelCentimes : offre.prixMensuelCentimes)}
+                    </strong>
+                    <span>{annuel ? "par an" : 'par mois'}</span>
+                  </p>
+                  {avecCode && !avecCode.valable && (
+                    <p className="tarif__remise tarif__remise--non">Le code {codeAccepte.code} ne vaut pas pour cette formule</p>
+                  )}
+                </>
+              );
+            })()}
 
             {annuel ? (
               <p className="tarif__unitaire">

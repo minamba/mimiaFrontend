@@ -981,6 +981,15 @@ export const creerEnfantPourParent = (parentId, eleve) =>
 export const definirEtablissementEnfantAdmin = (eleveId, uai) =>
   httpClient.put(`/admin/eleves/${eleveId}/etablissement`, { uai });
 
+/**
+ * LE PROFIL COMPLET D'UN ENFANT, COMME DANS L'ESPACE PARENT (05/12/2026) : lu puis enregistré par les mêmes règles que
+ * le parent (langues, filière, besoins). L'établissement garde sa route juste au-dessus.
+ */
+export const getProfilEleveAdmin = (eleveId) => httpClient.get(`/admin/eleves/${eleveId}/profil`);
+
+export const modifierProfilEleveAdmin = (eleveId, eleve) =>
+  httpClient.put(`/admin/eleves/${eleveId}/profil`, eleve);
+
 /* LES RÔLES DES COMPTES PARENTS (17/10/2026) — super-administrateur seul. */
 export const getRoles = () => httpClient.get('/admin/roles');
 /** `courriels` : les codes des courriels que reçoivent les comptes du rôle (06/11/2026). */
@@ -1013,3 +1022,19 @@ export const attribuerSignature = (parentId, signatureId) =>
 /** La signature d'un compte, telle que ses destinataires la verront (17/10/2026). */
 export const apercuSignatureCompte = (parentId) =>
   httpClient.get(`/admin/parents/${parentId}/signature/apercu`, { responseType: 'text' });
+
+// ---------------------------------------------------------------------------
+// CODES PROMO ET PARRAINAGE — Camara, le 05/12/2026 (onglet « Codes promo »).
+// ---------------------------------------------------------------------------
+
+/** Les codes, les formules payantes, les deux pourcentages du parrainage et les parrainages récompensés. */
+export const getCodesPromo = () => httpClient.get('/admin/codes-promo');
+
+/** Crée (id 0) ou modifie un code promo. */
+export const enregistrerCodePromo = (code) => httpClient.post('/admin/codes-promo', code);
+
+export const supprimerCodePromo = (id) => httpClient.delete(`/admin/codes-promo/${id}`);
+
+/** Les deux pourcentages du parrainage ; les deux à 0, il est éteint. */
+export const reglerParrainage = (pourcentageFilleul, pourcentageParrain) =>
+  httpClient.put('/admin/codes-promo/parrainage', { pourcentageFilleul, pourcentageParrain });

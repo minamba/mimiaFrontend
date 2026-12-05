@@ -75,6 +75,7 @@ import MessageParent from './MessageParent';
 import SignaturesMail from './SignaturesMail';
 import MessageInformation from './MessageInformation';
 import PromosAdmin from './PromosAdmin';
+import CodesPromoAdmin from './CodesPromoAdmin';
 import PeriodesVacancesAdmin from './PeriodesVacancesAdmin';
 import ProgrammeScolaireAdmin from './ProgrammeScolaireAdmin';
 import SessionsExamensAdmin from './SessionsExamensAdmin';
@@ -1264,6 +1265,8 @@ export default function Admin() {
 
   /** Le parent pour qui l'on crée un enfant (16/10/2026), ou null. */
   const [creationEnfantPour, setCreationEnfantPour] = useState(null);
+  // LA MODIFICATION D'UN ENFANT, DANS LA FENÊTRE DU PARENT (05/12/2026) : l'identifiant de l'enfant, ou null.
+  const [modificationEnfant, setModificationEnfant] = useState(null);
 
   /** Le parent à qui l'on offre un abonnement (13/11/2026), ou null. */
   const [offrirPour, setOffrirPour] = useState(null);
@@ -1459,6 +1462,8 @@ export default function Admin() {
       // pendant quelques semaines. Un onglet déplacé à l'autre bout de la
       // barre se perd, même quand la nouvelle place est plus juste.
       { cle: 'promos', libelle: 'Promos' },
+      // LES CODES PROMO ET LE PARRAINAGE (05/12/2026) : à côté des bandeaux promotionnels.
+      { cle: 'codes_promo', libelle: 'Codes promo' },
       { cle: 'eleves', libelle: `Élèves (${eleves.length})` },
       { cle: 'avis', libelle: 'Avis' },
       ...(estSuperAdmin ? [{ cle: 'modes', libelle: 'Modes' }] : []),
@@ -2705,21 +2710,9 @@ export default function Admin() {
                     <button
                       type="button"
                       className="btn-ghost btn-ghost--mini"
-                      onClick={() =>
-                        setEdition({
-                          operation: 'modifierEleve',
-                          id: e.id,
-                          prenom: e.prenom ?? '',
-                          nom: e.nom ?? '',
-                          age: e.age,
-                          sexe: e.sexe ?? 0,
-                          avatar: e.avatar ?? '',
-                          academieId: e.academieId ?? null,
-                          niveauScolaireId: e.niveauScolaireId ?? '',
-                          lv2Espagnol: Boolean(e.lv2Espagnol),
-                          specialites: e.specialites ?? [],
-                        })
-                      }
+                      // LA FENÊTRE DU PARENT (Camara, 05/12/2026 : « que je puisse tout modifier ») : langues,
+                      // filière, établissement et besoins particuliers compris.
+                      onClick={() => setModificationEnfant(e.id)}
                     >
                       Modifier
                     </button>
@@ -2811,6 +2804,14 @@ export default function Admin() {
           parent={offrirPour}
           onFermer={() => setOffrirPour(null)}
           onOffert={() => dispatch(chargerAdmin())}
+        />
+      )}
+
+      {modificationEnfant != null && (
+        <CreationEnfantAdmin
+          eleveId={modificationEnfant}
+          onFermer={() => setModificationEnfant(null)}
+          onModifie={() => dispatch(chargerAdmin())}
         />
       )}
 
@@ -3426,6 +3427,7 @@ export default function Admin() {
 
       {/* ---------------------------------------------------------- promos */}
       {onglet === 'promos' && <PromosAdmin />}
+      {onglet === 'codes_promo' && <CodesPromoAdmin parents={parents} />}
 
       {onglet === 'modes' && <Modes />}
       {onglet === 'roles' && estSuperAdmin && (

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import FenetreEditionEnfant, { Section } from './FenetreEditionEnfant';
 import ChoixSpecialites from './ChoixSpecialites';
@@ -8,7 +8,9 @@ import ChoixEtablissement, { classeAvecConseillere } from './ChoixEtablissement'
 import ChoixBesoins from './ChoixBesoins';
 import ChoixAvatar from './ChoixAvatar';
 import { useBesoinsParticuliers } from '../lib/storage/modeTest';
-import { creerEnfantPourParent, definirEtablissementEnfantAdmin } from '../lib/api/adminApi';
+import {
+  creerEnfantPourParent, definirEtablissementEnfantAdmin, getProfilEleveAdmin, modifierProfilEleveAdmin,
+} from '../lib/api/adminApi';
 import {
   grouperClasses, specialitesDeLaClasse, specialitesAEnvoyer, filiereDeLaClasse, filiereAEnvoyer,
   languesDeLaClasse, languesAEnvoyer, basculerLangue, serieAPreciser,
@@ -29,7 +31,7 @@ function messageDErreur(ex) {
   const champs = corps?.errors ? Object.values(corps.errors).flat().filter(Boolean) : [];
   if (champs.length > 0) return champs.join(' ');
   if (!ex?.response) return 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.';
-  return 'Le profil n’a pas pu être créé. Réessayez.';
+  return 'Le profil n’a pas pu être enregistré. Réessayez.';
 }
 
 const VIDE = {
@@ -67,11 +69,60 @@ const VIDE = {
  * Le serveur vérifie le droit « Création d'enfant » ; ni la colonne « Peut
  * ajouter » du parent ni sa formule n'arrêtent qui l'a. Un refus s'affiche au pied.
  */
-export default function CreationEnfantAdmin({ parent, onFermer, onCree }) {
+/**
+ * LE PROFIL D'UN ENFANT, TEL QUE LE PARENT LE REMPLIT (05/12/2026) : la même forme que `LigneEnfant` (MonProfil).
+ */
+export const champsDuProfil = (eleve) => ({
+  prenom: eleve.prenom ?? '',
+  nom: eleve.nom ?? '',
+  age: eleve.age ?? '',
+  sexe: eleve.sexe ? String(eleve.sexe) : '',
+  avatar: eleve.avatar ?? '',
+  niveauScolaireId: eleve.niveauScolaireId ? String(eleve.niveauScolaireId) : '',
+  academieId: eleve.academieId ?? '',
+  etablissement: eleve.etablissementUai
+    ? { uai: eleve.etablissementUai, nom: eleve.etablissementLibelle, commune: eleve.etablissementCommune }
+    : null,
+  besoins: { besoins: eleve.besoinsParticuliers ?? [], ecranAdapte: eleve.ecranAdapte !== false },
+  lv2Espagnol: Boolean(eleve.lv2Espagnol),
+  langues: eleve.langues ?? [],
+  specialites: eleve.specialites ?? [],
+  filiere: {
+    familleMetiers: eleve.familleMetiers ?? '',
+    specialitePro: eleve.specialitePro ?? '',
+    specialiteProLibre: eleve.specialiteProLibre ?? '',
+  },
+});
+
+/**
+ * MODIFIER UN ENFANT DEPUIS L'ADMINISTRATION — Camara, le 05/12/2026 : « je voudrais que la modification d'un enfant
+ * dans l'admin soit comme dans la vue parent, pour que je puisse tout modifier ». Avec `eleveId`, la fenêtre relit le
+ * profil complet (`/admin/eleves/{id}/profil`) et l'enregistre par les mêmes règles que le parent ; l'établissement
+ * part ensuite par sa route, seulement s'il a changé.
+ */
+export default function CreationEnfantAdmin({ parent, eleveId = null, onFermer, onCree, onModifie }) {
   const { niveaux, academies } = useSelector((state) => state.referentiel);
-  const [champs, setChamps] = useState(() => ({ ...VIDE, nom: parent.nom ?? '' }));
+  const edition = eleveId != null;
+  const [champs, setChamps] = useState(() => ({ ...VIDE, nom: parent?.nom ?? '' }));
+  const [original, setOriginal] = useState(null);
+  const [chargement, setChargement] = useState(edition);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState(null);
+
+  useEffect(() => {
+    if (!edition) return undefined;
+    let vivant = true;
+    setChargement(true);
+    getProfilEleveAdmin(eleveId)
+      .then(({ data }) => {
+        if (!vivant) return;
+        setOriginal(data);
+        setChamps(champsDuProfil(data));
+      })
+      .catch((ex) => vivant && setErreur(messageDErreur(ex)))
+      .finally(() => vivant && setChargement(false));
+    return () => { vivant = false; };
+  }, [edition, eleveId]);
 
   const set = (nom) => (e) => setChamps((p) => ({ ...p, [nom]: e.target.value }));
 
@@ -95,12 +146,63 @@ export default function CreationEnfantAdmin({ parent, onFermer, onCree }) {
   // au nom du parent, avec ce qu'il a dit.
   const besoinsActifs = useBesoinsParticuliers();
 
-  const nomParent = [parent.prenom, parent.nom].filter(Boolean).join(' ') || parent.mail;
+  const nomParent = parent
+    ? [parent.prenom, parent.nom].filter(Boolean).join(' ') || parent.mail
+    : '';
+
+  const charge = () => ({
+    prenom: champs.prenom.trim(),
+    nom: champs.nom.trim(),
+    age: Number(champs.age),
+    sexe: Number(champs.sexe),
+    // En modification, toujours envoyé : '' ramène à l'avatar par défaut (comme côté parent).
+    avatar: edition ? (champs.avatar ?? '') : (champs.avatar || null),
+    niveauScolaireId: Number(champs.niveauScolaireId),
+    academieId: champs.academieId ? Number(champs.academieId) : null,
+    lv2Espagnol: lv2Possible && champs.lv2Espagnol,
+    specialites: specialitesAEnvoyer(champs.specialites, specialitesClasse),
+    langues: languesAEnvoyer(champs.langues, languesClasse),
+    ...filiereAEnvoyer(champs.filiere, filiereClasse),
+    ...(besoinsActifs ? {
+      besoinsParticuliers: champs.besoins.besoins,
+      ecranAdapte: champs.besoins.ecranAdapte,
+    } : {}),
+  });
+
+  const enregistrerModification = async () => {
+    const { data } = await modifierProfilEleveAdmin(eleveId, { id: eleveId, ...charge() });
+
+    // L'ÉTABLISSEMENT, PAR SA ROUTE, SEULEMENT S'IL A CHANGÉ (comme côté parent). Un échec ne défait pas le reste.
+    const nouveau = avecEtablissement ? (champs.etablissement?.uai ?? null) : null;
+    const ancien = original?.etablissementUai ?? null;
+    if (avecEtablissement && nouveau !== ancien) {
+      try {
+        await definirEtablissementEnfantAdmin(eleveId, nouveau);
+      } catch (ex) {
+        setErreur(`Profil enregistré, mais pas le collège ou le lycée : ${messageDErreur(ex)}`);
+        setEnvoi(false);
+        onModifie?.(data);
+        return;
+      }
+    }
+
+    onModifie?.(data);
+    onFermer();
+  };
 
   const soumettre = async (e) => {
     e.preventDefault();
     setEnvoi(true);
     setErreur(null);
+    if (edition) {
+      try {
+        await enregistrerModification();
+      } catch (ex) {
+        setErreur(messageDErreur(ex));
+        setEnvoi(false);
+      }
+      return;
+    }
     try {
       const { data } = await creerEnfantPourParent(parent.id, {
         prenom: champs.prenom.trim(),
@@ -141,18 +243,24 @@ export default function CreationEnfantAdmin({ parent, onFermer, onCree }) {
     }
   };
 
+  const prenomOriginal = original?.prenom ?? '';
+
   return (
     <FenetreEditionEnfant
-      titre="Créer un enfant"
-      sousTitre={`Rattaché à ${nomParent}`}
-      initiale="+"
+      titre={edition ? `Modifier le profil de ${prenomOriginal || '…'}` : 'Créer un enfant'}
+      sousTitre={edition
+        ? (original ? `${original.niveauLibelle ?? ''} · ${original.age} ans` : 'Chargement…')
+        : `Rattaché à ${nomParent}`}
+      initiale={edition ? (prenomOriginal.charAt(0).toUpperCase() || '…') : '+'}
       onFermer={onFermer}
       onSoumettre={soumettre}
-      saving={envoi}
-      libelleBouton="Créer le profil"
-      libelleEnCours="Création…"
+      saving={envoi || chargement}
+      libelleBouton={edition ? 'Enregistrer' : 'Créer le profil'}
+      libelleEnCours={chargement ? 'Chargement…' : edition ? 'Enregistrement…' : 'Création…'}
       erreur={erreur}
     >
+      {edition && chargement ? <p className="champ__aide">Chargement du profil…</p> : (
+      <>
 
       <Section couleur="identite" titre="Identité" aide="Ce que le professeur saura de lui pour s'adresser à lui.">
         <div className="duo">
@@ -212,7 +320,8 @@ export default function CreationEnfantAdmin({ parent, onFermer, onCree }) {
           <label htmlFor="ce-niveau">Classe</label>
           <select id="ce-niveau" value={champs.niveauScolaireId} onChange={set('niveauScolaireId')} required>
             <option value="">Choisir une classe…</option>
-            {grouperClasses(niveaux).map(([cycle, duCycle]) => (
+            {/* En modification, la classe actuelle reste visible même si elle ne se choisit plus (comme côté parent). */}
+            {grouperClasses(niveaux, original?.niveauScolaireId).map(([cycle, duCycle]) => (
               <optgroup key={cycle} label={cycle}>
                 {duCycle.map((niveau) => (
                   <option key={niveau.id} value={niveau.id}>{niveau.libelle}</option>
@@ -311,6 +420,8 @@ export default function CreationEnfantAdmin({ parent, onFermer, onCree }) {
             onChange={(besoins) => setChamps((p) => ({ ...p, besoins }))}
           />
         </div>
+      )}
+      </>
       )}
     </FenetreEditionEnfant>
   );

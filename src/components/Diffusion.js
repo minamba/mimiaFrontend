@@ -404,7 +404,7 @@ export default function Diffusion({ nombreParents }) {
             teinte="corail"
           >
             <div className="champ">
-              <label htmlFor="dif-sujet">Objet du courriel</label>
+              <label htmlFor="dif-sujet">Objet du message</label>
               <input
                 id="dif-sujet"
                 autoComplete="off"

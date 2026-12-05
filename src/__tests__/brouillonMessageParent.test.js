@@ -20,11 +20,11 @@ afterEach(() => jest.useRealTimers());
 
 it('le message en cours s’enregistre en brouillon, puis met à jour le même', async () => {
   render(<MessageParent parents={[]} />);
-  await screen.findByLabelText('Objet du courriel');
+  await screen.findByLabelText('Objet du message');
 
   jest.useFakeTimers();
   fireEvent.change(screen.getByLabelText('Adresse e-mail du destinataire'), { target: { value: 'hilda@exemple.fr' } });
-  fireEvent.change(screen.getByLabelText('Objet du courriel'), { target: { value: 'Votre inscription' } });
+  fireEvent.change(screen.getByLabelText('Objet du message'), { target: { value: 'Votre inscription' } });
   await act(async () => { jest.advanceTimersByTime(1600); });
 
   expect(api.enregistrerBrouillon).toHaveBeenCalledWith({
@@ -66,7 +66,7 @@ it('l’aperçu d’« Écrire à un parent » demande la signature de l’expé
   global.URL.revokeObjectURL = jest.fn();
   render(<MessageParent parents={[]} />);
 
-  fireEvent.change(await screen.findByLabelText('Objet du courriel'), { target: { value: 'Bonjour' } });
+  fireEvent.change(await screen.findByLabelText('Objet du message'), { target: { value: 'Bonjour' } });
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Un mot' } });
   fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
 
@@ -107,7 +107,7 @@ it('depuis la boîte Support : la carte dit support@mimia.fr et l’envoi part d
   expect(screen.getByText('Signé « L’équipe Mimia »')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Adresse e-mail du destinataire'), { target: { value: 'hilda@exemple.fr' } });
-  fireEvent.change(screen.getByLabelText('Objet du courriel'), { target: { value: 'Bonjour' } });
+  fireEvent.change(screen.getByLabelText('Objet du message'), { target: { value: 'Bonjour' } });
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Un mot du support' } });
   fireEvent.click(screen.getByRole('button', { name: 'Envoyer à ce parent' }));
   fireEvent.click(screen.getByRole('button', { name: /Confirmer l’envoi/ }));
@@ -119,9 +119,9 @@ it('depuis la boîte Support : la carte dit support@mimia.fr et l’envoi part d
 it('une image ajoutée est gardée avec le brouillon', async () => {
   api.remplacerPiecesBrouillon.mockResolvedValue({ data: [] });
   const { container } = render(<MessageParent parents={[]} />);
-  await screen.findByLabelText('Objet du courriel');
+  await screen.findByLabelText('Objet du message');
 
-  fireEvent.change(screen.getByLabelText('Objet du courriel'), { target: { value: 'Avec une image' } });
+  fireEvent.change(screen.getByLabelText('Objet du message'), { target: { value: 'Avec une image' } });
   const image = new File(['png'], 'affiche.png', { type: 'image/png' });
   // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
   fireEvent.change(container.querySelector('input[type="file"][accept="image/*"]'), { target: { files: [image] } });

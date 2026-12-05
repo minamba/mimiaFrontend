@@ -29,10 +29,12 @@ export const getCapaciteEnfants = () => httpClient.get('/abonnements/capacite-en
  *
  * @param periodicite « Mensuel » ou « Annuel »
  */
-export const souscrire = (codeOffre, periodicite) =>
+export const souscrire = (codeOffre, periodicite, code) =>
   httpClient.post(
     `/abonnements/souscrire?offre=${encodeURIComponent(codeOffre)}`
-    + `&periodicite=${encodeURIComponent(periodicite)}`,
+    + `&periodicite=${encodeURIComponent(periodicite)}`
+    // LE CODE PROMO OU DE PARRAINAGE (05/12/2026) : refusé, le serveur répond 400 avec `champ: 'code'`.
+    + (code ? `&code=${encodeURIComponent(code)}` : ''),
   );
 
 /**
@@ -121,3 +123,21 @@ export const getFichesFamille = () => httpClient.get('/abonnements/fiches');
 export const acheterFiches = (codePack, retour = null) =>
   httpClient.post(`/abonnements/fiches?pack=${encodeURIComponent(codePack)}`
     + (retour ? `&retour=${encodeURIComponent(retour)}` : ''));
+
+// ---------------------------------------------------------------------------
+// CODES PROMO ET PARRAINAGE — Camara, le 05/12/2026.
+// ---------------------------------------------------------------------------
+
+/**
+ * Vérifie un code sans rien poser : `{ code, type, pourcentage, libelle }`, ou une erreur 400 dont `message` dit
+ * pourquoi. `offre` : la formule visée (page des tarifs) ; absente, celle en cours.
+ */
+export const verifierCode = (valeur, offre) =>
+  httpClient.get('/abonnements/code', { params: { valeur, offre: offre || undefined } });
+
+/** « Mon forfait » : pose un code promo sur l'abonnement payant en cours (sa prochaine facture). */
+export const appliquerCode = (valeur) =>
+  httpClient.post(`/abonnements/code?valeur=${encodeURIComponent(valeur)}`);
+
+/** Le parrainage du parent : `{ actif, code, pourcentageFilleul, pourcentageParrain, filleuls, reductionEnAttente }`. */
+export const getParrainage = () => httpClient.get('/abonnements/parrainage');

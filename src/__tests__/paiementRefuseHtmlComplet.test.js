@@ -37,7 +37,7 @@ const ouvrir = async (nom) => {
   render(<Diffusion nombreParents={3} />);
   fireEvent.click(await screen.findByRole('tab', { name: 'Automatique' }));
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${nom}`) }));
-  await screen.findByLabelText('Objet du courriel');
+  await screen.findByLabelText('Objet du message');
 };
 
 test('« Paiement refusé » propose « HTML complet » et enregistre le HTML avec son marqueur', async () => {

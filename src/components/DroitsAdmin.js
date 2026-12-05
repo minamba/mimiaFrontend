@@ -27,6 +27,7 @@ export const LIBELLES = {
   parents: 'Parents',
   mails: 'Mails',
   promos: 'Promos',
+  codes_promo: 'Codes promo',
   eleves: 'Élèves',
   avis: 'Avis',
   schemas: 'Schémas',

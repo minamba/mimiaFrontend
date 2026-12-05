@@ -22,6 +22,7 @@ import ChoixAvatar from './ChoixAvatar';
 import { useBesoinsParticuliers } from '../lib/storage/modeTest';
 import Loader from './Loader';
 import Quota from './Quota';
+import ParrainageEtCode from './ParrainageEtCode';
 import FichesDuForfait from './FichesDuForfait';
 import QuotaEnfants from './QuotaEnfants';
 import RetraitEnfant from './RetraitEnfant';
@@ -53,6 +54,9 @@ const ONGLETS = [
   // En deuxième position et non en dernier : c'est l'onglet qu'un parent vient
   // consulter le plus souvent, bien avant son mot de passe.
   { cle: 'forfait', libelle: 'Mon forfait' },
+  // LE PARRAINAGE ET LE CODE PROMO (Camara, 05/12/2026) : un onglet à eux, juste après le forfait — tout en bas du
+  // forfait, sous les heures, les fiches et les podcasts, aucun parent ne les aurait vus.
+  { cle: 'parrainage', libelle: 'Parrainage et code promo' },
   { cle: 'securite', libelle: 'Mot de passe' },
   { cle: 'enfants', libelle: 'Mes enfants' },
   { cle: 'parametres', libelle: 'Paramètres' },
@@ -871,6 +875,9 @@ export default function MonProfil() {
     // enfant : l'achat se fait dans le forfait (16/10/2026).
     if (parametres.get('onglet') === 'forfait') return 'forfait';
 
+    // Le parrainage et le code promo, par adresse (un lien dans un courriel, par exemple).
+    if (parametres.get('onglet') === 'parrainage') return 'parrainage';
+
     // « Activez-les depuis votre espace parent », depuis la page de désinscription des offres (19/11/2026).
     if (parametres.get('onglet') === 'parametres') return 'parametres';
 
@@ -1047,6 +1054,8 @@ export default function MonProfil() {
           <FichesDuForfait module="podcasts" />
         </>
       )}
+
+      {onglet === 'parrainage' && <ParrainageEtCode />}
 
       {onglet === 'avis' && (
         <div className="bloc-profil">

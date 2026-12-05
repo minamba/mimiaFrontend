@@ -46590,3 +46590,85 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
 
 /* LES FICHES ET LES PODCASTS DANS « CE QU'IL A COÛTÉ » (Camara, 04/12/2026) : la part comprise dans le total. */
 .cout__extras { display: block; font-size: 11px; opacity: 0.8; white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------
+   CODES PROMO ET PARRAINAGE — Camara, le 05/12/2026.
+   --------------------------------------------------------------------------- */
+
+/* Admin › Codes promo. */
+.codes-promo { display: grid; gap: 20px; }
+.codes-promo__carte {
+  padding: 20px;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 14px;
+}
+.codes-promo__carte h3 { margin: 0 0 8px; font-size: 17px; }
+.codes-promo__entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.codes-promo__ligne { display: flex; flex-wrap: wrap; gap: 16px; }
+.codes-promo__ligne > .champ { flex: 1 1 200px; }
+.codes-promo__boutons { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.codes-promo__formulaire { margin: 12px 0 16px; }
+.codes-promo__portee,
+.codes-promo__formules {
+  display: flex; flex-wrap: wrap; gap: 8px 18px;
+  margin: 8px 0 12px; padding: 0; border: 0;
+}
+.codes-promo__portee legend,
+.codes-promo__formules legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.codes-promo__portee label,
+.codes-promo__formules label,
+.codes-promo__actif { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.codes-promo__table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+.codes-promo__table th,
+.codes-promo__table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(127, 127, 127, 0.25); }
+.codes-promo__actions { white-space: nowrap; text-align: right; }
+.codes-promo__pastille {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; background: rgba(127, 127, 127, 0.2);
+}
+.codes-promo__pastille.est-actif { background: rgba(46, 160, 100, 0.2); color: #2ea064; }
+.codes-promo__ok { margin-top: 10px; color: #2ea064; font-weight: 600; }
+@media (max-width: 700px) {
+  .codes-promo__table { display: block; overflow-x: auto; }
+}
+
+/* Page des tarifs : le champ du code, sous le choix du rythme. Hors de la page illustrée (repli). */
+.tarifs-code {
+  max-width: 560px;
+  margin: 0 auto 24px;
+}
+.tarifs-code__titre { display: block; font-weight: 800; }
+.tarifs-code__aide { display: block; margin-top: 2px; font-size: 13.5px; color: var(--encre-douce); }
+.tarifs-code__ligne,
+.code-promo-forfait__ligne { display: flex; gap: 8px; }
+.tarifs-code__ligne input,
+.code-promo-forfait__ligne input {
+  flex: 1; min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  font: inherit;
+  text-transform: uppercase;
+}
+.tarifs-code__ligne input::placeholder,
+.code-promo-forfait__ligne input::placeholder { text-transform: none; }
+.tarifs-code__accepte { margin: 0; font-weight: 600; color: #1f8a55; }
+.tarifs-code__accepte .btn-ghost { margin-left: 8px; }
+.tarifs-code__erreur,
+.code-promo-forfait__erreur { margin: 8px 0 0; color: var(--danger); font-weight: 600; }
+.code-promo-forfait__ok { margin: 8px 0 0; color: #1f8a55; font-weight: 600; }
+
+/* Mon compte › Parrainage et code promo : les deux blocs l'un sous l'autre. */
+.parrainage + .code-promo-forfait { margin-top: 20px; }
+.parrainage__code {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  margin: 14px 0 10px;
+}
+.parrainage__valeur {
+  padding: 8px 16px;
+  border: 2px dashed var(--trait);
+  border-radius: var(--rayon);
+  font-size: 20px; font-weight: 800; letter-spacing: 0.08em;
+  user-select: all;
+}
+.parrainage__bilan { margin: 0; color: var(--encre-douce); }

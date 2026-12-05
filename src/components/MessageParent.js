@@ -65,6 +65,29 @@ const nomAffiche = (parent) => [parent.prenom, parent.nom].filter(Boolean).join(
  * boîte commune, support@mimia.fr, signé « L'équipe Mimia ». Les brouillons
  * sont rangés dans la boîte d'où le message partira.
  */
+/**
+ * L'AUTOREMPLISSAGE DE CHROME REFUSÉ HORS DU DESTINATAIRE (Camara, 04/12/2026 : « quand je sélectionne le mail pour le
+ * destinataire, ça me remplit le champ objet »). Chrome ignore `autocomplete="off"` : quand il remplit le formulaire
+ * avec une adresse proposée, il la pose aussi dans l'objet. Une valeur qui arrive D'UN COUP (ni frappe ni collage :
+ * `inputType` absent ou `insertReplacementText`), qui est une adresse e-mail, dans un champ vide, c'est lui : refusée,
+ * et le champ est remis tel qu'il était. Taper ou coller une adresse dans l'objet reste possible.
+ */
+export function estAutoremplissageAdresse(evenement, ancien) {
+  const type = evenement?.nativeEvent?.inputType;
+  const dUnCoup = type === undefined || type === 'insertReplacementText';
+  const valeur = evenement?.target?.value ?? '';
+  return dUnCoup && !(ancien ?? '').trim() && /^\s*[^\s@]+@[^\s@]+\.[^\s@]+\s*$/.test(valeur);
+}
+
+function saisieSansAutoremplissage(evenement, ancien, changer) {
+  if (estAutoremplissageAdresse(evenement, ancien)) {
+    // L'état n'a pas changé, React ne redessinerait pas : on remet le champ à la main.
+    evenement.target.value = ancien ?? '';
+    return;
+  }
+  changer(evenement.target.value);
+}
+
 export default function MessageParent({
   parents, brouillonAReprendre = null, onBrouillonRepris = null, onConnecterBoite = null, boite = 'moi',
   // LE BOUTON « MAIL » DE LA LIGNE D'UN PARENT (Camara, 04/12/2026) : la fenêtre s'ouvre avec son adresse déjà saisie.
@@ -431,7 +454,7 @@ export default function MessageParent({
               autoComplete="off"
               maxLength={120}
               value={nom}
-              onChange={(e) => setNom(e.target.value)}
+              onChange={(e) => saisieSansAutoremplissage(e, nom, setNom)}
               placeholder={modele ? '' : '(l’objet, si vous le laissez vide)'}
             />
           </div>
@@ -445,7 +468,7 @@ export default function MessageParent({
               rows={2}
               maxLength={500}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => saisieSansAutoremplissage(e, description, setDescription)}
               placeholder="À quoi sert ce message, en une ou deux phrases."
             />
           </div>
@@ -544,13 +567,13 @@ export default function MessageParent({
           teinte="corail"
         >
           <div className="champ">
-            <label htmlFor="mp-sujet">Objet du courriel</label>
+            <label htmlFor="mp-sujet">Objet du message</label>
             <input
               id="mp-sujet"
               autoComplete="off"
               maxLength={150}
               value={sujet}
-              onChange={(e) => setSujet(e.target.value)}
+              onChange={(e) => saisieSansAutoremplissage(e, sujet, setSujet)}
               placeholder="Votre question sur Mimia"
             />
           </div>
@@ -562,7 +585,7 @@ export default function MessageParent({
               autoComplete="off"
               maxLength={150}
               value={titre}
-              onChange={(e) => setTitre(e.target.value)}
+              onChange={(e) => saisieSansAutoremplissage(e, titre, setTitre)}
               placeholder="(identique à l’objet si vous le laissez vide)"
             />
           </div>

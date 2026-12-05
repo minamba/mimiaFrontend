@@ -72,7 +72,7 @@ test('choisir un template remplit le formulaire, pièces comprises, et l’annon
 
   expect(screen.getByLabelText('Nom du template')).toHaveValue('Rentrée');
   expect(screen.getByLabelText('Description')).toHaveValue('Le message de septembre');
-  expect(screen.getByLabelText('Objet du courriel')).toHaveValue('La rentrée');
+  expect(screen.getByLabelText('Objet du message')).toHaveValue('La rentrée');
   expect(screen.getByLabelText('Titre affiché dans le message')).toHaveValue('Bonne rentrée');
   expect(screen.getByLabelText('Message')).toHaveValue('Bonjour,\n\n[image:1]');
   expect(screen.getByText('affiche.png')).toBeInTheDocument();
@@ -125,7 +125,7 @@ test('« Enregistrer les modifications » enregistre tout de suite, sans attendr
   const bouton = screen.getByRole('button', { name: 'Enregistrer les modifications' });
   expect(bouton).toBeDisabled();
 
-  ecrire('Objet du courriel', 'La rentrée 2026');
+  ecrire('Objet du message', 'La rentrée 2026');
   expect(bouton).toBeEnabled();
 
   fireEvent.click(bouton);
@@ -149,7 +149,7 @@ test('ouvrir un template sans rien toucher n’enregistre rien', async () => {
 test('« Enregistrer le template » crée le template et le choisit', async () => {
   render(<Diffusion nombreParents={3} />);
 
-  ecrire('Objet du courriel', 'Nouveauté');
+  ecrire('Objet du message', 'Nouveauté');
   ecrire('Message', 'Bonjour');
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le template' }));
 
@@ -164,7 +164,7 @@ test('un nouveau template reçoit son nom et sa description dès sa création', 
 
   ecrire('Nom du template', 'Annonce des vacances');
   ecrire('Description', 'Envoyé la veille des vacances scolaires');
-  ecrire('Objet du courriel', 'Bonnes vacances');
+  ecrire('Objet du message', 'Bonnes vacances');
   ecrire('Message', 'Bonjour');
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le template' }));
 
@@ -186,7 +186,7 @@ test('« Écrire à un parent » a aussi le nom et la description du template', 
 test('envoyer sans template enregistre le message comme template avant de le diffuser', async () => {
   render(<Diffusion nombreParents={3} />);
 
-  ecrire('Objet du courriel', 'Nouveauté');
+  ecrire('Objet du message', 'Nouveauté');
   ecrire('Message', 'Bonjour');
   fireEvent.click(screen.getByRole('button', { name: /^Envoyer à tous les parents/ }));
   fireEvent.click(await screen.findByRole('button', { name: /Confirmer l’envoi à 3 parent/ }));
@@ -220,7 +220,7 @@ test('« Nouveau message » quitte le template et vide le formulaire', async () 
 
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau message' }));
 
-  await waitFor(() => expect(screen.getByLabelText('Objet du courriel')).toHaveValue(''));
+  await waitFor(() => expect(screen.getByLabelText('Objet du message')).toHaveValue(''));
   expect(screen.getByLabelText('Message')).toHaveValue('');
   expect(screen.queryByText('Vous avez choisi un template')).not.toBeInTheDocument();
 });
@@ -284,10 +284,10 @@ test('message de diffusion : à TOUS les parents par défaut, le nombre sur le b
   // Revue d'Omar du lot v4 : une nouveauté à faire découvrir = Promotion ; sans la case, une information sur le service.
   expect(screen.getByText(/Offre, promotion ou nouveauté à faire découvrir : cochez Promotion\. Sans la case : uniquement une information sur le service \(prix, fonctionnement, incident, conditions\)\./))
     .toBeInTheDocument();
-  expect(screen.getByLabelText('Objet du courriel')).toHaveAttribute('placeholder', 'Évolution de nos prix au 1er janvier');
+  expect(screen.getByLabelText('Objet du message')).toHaveAttribute('placeholder', 'Évolution de nos prix au 1er janvier');
   expect(screen.queryByPlaceholderText('Une nouveauté sur Mimia')).not.toBeInTheDocument();
 
-  ecrire('Objet du courriel', 'Du nouveau sur Mimia');
+  ecrire('Objet du message', 'Du nouveau sur Mimia');
   ecrire('Message', 'Bonjour {{prenom}}, les fiches de révision arrivent.');
 
   const envoyer = await screen.findByRole('button', { name: 'Envoyer à tous les parents (5)' });
@@ -314,7 +314,7 @@ test('case « Promotion » cochée : le bouton compte les consentants et l’env
     Promise.resolve({ data: { nombre: mode === 'offres' ? 2 : 5 } }));
   render(<Diffusion nombreParents={5} />);
 
-  ecrire('Objet du courriel', 'Black Friday');
+  ecrire('Objet du message', 'Black Friday');
   ecrire('Message', 'Bonjour {{prenom}} ! {{lien_desinscription}}');
   fireEvent.click(casePromotion());
 
@@ -336,7 +336,7 @@ test('case « Promotion » : décocher revient à tous les parents, et un autre 
     Promise.resolve({ data: { nombre: mode === 'offres' ? 2 : 5 } }));
   render(<Diffusion nombreParents={5} />);
 
-  ecrire('Objet du courriel', 'Du nouveau');
+  ecrire('Objet du message', 'Du nouveau');
   ecrire('Message', 'Bonjour');
   fireEvent.click(casePromotion());
   await screen.findByRole('button', { name: 'Envoyer aux 2 parents qui ont accepté les offres' });
@@ -352,7 +352,7 @@ test('case « Promotion » : décocher revient à tous les parents, et un autre 
 test('case décochée : un modèle d’offre ({{lien_desinscription}}) ne part pas à tous', async () => {
   render(<Diffusion nombreParents={5} />);
 
-  ecrire('Objet du courriel', 'Black Friday');
+  ecrire('Objet du message', 'Black Friday');
   ecrire('Message', 'Bonjour {{prenom}}, -50 % ce week-end : {{ lienDesinscription }}');
 
   expect(screen.getByRole('alert')).toHaveTextContent(/Cochez\s*«\s*Promotion\s*»/);
@@ -369,7 +369,7 @@ test('nombre de destinataires illisible : on ne peut pas confirmer', async () =>
   api.getDestinatairesDiffusion.mockRejectedValue(new Error('réseau'));
   render(<Diffusion nombreParents={5} />);
 
-  ecrire('Objet du courriel', 'Du nouveau');
+  ecrire('Objet du message', 'Du nouveau');
   ecrire('Message', 'Bonjour');
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer à tous les parents' }));
 
@@ -382,7 +382,7 @@ test('case « Promotion » : personne n’a accepté les offres, la confirmation
     Promise.resolve({ data: { nombre: mode === 'offres' ? 0 : 5 } }));
   render(<Diffusion nombreParents={5} />);
 
-  ecrire('Objet du courriel', 'Black Friday');
+  ecrire('Objet du message', 'Black Friday');
   ecrire('Message', 'Bonjour');
   fireEvent.click(casePromotion());
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer aux 0 parents qui ont accepté les offres' }));
@@ -414,7 +414,7 @@ test('écrire à un parent : {{lien_desinscription}} sans la case « Promotion �
   await screen.findByRole('button', { name: /^Rentrée/ });
 
   ecrire('Adresse e-mail du destinataire', 'parent@exemple.test');
-  ecrire('Objet du courriel', 'Black Friday');
+  ecrire('Objet du message', 'Black Friday');
   ecrire('Message', 'Bonjour, -30 % ! {{lien_desinscription}}');
 
   expect(screen.getByRole('alert')).toHaveTextContent(/Cochez\s*«\s*Promotion\s*»/);
@@ -450,4 +450,17 @@ test('le bouton « Mail » de l’admin ouvre la fenêtre avec l’adresse du pa
   // Camara, le 04/12/2026 : choisir ensuite un template, ou écrire un message personnel.
   render(<MessageParent parents={[]} boite="support" destinataireInitial="parent@exemple.fr" />);
   expect(await screen.findByDisplayValue('parent@exemple.fr')).toBeInTheDocument();
+});
+
+test('l’autoremplissage de Chrome ne pose plus l’adresse dans l’objet ; taper ou coller reste possible', () => {
+  // Camara, le 04/12/2026 : choisir l'adresse proposée par Chrome remplissait aussi « Objet du message ».
+  const { estAutoremplissageAdresse } = jest.requireActual('../components/MessageParent');
+  const evt = (valeur, inputType) => ({ target: { value: valeur }, nativeEvent: inputType ? { inputType } : {} });
+
+  expect(estAutoremplissageAdresse(evt('minamba.c@gmail.com'), '')).toBe(true);
+  expect(estAutoremplissageAdresse(evt('minamba.c@gmail.com', 'insertReplacementText'), '')).toBe(true);
+  expect(estAutoremplissageAdresse(evt('minamba.c@gmail.com', 'insertFromPaste'), '')).toBe(false);
+  expect(estAutoremplissageAdresse(evt('m', 'insertText'), '')).toBe(false);
+  expect(estAutoremplissageAdresse(evt('Votre paiement'), '')).toBe(false);
+  expect(estAutoremplissageAdresse(evt('minamba.c@gmail.com'), 'Objet déjà écrit')).toBe(false);
 });

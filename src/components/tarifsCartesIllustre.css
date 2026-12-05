@@ -497,3 +497,104 @@ section.page--tarifs-illu .tarifs > .tarif--vedette::before {
   :root[data-da] section .recharges .recharge-carte.recharge-carte { padding-top: 7px; padding-bottom: 7px; }
   :root[data-da] section .recharges .recharge-carte.recharge-carte strong { font-size: 24px; }
 }
+
+/* ------------------------------------------------------------------ le code promo ou de parrainage
+   Camara, le 05/12/2026 : « il n'est même pas mis en valeur ». Un bon de réduction : verre nuit comme les cartes,
+   liseré en pointillés orange, icône cadeau, titre en gras, bouton orange. Au-dessus du décor de la page (le
+   cerisier débordait dessus). Suit les saisons par les mêmes variables que les cartes. */
+section.page--tarifs-illu > .tarifs-code {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 16px;
+  max-width: 620px;
+  margin: 6px auto 34px;
+  padding: 18px 20px;
+  border: 2px dashed color-mix(in srgb, var(--tf-orange) 80%, transparent);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 80% 60% at 0% 0%, color-mix(in srgb, var(--tf-chaud) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--tf-panneau) 0%, var(--tf-panneau-2) 100%);
+  color: var(--tf-texte);
+  text-align: left;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--tf-chaud) 30%, transparent), 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+section.page--tarifs-illu > .tarifs-code .tarifs-code__icone {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tf-chaud) 70%, #ffffff), var(--tf-chaud));
+  color: #fff;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tf-chaud) 55%, transparent);
+}
+
+section.page--tarifs-illu > .tarifs-code .tarifs-code__titre { font-size: 18px; color: var(--tf-texte); }
+section.page--tarifs-illu > .tarifs-code .tarifs-code__aide { color: var(--tf-doux); }
+
+section.page--tarifs-illu > .tarifs-code .tarifs-code__ligne,
+section.page--tarifs-illu > .tarifs-code .tarifs-code__erreur,
+section.page--tarifs-illu > .tarifs-code .tarifs-code__accepte { grid-column: 1 / -1; }
+
+section.page--tarifs-illu > .tarifs-code .tarifs-code__accepte { grid-column: 1 / -1; color: var(--tf-vert); font-size: 16px; }
+
+section.page--tarifs-illu > .tarifs-code input {
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--tf-lueur) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tf-panneau-2) 70%, #000000);
+  color: var(--tf-texte);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+section.page--tarifs-illu > .tarifs-code input::placeholder { color: var(--tf-doux); font-weight: 500; letter-spacing: 0; }
+section.page--tarifs-illu > .tarifs-code input:focus {
+  outline: none;
+  border-color: var(--tf-orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tf-orange) 35%, transparent);
+}
+
+section.page--tarifs-illu > .tarifs-code .tarifs-code__ligne .btn {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tf-chaud) 75%, #ffffff), var(--tf-chaud));
+  color: #fff;
+  font-weight: 800;
+}
+section.page--tarifs-illu > .tarifs-code .tarifs-code__ligne .btn:disabled { opacity: 0.75; cursor: default; }
+
+/* Black Friday : texte noir sur l'or, comme les autres boutons pleins de ce mode. */
+:root[data-da='blue-sky'][data-saison='black-friday'] section.page--tarifs-illu > .tarifs-code .tarifs-code__ligne .btn,
+:root[data-da='blue-sky'][data-saison='black-friday'] section.page--tarifs-illu > .tarifs-code .tarifs-code__icone { color: #141414; }
+
+section.page--tarifs-illu > .tarifs-code .tarifs-code__erreur { color: #ffb4a3; }
+
+@media (max-width: 560px) {
+  section.page--tarifs-illu > .tarifs-code { padding: 16px; gap: 10px 12px; }
+  section.page--tarifs-illu > .tarifs-code .tarifs-code__icone { width: 42px; height: 42px; }
+  section.page--tarifs-illu > .tarifs-code .tarifs-code__titre { font-size: 16px; }
+  section.page--tarifs-illu > .tarifs-code .tarifs-code__ligne { flex-direction: column; }
+}
+
+/* Le prix avec le code appliqué (05/12/2026) : l'ancien barré, le nouveau en grand, la durée en orange. */
+section.page--tarifs-illu .tarif .tarif__prix.tarif__prix--remise { align-items: baseline; }
+section.page--tarifs-illu .tarif .tarif__prix--remise s {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--tf-doux);
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in srgb, var(--tf-orange) 85%, transparent);
+}
+section.page--tarifs-illu .tarif .tarif__remise {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--tf-orange);
+}
+section.page--tarifs-illu .tarif .tarif__remise.tarif__remise--non { font-weight: 600; color: var(--tf-doux); }
