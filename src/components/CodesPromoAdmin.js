@@ -108,7 +108,7 @@ function Parrainage({ reglages, onEnregistre }) {
     <form className="codes-promo__carte" onSubmit={enregistrer}>
       <h3>Parrainage</h3>
       <p className="champ__aide">
-        Chaque parent a son code de parrainage dans « Mon forfait ». Le filleul le tape en prenant son premier
+        Chaque parent a son code de parrainage dans « Mon compte › Parrainage et code promo ». Le filleul le tape en prenant son premier
         abonnement. Dès qu’il a payé son premier mois, le parrain gagne sa réduction sur sa prochaine facture et reçoit
         le courriel « Parrainage récompensé ». Les réductions du parrain s’additionnent, jusqu’à 100 % par facture : le
         reste passe sur la suivante. Les deux à 0 % : le parrainage est éteint.
