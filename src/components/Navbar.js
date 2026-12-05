@@ -11,6 +11,7 @@ import { getPortraitEleve } from '../lib/api/elevesApi';
 import { avatarEnfant } from '../lib/avatarEnfant';
 import BoutonTheme from './BoutonTheme';
 import useEspaceParent from '../lib/hooks/useEspaceParent';
+import useCommencerEssai from '../lib/hooks/useCommencerEssai';
 import './espaceParent/espaceParent.css';
 
 export default function Navbar() {
@@ -76,6 +77,24 @@ export default function Navbar() {
   // Une navigation ferme le menu : il resterait sinon ouvert sur la page d'arrivée.
   useEffect(() => setMenuOuvert(false), [emplacement.pathname]);
 
+  // LA PILULE « ESSAI GRATUIT » DE L'EN-TÊTE MOBILE — Min's, 05/12/2026 (bilan Clarity : les parents venus des
+  // pubs lisent 3 à 6 min sur téléphone sans revoir de bouton d'essai une fois le héros passé). Le MÊME geste que
+  // « Commencer gratuitement » du héros (`useCommencerEssai`), visible sur téléphone seulement (App.css), et
+  // seulement quand l'essai est ouvert : la pilule promet du gratuit.
+  // VISITEURS NON CONNECTÉS SEULEMENT (correctif Ismail, 05/12/2026, option A) : la barre est déjà rendue sur
+  // /callback, où un parent qui vient de démarrer son essai n'a pas encore de forfait côté serveur (POST
+  // /abonnements/essai pas encore fait) ; lire `mon-quota` affichait la pilule toute la session, et son clic relançait
+  // l'authentification et un `Lead` en double. Un parent connecté a son essai ou son abonnement : pas de pilule.
+  const { essaisOuverts, commencer } = useCommencerEssai();
+
+  // Montrée par la barre d'un visiteur seulement ; jamais par celle d'un parent connecté ni d'un enfant.
+  const avecPilule = essaisOuverts && !eleve && !authentifie;
+  const piluleEssai = avecPilule && (
+    <button type="button" className="btn btn--principal navbar__essai" onClick={commencer}>
+      Essai gratuit
+    </button>
+  );
+
   const nom = utilisateur?.given_name ?? utilisateur?.email ?? 'Mon compte';
 
   // LA PAGE DU SCANNER, SUR LE TÉLÉPHONE : un seul geste, prendre la photo.
@@ -84,7 +103,8 @@ export default function Navbar() {
   if (emplacement.pathname.startsWith('/scan/')) return null;
 
   return (
-    <header className="navbar">
+    /* `navbar--essai` : la barre porte la pilule ; sur petit téléphone, elle se resserre pour la loger (App.css). */
+    <header className={`navbar${avecPilule ? ' navbar--essai' : ''}`}>
       {/* Le logo porte déjà le nom : l'accompagner d'un texte le dirait deux
           fois. Deux fichiers plutôt qu'un filtre CSS — le lettrage marine est
           illisible sur fond sombre, et inverser l'image entière retournerait
@@ -111,17 +131,25 @@ export default function Navbar() {
             <Link
               to="/tarifs"
               className="btn-ghost navbar__lien-direct navbar__lien-direct--tarifs"
+              /* Sous 380 px, « Tarifs » n'est plus qu'une icône (App.css) : le nom accessible reste « Tarifs ». */
+              aria-label="Tarifs"
             >
               <svg className="navbar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a1.5 1.5 0 0 1 1.06.44l7 7a1.5 1.5 0 0 1 0 2.12l-8.1 8.1a1.5 1.5 0 0 1-2.12 0l-7-7A1.5 1.5 0 0 1 3 12.6Z" /><circle cx="8" cy="8" r="1.6" /></svg>
-              Tarifs
+              <span className="navbar__lien-texte">Tarifs</span>
             </Link>
           )}
           {/* LA PORTE DES ENFANTS, À CÔTÉ DE CELLE DES PARENTS.
               Un enfant qui arrive sur mimia.fr ne doit pas avoir à comprendre
               que « Connexion » n'est pas pour lui. */}
-          <Link to="/code" className="btn-ghost navbar__lien-direct">
+          <Link
+            to="/code"
+            className="btn-ghost navbar__lien-direct navbar__lien-direct--code"
+            /* Sur téléphone, dans la barre qui porte la pilule, « J'ai un code » n'est plus qu'une icône (App.css,
+               planche de Slimane validée par Min's le 05/12) : le nom accessible reste « J'ai un code ». */
+            aria-label="J’ai un code"
+          >
             <svg className="navbar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" /></svg>
-            J’ai un code
+            <span className="navbar__lien-texte">J’ai un code</span>
           </Link>
           <button
             type="button"
@@ -129,10 +157,14 @@ export default function Navbar() {
                avec ses éclats, à côté des deux pilules bleues. */
             className="btn navbar__connexion"
             onClick={() => dispatch(login())}
+            /* Sur téléphone, « Connexion » n'est plus qu'une icône (place laissée à « Essai gratuit ») : le nom
+               accessible reste « Connexion » sur toutes les tailles. */
+            aria-label="Connexion"
           >
             <svg className="navbar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-3.6 3.9-6 7.5-6s6.7 2.4 7.5 6Z" /></svg>
-            Connexion
+            <span className="navbar__connexion-texte">Connexion</span>
           </button>
+          {piluleEssai}
           {/* PAS DE « Commencer gratuitement » ICI.
               Il figurait à trois endroits — la barre, le héros, le bas de
               l'accueil — et la barre est le pire des trois : elle suit le
@@ -296,7 +328,6 @@ export default function Navbar() {
               </div>
             )}
           </div>
-
 
           <BoutonTheme className="navbar__theme" />
         </div>

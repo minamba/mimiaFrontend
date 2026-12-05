@@ -44,7 +44,7 @@ jest.mock('react-redux', () => ({
   useDispatch: () => jest.fn(),
 }));
 jest.mock('../lib/storage/sessionEleve', () => ({ sessionEleve: () => null, fermerSessionEleve: jest.fn() }));
-jest.mock('../lib/storage/modeTest', () => ({ useModeTest: () => false, useBesoinsParticuliers: () => false }));
+jest.mock('../lib/storage/modeTest', () => ({ useModeTest: () => false, useBesoinsParticuliers: () => false, useEssaisOuverts: () => false }));
 jest.mock('../components/PieceJointe', () => ({ TYPES_ACCEPTES: 'image/png,application/pdf', reduire: (f) => Promise.resolve(f) }));
 jest.mock('../components/ScanMobileModale', () => () => null);
 
