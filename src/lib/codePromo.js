@@ -9,10 +9,19 @@ export const MOTIF_CODE_PROMO = /\{\{\s*(code_promo|remise|duree_remise|validite
 /** Le message (objet, titre ou texte) emploie-t-il une variable du code promo ? */
 export const emploieCodePromo = (...textes) => textes.some((t) => MOTIF_CODE_PROMO.test(t ?? ''));
 
-export const AIDE_CODE_PROMO = 'Facultatif. À choisir pour un message qui emploie {{code_promo}}, {{remise}}, '
-  + '{{duree_remise}} ou {{validite_code}} : ces variables prennent les vraies valeurs du code (réduction, durée, date de '
-  + 'fin). Seuls les codes actifs pour tous les parents ou pour les parents en essai sont proposés ; un parent qui l’a '
-  + 'déjà utilisé, ou qui n’est pas en essai pour un code d’essai, ne le reçoit pas.';
+export const AIDE_CODE_PROMO = 'Facultatif. Un code choisi ajoute de lui-même au mail un bloc mis en valeur (le code, '
+  + 'sa réduction, sa durée, sa date de fin et un bouton vers les tarifs), juste avant la formule de fin ; voyez-le dans '
+  + '« Voir l’aperçu ». Si le texte emploie déjà {{code_promo}}, pas de bloc : les variables {{code_promo}}, {{remise}}, '
+  + '{{duree_remise}} et {{validite_code}} prennent les vraies valeurs du code. Seuls les codes actifs pour tous les '
+  + 'parents ou pour les parents en essai sont proposés ; un parent qui l’a déjà utilisé, ou qui n’est pas en essai pour '
+  + 'un code d’essai, ne le reçoit pas.';
+
+/**
+ * CODE CHOISI ⇒ CASE « PROMOTION » COCHÉE (question 4611 à Min's, en attente) : un code promo fait d'un mail de service un
+ * mail commercial (règle du 19/11 : seulement aux parents qui ont accepté les offres). `true` = la case se coche d'elle-même
+ * quand un code est choisi (l'admin peut encore la décocher) ; `false` = comportement d'avant.
+ */
+export const PROMOTION_AVEC_CODE = false;
 
 /** `{ codePromo }` s'il est saisi, sinon rien : les appels sans code restent ceux d'avant. */
 export const siCodePromo = (code) => (code && code.trim() ? { codePromo: code.trim() } : {});

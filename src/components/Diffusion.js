@@ -16,7 +16,7 @@ import LegendeVariables from './LegendeVariables';
 import PlanificationModele from './PlanificationModele';
 import { AIDE_CASE_PROMOTION } from '../lib/casePromotion';
 import {
-  AIDE_CODE_PROMO, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
+  AIDE_CODE_PROMO, PROMOTION_AVEC_CODE, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
 } from '../lib/codePromo';
 import { avecMarqueur as avecMarqueurHtml, estHtmlComplet, sansMarqueur } from '../lib/htmlComplet';
 import ApercuCourriel from './ApercuCourriel';
@@ -232,7 +232,9 @@ export default function Diffusion({ nombreParents }) {
         });
         setApercu(data);
       } else {
-        const { data } = await (promotion ? apercuDiffusion(composition, { mode: 'offres' }) : apercuDiffusion(composition));
+        // Le code choisi (Min's 4605) : l'aperçu montre le bloc « code promo » comme l'envoi.
+        const options = { ...(promotion ? { mode: 'offres' } : {}), ...siCodePromo(codePromo) };
+        const { data } = await (Object.keys(options).length ? apercuDiffusion(composition, options) : apercuDiffusion(composition));
         setApercu(data);
       }
     } catch {
@@ -641,7 +643,11 @@ export default function Diffusion({ nombreParents }) {
                   id="dif-code-promo"
                   value={codePromo}
                   disabled={envoi}
-                  onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
+                  onChange={(e) => {
+                    setCodePromo(e.target.value);
+                    if (PROMOTION_AVEC_CODE && e.target.value) setPromotion(true);
+                    setConfirme(false);
+                  }}
                 >
                   <option value="">Aucun code</option>
               {/* Un code enregistré dans le template mais éteint, expiré ou supprimé depuis : montré, l'envoi le refusera. */}

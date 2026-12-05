@@ -22,7 +22,7 @@ import ChampAdresses, { adressesValides, lireAdresses } from './ChampAdresses';
 import useContactsEquipe from '../lib/hooks/useContactsEquipe';
 import ColonneModeles from './ColonneModeles';
 import {
-  AIDE_CODE_PROMO, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
+  AIDE_CODE_PROMO, PROMOTION_AVEC_CODE, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
 } from '../lib/codePromo';
 import SectionMail from './SectionMail';
 
@@ -409,10 +409,11 @@ export default function MessageParent({
       if (modele) {
         await enregistrer();
         reponse = await envoyerModeleParent(modele.id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
-      } else if (promotion || avecCodePromo || htmlComplet) {
+      } else if (promotion || avecCodePromo || htmlComplet || codePromo.trim()) {
         // UNE PROMOTION PASSE TOUJOURS PAR UN TEMPLATE : c'est là que le serveur contrôle le consentement du parent.
         // Un HTML complet aussi (05/12/2026) : seul le composeur des templates sait l'envoyer tel quel.
         // Un code promo aussi (05/12/2026) : c'est là que le serveur le lit dans la table des codes et remplit ses variables.
+        // Un code CHOISI sans variable dans le texte aussi (Min's 4605) : le serveur y ajoute le bloc « code promo ».
         const id = await creer();
         reponse = await envoyerModeleParent(id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
         await deselectionner();
@@ -731,7 +732,11 @@ export default function MessageParent({
               id="mp-code-promo"
               value={codePromo}
               disabled={envoi}
-              onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
+              onChange={(e) => {
+                setCodePromo(e.target.value);
+                if (PROMOTION_AVEC_CODE && e.target.value) setPromotion(true);
+                setConfirme(false);
+              }}
             >
               <option value="">Aucun code</option>
               {/* Un code enregistré dans le template mais éteint, expiré ou supprimé depuis : montré, l'envoi le refusera. */}

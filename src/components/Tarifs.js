@@ -55,6 +55,15 @@ const euros = (centimes) =>
  * Stripe facturera : le 1er mois (ou la 1re année en annuel) pour un code « une fois » ; pour un abonné qui change de
  * formule, sur sa prochaine facture.
  */
+/** Le code promo d'un lien de mail (`?code=NOEL20`), nettoyé et borné à 40 caractères ; vide sinon. */
+export const codeDeLAdresse = (recherche) => {
+  try {
+    return (new URLSearchParams(recherche ?? '').get('code') ?? '').trim().slice(0, 40);
+  } catch {
+    return '';
+  }
+};
+
 export function prixAvecCode(offre, code, annuel, abonnePayant = false) {
   if (!code || !offre || offre.estEssai || !(code.pourcentage > 0)) return null;
 
@@ -431,7 +440,9 @@ export default function Tarifs() {
 
   // LE CODE PROMO OU DE PARRAINAGE — Camara, le 05/12/2026. Vérifié à « Appliquer » (pour la formule choisie),
   // puis porté par la souscription ; le serveur le revérifie pour la formule cliquée et dit pourquoi s'il refuse.
-  const [saisieCode, setSaisieCode] = useState('');
+  // LE CODE DU MAIL (Min's 4605, 05/12/2026) : le bouton du bloc « code promo » mène à /tarifs?code=NOEL20 ; la case est
+  // pré-remplie, le parent n'a plus qu'à cliquer « Appliquer » (rien n'est vérifié ni appliqué sans lui).
+  const [saisieCode, setSaisieCode] = useState(() => codeDeLAdresse(window.location.search));
   const [codeAccepte, setCodeAccepte] = useState(null);
   const [erreurCode, setErreurCode] = useState(null);
   const [verificationCode, setVerificationCode] = useState(false);

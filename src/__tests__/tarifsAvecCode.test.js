@@ -2,7 +2,7 @@
  * LE PRIX BARRÉ AVEC UN CODE — Camara, le 05/12/2026 : « je ne vois pas les prix changer, avec un prix barré en
  * précisant que c'est pour le premier mois ».
  */
-import { prixAvecCode } from '../components/Tarifs';
+import { codeDeLAdresse, prixAvecCode } from '../components/Tarifs';
 
 jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }), { virtual: true });
 
@@ -41,4 +41,12 @@ test('ni code, ni essai : rien ne change', () => {
   expect(prixAvecCode(solo, null, false)).toBeNull();
   expect(prixAvecCode({ ...solo, estEssai: true }, parrainage, false)).toBeNull();
   expect(prixAvecCode(solo, { ...parrainage, pourcentage: 0 }, false)).toBeNull();
+});
+
+test('le lien du bloc « code promo » des mails pré-remplit la case (Min’s 4605)', () => {
+  expect(codeDeLAdresse('?code=NOEL20&utm_source=email')).toBe('NOEL20');
+  expect(codeDeLAdresse('?code=%20essai10%20')).toBe('essai10');
+  expect(codeDeLAdresse('')).toBe('');
+  expect(codeDeLAdresse(undefined)).toBe('');
+  expect(codeDeLAdresse(`?code=${'A'.repeat(60)}`)).toHaveLength(40);
 });
