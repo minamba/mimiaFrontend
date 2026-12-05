@@ -401,7 +401,7 @@ export default function CodesPromoAdmin({ parents = [] }) {
           )}
         </div>
         <p className="champ__aide">
-          Le parent tape le code en choisissant sa formule (page des tarifs), ou dans « Mon forfait » s’il est déjà
+          Le parent tape le code en choisissant sa formule (page des tarifs), ou dans « Mon compte › Parrainage et code promo » s’il est déjà
           abonné : la réduction porte alors sur sa prochaine facture. Un parent ne peut utiliser un code qu’une fois.
         </p>
 

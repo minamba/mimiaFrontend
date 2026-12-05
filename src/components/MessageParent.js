@@ -19,7 +19,9 @@ import CarteExpediteur from './CarteExpediteur';
 import ChampAdresses, { adressesValides, lireAdresses } from './ChampAdresses';
 import useContactsEquipe from '../lib/hooks/useContactsEquipe';
 import ColonneModeles from './ColonneModeles';
-import { AIDE_CODE_PROMO, emploieCodePromo, siCodePromo } from '../lib/codePromo';
+import {
+  AIDE_CODE_PROMO, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
+} from '../lib/codePromo';
 import SectionMail from './SectionMail';
 
 const REGEX_MAIL = /^\S+@\S+\.\S+$/;
@@ -126,7 +128,7 @@ export default function MessageParent({
   // parent choisi. Cochée, une offre : seulement à un parent qui a accepté les offres, sans copie, avec le lien pour se
   // désinscrire — contrôlé par le serveur, qui ne le fait que pour un template (sans template, il en crée un).
   const [promotion, setPromotion] = useState(false);
-  // Le code promo Stripe (05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
+  // Le code promo de l'appli (Admin › Codes promo, 05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
   const [codePromo, setCodePromo] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [enregistrementEnCours, setEnregistrementEnCours] = useState(false);
@@ -321,8 +323,9 @@ export default function MessageParent({
   // partirait brut, ou le serveur le refuse pour un template). Même motif que le serveur et que la diffusion.
   const lienSansPromotion = !promotion
     && [sujet, titre, texte].some((t) => /\{\{\s*(lien_desinscription|liendesinscription)\s*\}\}/i.test(t ?? ''));
-  // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le vérifie chez Stripe).
+  // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le lit dans la table des codes).
   const avecCodePromo = emploieCodePromo(sujet, titre, texte);
+  const codesActifs = useCodesPromoActifs(avecCodePromo);
   const codePromoManquant = avecCodePromo && codePromo.trim() === '';
   const pret = adresseValide && contenuPret && adressesValides(copies) && adressesValides(cachees) && !lienSansPromotion
     && !codePromoManquant;
@@ -387,7 +390,7 @@ export default function MessageParent({
         reponse = await envoyerModeleParent(modele.id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
       } else if (promotion || avecCodePromo) {
         // UNE PROMOTION PASSE TOUJOURS PAR UN TEMPLATE : c'est là que le serveur contrôle le consentement du parent.
-        // Un code promo aussi (05/12/2026) : c'est là que le serveur le vérifie chez Stripe et remplit ses variables.
+        // Un code promo aussi (05/12/2026) : c'est là que le serveur le lit dans la table des codes et remplit ses variables.
         const id = await creer();
         reponse = await envoyerModeleParent(id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
         await deselectionner();
@@ -669,7 +672,7 @@ export default function MessageParent({
             </p>
           )}
 
-          {/* LE CODE PROMO (Min's, 05/12/2026) : lu chez Stripe, jamais recopié à la main dans le texte. */}
+          {/* LE CODE PROMO (Min's, 05/12/2026) : lu dans Admin › Codes promo, jamais recopié à la main dans le texte. */}
           <div className="champ diffusion__code-promo">
             <label htmlFor="mp-code-promo">Code promo</label>
             <input
@@ -679,15 +682,19 @@ export default function MessageParent({
               spellCheck={false}
               maxLength={64}
               placeholder="NOEL20"
+              list="mp-codes-promo-actifs"
               value={codePromo}
               disabled={envoi}
               onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
             />
+            <datalist id="mp-codes-promo-actifs">
+              {codesActifs.map((c) => <option key={c.id} value={c.code}>{libelleCodePromo(c)}</option>)}
+            </datalist>
             <span className="champ__aide">{AIDE_CODE_PROMO}</span>
           </div>
           {codePromoManquant && (
             <p className="diffusion__lien-offre" role="alert">
-              Ce message affiche un code promo&nbsp;: saisissez le code (tel qu’il existe dans Stripe) pour l’envoyer.
+              Ce message affiche un code promo&nbsp;: choisissez un code actif de l’onglet « Codes promo » pour l’envoyer.
             </p>
           )}
         </div>

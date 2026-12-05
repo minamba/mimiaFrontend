@@ -15,7 +15,9 @@ import ColonneModeles from './ColonneModeles';
 import LegendeVariables from './LegendeVariables';
 import PlanificationModele from './PlanificationModele';
 import { AIDE_CASE_PROMOTION } from '../lib/casePromotion';
-import { AIDE_CODE_PROMO, emploieCodePromo, siCodePromo } from '../lib/codePromo';
+import {
+  AIDE_CODE_PROMO, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
+} from '../lib/codePromo';
 import { avecMarqueur as avecMarqueurHtml, estHtmlComplet, sansMarqueur } from '../lib/htmlComplet';
 import ApercuCourriel from './ApercuCourriel';
 import CarteExpediteur from './CarteExpediteur';
@@ -74,7 +76,7 @@ const MOTIF_LIEN_DESINSCRIPTION = /\{\{\s*(lien_desinscription|liendesinscriptio
 export default function Diffusion({ nombreParents }) {
   // LA CASE « PROMOTION » : décochée par défaut, et à chaque message choisi ou nouveau.
   const [promotion, setPromotion] = useState(false);
-  // Le code promo Stripe (05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
+  // Le code promo de l'appli (Admin › Codes promo, 05/12/2026), vérifié par le serveur pour l'aperçu et l'envoi.
   const [codePromo, setCodePromo] = useState('');
 
   // LES GROUPES DE PARENTS (Camara, 04/12/2026) : aucun coché = tous les parents ; plusieurs = un parent reçoit le
@@ -255,8 +257,11 @@ export default function Diffusion({ nombreParents }) {
   // tous (le serveur le refuse aussi).
   const lienSansPromotion = !promotion && [sujet, titre, texte].some((t) => MOTIF_LIEN_DESINSCRIPTION.test(t ?? ''));
 
-  // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et vérifie le code chez Stripe).
-  const codePromoManquant = !cadreAutomatique && emploieCodePromo(sujet, titre, texte) && codePromo.trim() === '';
+  // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le lit dans la table des codes).
+  const avecCodePromo = !cadreAutomatique && emploieCodePromo(sujet, titre, texte);
+  const codePromoManquant = avecCodePromo && codePromo.trim() === '';
+  // Les codes actifs proposés ; ceux réservés à un parent précis ne partent jamais en diffusion.
+  const codesActifs = useCodesPromoActifs(avecCodePromo, true);
 
   const envoyer = async () => {
     setEnvoi(true);
@@ -346,7 +351,7 @@ export default function Diffusion({ nombreParents }) {
               <strong>
                 {enCours
                   ? `Envoi en cours — ${etat.traites} / ${etat.total}`
-                  : `${etat.mode === 'offres' ? 'Dernière promotion' : 'Dernière diffusion'} : ${etat.envoyes} envoyé(s), ${etat.echecs} échec(s)`}
+                  : `${etat.mode === 'offres' ? 'Dernière promotion' : 'Dernière diffusion'} : ${etat.envoyes} envoyé(s), ${etat.echecs} échec(s)${etat.ecartes ? `, ${etat.ecartes} écarté(s) (code promo déjà utilisé ou formule non visée)` : ''}`}
               </strong>
 
               {etat.sujet && <span className="diffusion__etat-sujet">« {etat.sujet} »</span>}
@@ -630,7 +635,7 @@ export default function Diffusion({ nombreParents }) {
                 </p>
               )}
 
-              {/* LE CODE PROMO (Min's, 05/12/2026) : lu chez Stripe, jamais recopié à la main dans le texte. */}
+              {/* LE CODE PROMO (Min's, 05/12/2026) : lu dans Admin › Codes promo, jamais recopié à la main dans le texte. */}
               <div className="champ diffusion__code-promo">
                 <label htmlFor="dif-code-promo">Code promo</label>
                 <input
@@ -640,15 +645,19 @@ export default function Diffusion({ nombreParents }) {
                   spellCheck={false}
                   maxLength={64}
                   placeholder="NOEL20"
+                  list="dif-codes-promo-actifs"
                   value={codePromo}
                   disabled={envoi}
                   onChange={(e) => { setCodePromo(e.target.value); setConfirme(false); }}
                 />
+                <datalist id="dif-codes-promo-actifs">
+                  {codesActifs.map((c) => <option key={c.id} value={c.code}>{libelleCodePromo(c)}</option>)}
+                </datalist>
                 <span className="champ__aide">{AIDE_CODE_PROMO}</span>
               </div>
               {codePromoManquant && (
                 <p className="diffusion__lien-offre" role="alert">
-                  Ce message affiche un code promo&nbsp;: saisissez le code (tel qu’il existe dans Stripe) pour l’envoyer.
+                  Ce message affiche un code promo&nbsp;: choisissez un code actif de l’onglet « Codes promo » pour l’envoyer.
                 </p>
               )}
             </div>

@@ -1,13 +1,54 @@
+import { useEffect, useState } from 'react';
+import { getCodesPromo } from './api/adminApi';
+
 // LE CODE PROMO DANS LES MAILS ADMIN (Min's, 05/12/2026) : un template qui emploie une de ces variables ne part
-// qu'avec un code promo saisi, que le serveur vérifie chez Stripe (actif, non expiré) avant l'envoi.
+// qu'avec un code promo choisi, que le serveur lit dans la table des codes de l'appli (Admin › Codes promo : actif,
+// non expiré) avant l'envoi. Plus rien n'est lu chez Stripe (Min's 4479).
 export const MOTIF_CODE_PROMO = /\{\{\s*(code_promo|remise|duree_remise|validite_code)\s*\}\}/;
 
 /** Le message (objet, titre ou texte) emploie-t-il une variable du code promo ? */
 export const emploieCodePromo = (...textes) => textes.some((t) => MOTIF_CODE_PROMO.test(t ?? ''));
 
 export const AIDE_CODE_PROMO = 'Facultatif. Pour un message qui emploie {{code_promo}}, {{remise}}, {{duree_remise}} '
-  + 'ou {{validite_code}} : le code tel qu’il existe dans Stripe. Ses vraies valeurs (remise, durée, date de fin) '
-  + 'sont lues chez Stripe pour l’aperçu et l’envoi ; un code inconnu, désactivé ou expiré bloque l’envoi.';
+  + 'ou {{validite_code}} : un code actif de l’onglet « Codes promo ». Ses vraies valeurs (réduction, durée, date de fin) '
+  + 'sont lues dans l’appli pour l’aperçu et l’envoi ; un code inconnu, éteint ou expiré bloque l’envoi, et les parents '
+  + 'qui l’ont déjà utilisé (ou abonnés à une formule qu’il ne vise pas) ne le reçoivent pas.';
 
 /** `{ codePromo }` s'il est saisi, sinon rien : les appels sans code restent ceux d'avant. */
 export const siCodePromo = (code) => (code && code.trim() ? { codePromo: code.trim() } : {});
+
+const DUREES = {
+  once: () => 'sur une seule facture',
+  repeating: (c) => `pendant ${c.dureeMois} mois`,
+  forever: () => 'tant que l’abonnement dure',
+};
+
+/** « NOEL20 — 20 % sur une seule facture » : ce que l'admin voit dans la liste. */
+export const libelleCodePromo = (c) => `${c.code} — ${c.pourcentage} % ${(DUREES[c.duree] ?? DUREES.once)(c)}`;
+
+/** Un code envoyable : actif, avec une réduction, pas expiré ; `sansReserves` écarte ceux d'un parent précis (diffusion). */
+export const estEnvoyable = (c, sansReserves = false, maintenant = new Date()) =>
+  Boolean(c && c.actif && c.pourcentage > 0)
+  && (!c.expireLe || new Date(c.expireLe) > maintenant)
+  && !(sansReserves && c.portee === 'parent');
+
+/**
+ * Les codes ACTIFS de l'onglet « Codes promo », chargés seulement quand le message emploie une variable du code.
+ * Une liste qui ne charge pas n'empêche rien : la saisie reste libre, et le serveur vérifie le code à l'envoi.
+ */
+export const useCodesPromoActifs = (actif, sansReserves = false) => {
+  const [codes, setCodes] = useState([]);
+  useEffect(() => {
+    if (!actif || typeof getCodesPromo !== 'function') return undefined;
+    let vivant = true;
+    Promise.resolve()
+      .then(() => getCodesPromo())
+      .then((reponse) => {
+        const liste = reponse?.data?.codes ?? [];
+        if (vivant) setCodes(liste.filter((c) => estEnvoyable(c, sansReserves)));
+      })
+      .catch(() => { if (vivant) setCodes([]); });
+    return () => { vivant = false; };
+  }, [actif, sansReserves]);
+  return codes;
+};
