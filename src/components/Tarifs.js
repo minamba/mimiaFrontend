@@ -678,6 +678,27 @@ export default function Tarifs() {
         </p>
       </header>
 
+      {/* L'ESSAI DÈS LE HAUT DE PAGE — Min's, 05/12/2026 (bilan Clarity du 04/12) : sur mobile, le bloc
+          « Essayez d'abord » est à ~3 000 px, et une maman venue d'Instagram est partie juste au-dessus sans
+          essayer. Une pilule le rappelle sous l'accroche. Le lien fait EXACTEMENT ce que fait le bouton du bas
+          (`choisir(essai)` : connexion si besoin, puis même suite). Mêmes conditions que le bloc du bas
+          (essai proposé et essais ouverts), et pas à qui ne peut plus le prendre (essai en cours ou abonnement :
+          le bouton du bas est alors éteint, un lien qui ne mène nulle part n'a rien à faire en haut). */}
+      {essai && essaisOuverts && !enEssai && !abonnement && (
+        <p className="tarifs-essai-ligne">
+          <span>Pas encore sûr ?</span>{' '}
+          <b>{heures(essai.heuresPot)} de cours {accord(essai.heuresPot > 0 && essai.heuresPot < 1 ? Math.round(essai.heuresPot * 60) : essai.heuresPot, 'offerte')}</b>{' '}
+          <button
+            type="button"
+            className="tarifs-essai-ligne__lien"
+            onClick={() => choisir(essai)}
+            disabled={enCours === essai.code}
+          >
+            Commencer l'essai <span aria-hidden="true">→</span>
+          </button>
+        </p>
+      )}
+
       {/* Le rythme se choisit AVANT de comparer les formules.
           -------------------------------------------------
           Le prix annuel était relégué en petite ligne sous chaque carte : le

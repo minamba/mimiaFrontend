@@ -262,3 +262,55 @@ section .tarifs__mention-prix { font-size: 14px; }
     background-size: 92px auto, auto 34%, auto 22%, auto;
   }
 }
+
+/* ------------------------------------------------- l'essai rappelé sous l'accroche (Min's, 05/12/2026)
+   Une pilule au contour orange, comme la pastille « Nos formules », entre l'accroche et « Au mois / À
+   l'année ». Sur PC, la page descend jusqu'au choix du rythme et garde 46 px au-dessus (Tarifs.js) : la
+   pilule (34 px + 12 px) y tient, sans toucher à ce défilement. */
+.page--tarifs-illu > .tarifs-essai-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  width: fit-content;
+  max-width: calc(100% - 8px);
+  min-height: 34px;
+  box-sizing: border-box;
+  margin: -6px auto 12px;
+  padding: 5px 16px;
+  border: 1px solid color-mix(in srgb, var(--corail) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--corail) 7%, transparent);
+  color: var(--encre, inherit);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.page--tarifs-illu > .tarifs-essai-ligne b { font-weight: 800; }
+
+.page--tarifs-illu > .tarifs-essai-ligne .tarifs-essai-ligne__lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--corail-texte);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.page--tarifs-illu > .tarifs-essai-ligne .tarifs-essai-ligne__lien:hover { text-decoration-thickness: 2.5px; }
+.page--tarifs-illu > .tarifs-essai-ligne .tarifs-essai-ligne__lien:focus-visible {
+  outline: 2px solid var(--corail);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.page--tarifs-illu > .tarifs-essai-ligne .tarifs-essai-ligne__lien:disabled { opacity: 0.6; cursor: default; }
+
+@media (max-width: 480px) {
+  .page--tarifs-illu > .tarifs-essai-ligne { padding: 6px 14px; border-radius: 18px; font-size: 13.5px; }
+}
