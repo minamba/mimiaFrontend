@@ -61,7 +61,7 @@ test('sans code l’envoi est bloqué ; avec code, l’aperçu et l’envoi le t
   expect(screen.getByRole('button', { name: /Envoyer à tous les parents/ })).toBeDisabled();
 
   // UN SÉLECTEUR (Camara, 05/12/2026) : seulement les codes actifs, non expirés, valables pour TOUS les parents.
-  expect(await screen.findByText(/^NOEL20 — 20.% sur une seule facture$/)).toHaveValue('NOEL20');
+  expect(await screen.findByText(/^NOEL20 — 20.% de réduction sur le premier mois$/)).toHaveValue('NOEL20');
   ['ETEINT', 'VIEUX', 'ZOE', 'SOLO15'].forEach((code) => expect(screen.queryByText(new RegExp(`^${code} —`))).not.toBeInTheDocument());
   expect(screen.getByLabelText('Code promo').tagName).toBe('SELECT');
 
@@ -84,9 +84,11 @@ test('codes envoyables et libellés repris de l’appli', () => {
   expect(CODES.filter((c) => estEnvoyable(c, true, maintenant)).map((c) => c.code)).toEqual(['NOEL20', 'SOLO15', 'ESSAI10']);
   // Le sélecteur des mails : tous les parents seulement.
   expect(CODES.filter((c) => estPourTousLesParents(c, maintenant)).map((c) => c.code)).toEqual(['NOEL20', 'ESSAI10']);
-  expect(libelleCodePromo(CODES[0])).toBe('NOEL20 — 20 % sur une seule facture');
-  expect(libelleCodePromo({ code: 'X', pourcentage: 10, duree: 'repeating', dureeMois: 3 })).toBe('X — 10 % pendant 3 mois');
-  expect(libelleCodePromo(CODES[3])).toBe('ZOE — 30 % tant que l’abonnement dure');
+  expect(libelleCodePromo(CODES[0])).toBe('NOEL20 — 20 % de réduction sur le premier mois');
+  expect(libelleCodePromo({ code: 'X', pourcentage: 10, duree: 'repeating', dureeMois: 3 })).toBe('X — 10 % de réduction pendant 3 mois');
+  expect(libelleCodePromo(CODES[3])).toBe('ZOE — 30 % de réduction tant que l’abonnement dure');
+  // Min's 4631 : le libellé de la liste déroulante.
+  expect(libelleCodePromo(CODES.find((c) => c.code === 'ESSAI10'))).toMatch(/^ESSAI10 — 10.% de réduction sur le premier mois$/);
 });
 
 /**

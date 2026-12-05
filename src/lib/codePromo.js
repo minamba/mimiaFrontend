@@ -27,13 +27,13 @@ export const PROMOTION_AVEC_CODE = true;
 export const siCodePromo = (code) => (code && code.trim() ? { codePromo: code.trim() } : {});
 
 const DUREES = {
-  once: () => 'sur une seule facture',
+  once: () => 'sur le premier mois',
   repeating: (c) => `pendant ${c.dureeMois} mois`,
   forever: () => 'tant que l’abonnement dure',
 };
 
-/** « NOEL20 — 20 % sur une seule facture » : ce que l'admin voit dans la liste. */
-export const libelleCodePromo = (c) => `${c.code} — ${c.pourcentage} % ${(DUREES[c.duree] ?? DUREES.once)(c)}`;
+/** « ESSAI10 — 10 % de réduction sur le premier mois » : ce que l’admin voit dans la liste (Min’s 4631). */
+export const libelleCodePromo = (c) => `${c.code} — ${c.pourcentage} % de réduction ${(DUREES[c.duree] ?? DUREES.once)(c)}`;
 
 /** Un code envoyable : actif, avec une réduction, pas expiré ; `sansReserves` écarte ceux d'un parent précis (diffusion). */
 export const estEnvoyable = (c, sansReserves = false, maintenant = new Date()) =>
