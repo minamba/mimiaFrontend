@@ -35776,6 +35776,83 @@ html.defilement-bloque body {
    question reste lisible et cliquable. */
 body:has(.cookies) .bouton-signalement { display: none; }
 
+/* LA FENÊTRE CENTRÉE — Min's, le 05/12/2026 (bilan Clarity du 04/12, maquette
+   validée). En bas, le bandeau (≈ 270 px sur un téléphone) cachait
+   « Commencer gratuitement ». Centrée sur un fond assombri et légèrement
+   flou, elle se répond d'abord ; le premier écran est ensuite entier.
+
+   LE VOILE PREND LES CLICS : le site derrière n'est pas utilisable tant que
+   la question n'est pas tranchée — mais les deux réponses sont là, au même
+   poids. Jamais un mur qui oblige à accepter.
+
+   AU-DESSUS DE TOUT LE SITE PUBLIC (1100) : rien ne doit flotter sur le voile. */
+.cookies-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(15, 20, 35, 0.55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: cookies-voile-entree 0.25s ease-out both;
+}
+
+@keyframes cookies-voile-entree {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Le défilement s'arrête derrière la fenêtre : sinon la page glisse sous le
+   voile au doigt, et on croit pouvoir s'en servir. */
+body:has(.cookies-voile) { overflow: hidden; }
+
+.cookies.cookies--centre {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  z-index: 1101;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  gap: 14px;
+  padding: 20px;
+  transform: translate(-50%, -50%);
+  animation: cookies-centre-entree 0.3s ease-out both;
+  outline: none;
+}
+
+@keyframes cookies-centre-entree {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookies-voile, .cookies.cookies--centre { animation: none; }
+}
+
+.cookies--centre .cookies__titre { font-size: 17px; }
+
+/* « En savoir plus » et « Choisir » : deux liens discrets, côte à côte. */
+.cookies__liens {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: -4px;
+}
+
+.cookies__liens .cookies__personnaliser { margin-top: 0; }
+
+@media (max-width: 600px) {
+  .cookies.cookies--centre {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: calc(100vw - 32px);
+    padding: 18px 16px;
+  }
+}
+
 /* En Blue Sky, la carte suit le bleu foncé des autres cartes : sur ce fond,
    `--surface` (#1d468f) ressort comme une plaque claire. */
 @media screen {

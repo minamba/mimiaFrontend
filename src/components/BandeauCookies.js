@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useConsentement } from '../lib/storage/consentement';
 import { chargerClarity, clarityConfigure, refuserClarity } from '../lib/analytics/clarity';
@@ -14,8 +14,11 @@ import { prefixePrive } from '../lib/seo/pages';
  * cookies ». Le 01/12/2026, le pixel Meta s'y ajoute : DEUX FINALITÉS, la
  * mesure d'audience (Clarity) et la publicité (Meta), chacune avec sa réponse.
  *
- * UN BANDEAU EN BAS, PAS UNE FENÊTRE QUI BARRE LA PAGE : le visiteur vient
- * LIRE ; il lit d'abord, il répond quand il veut.
+ * UNE FENÊTRE CENTRÉE SUR FOND VOILÉ (Min's, 05/12/2026, maquette validée) :
+ * l'ancien bandeau du bas cachait « Commencer gratuitement » sur téléphone.
+ * Le visiteur répond d'abord — refuser ou accepter, au même prix — puis le
+ * site est entier. Sur /confidentialite seulement, la carte reste dans le
+ * coin sans voile, pour qu'on puisse lire ce qu'« En savoir plus » promet.
  *
  * « TOUT REFUSER » ET « TOUT ACCEPTER » DU MÊME POIDS, CÔTE À CÔTE, le refus
  * en premier au clavier : refuser doit être aussi simple qu'accepter (CNIL).
@@ -66,8 +69,47 @@ export default function BandeauCookies() {
   const enDeveloppement = process.env.NODE_ENV === 'development';
   const quelqueChoseADemander = clarityConfigure() || pixelConfigure() || enDeveloppement;
 
+  const fenetre = useRef(null);
+  const aRepondre = quelqueChoseADemander && !choix && !dansLEspacePrive;
+
+  // SUR LA PAGE DE CONFIDENTIALITÉ, PAS DE VOILE : « En savoir plus » y mène,
+  // et la fenêtre centrée cacherait justement ce qu'on vient y lire. La
+  // question reste posée, en carte dans le coin, comme avant.
+  const centree = aRepondre && pathname !== '/confidentialite';
+
+  // LE FOCUS ENTRE DANS LA FENÊTRE dès qu'elle s'ouvre : au clavier et au
+  // lecteur d'écran, la question est la première chose rencontrée.
+  useEffect(() => {
+    if (centree) fenetre.current?.focus();
+  }, [centree]);
+
   // Rien à demander, question déjà tranchée, ou espace connecté.
-  if (!quelqueChoseADemander || choix || dansLEspacePrive) return null;
+  if (!aRepondre) return null;
+
+  // TAB TOURNE DANS LA FENÊTRE ; ÉCHAP NE FAIT RIEN. Le fond est voilé et
+  // inerte : en sortir au clavier, ce serait atteindre un site qu'on ne peut
+  // pas utiliser. Et Échap n'est PAS un « oui » (ni un « non ») : on ne
+  // décide jamais à la place du visiteur.
+  const garderLeFocus = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (e.key !== 'Tab' || !fenetre.current) return;
+    const cibles = fenetre.current.querySelectorAll('button, a[href], input');
+    if (!cibles.length) return;
+    const premier = cibles[0];
+    const dernier = cibles[cibles.length - 1];
+    const actif = document.activeElement;
+    if (e.shiftKey && (actif === premier || actif === fenetre.current)) {
+      e.preventDefault();
+      dernier.focus();
+    } else if (!e.shiftKey && actif === dernier) {
+      e.preventDefault();
+      premier.focus();
+    }
+  };
 
   const toutRefuser = () => {
     refuserClarity();
@@ -81,16 +123,33 @@ export default function BandeauCookies() {
     enregistrer({ mesure, publicite });
   };
 
+  // FENÊTRE CENTRÉE SUR FOND VOILÉ — Min's, le 05/12/2026 (maquette validée) :
+  // en bas, le bandeau (≈ 270 px sur téléphone) cachait « Commencer
+  // gratuitement ». Centrée, elle se répond d'abord ; une fois tranchée, le
+  // premier écran est entier. Refuser reste aussi simple qu'accepter : deux
+  // boutons jumeaux, et aucun des deux n'est imposé.
+  const proprietes = centree
+    ? {
+      className: 'cookies cookies--centre',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'cookies-titre',
+      'aria-describedby': 'cookies-texte',
+      tabIndex: -1,
+      ref: fenetre,
+      onKeyDown: garderLeFocus,
+    }
+    : { className: 'cookies', role: 'region', 'aria-labelledby': 'cookies-titre' };
+
   return (
-    <div className="cookies" role="region" aria-label="Cookies et confidentialité">
+    <>
+    {centree && <div className="cookies-voile" aria-hidden="true" />}
+    <div {...proprietes}>
       <div className="cookies__texte">
-        <strong className="cookies__titre">Nous améliorons le site avec vous</strong>
-        <p>
-          Des cookies de mesure nous aident à rendre la navigation plus simple,
-          et des cookies publicitaires (Meta) à savoir quelles publicités vous
-          ont fait connaître Mimia. Vous pouvez refuser&nbsp;: le site marche
-          exactement pareil.{' '}
-          <Link to="/confidentialite" className="cookies__lien">En savoir plus</Link>
+        <strong className="cookies__titre" id="cookies-titre">Vos cookies, votre choix</strong>
+        <p id="cookies-texte">
+          Nous utilisons des cookies de mesure et publicitaires (Meta). Si vous
+          refusez, le site marche exactement pareil.
         </p>
       </div>
 
@@ -132,11 +191,16 @@ export default function BandeauCookies() {
         )}
       </div>
 
-      {!ouvert && (
-        <button type="button" className="cookies__personnaliser" onClick={() => setOuvert(true)}>
-          Choisir
-        </button>
-      )}
+      {/* « En savoir plus » et « Choisir » en liens discrets, dessous. */}
+      <div className="cookies__liens">
+        <Link to="/confidentialite" className="cookies__personnaliser">En savoir plus</Link>
+        {!ouvert && (
+          <button type="button" className="cookies__personnaliser" onClick={() => setOuvert(true)}>
+            Choisir
+          </button>
+        )}
+      </div>
     </div>
+    </>
   );
 }
