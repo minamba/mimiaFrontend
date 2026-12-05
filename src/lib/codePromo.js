@@ -10,7 +10,7 @@ export const MOTIF_CODE_PROMO = /\{\{\s*(code_promo|remise|duree_remise|validite
 export const emploieCodePromo = (...textes) => textes.some((t) => MOTIF_CODE_PROMO.test(t ?? ''));
 
 export const AIDE_CODE_PROMO = 'Facultatif. Un code choisi ajoute de lui-même au mail un bloc mis en valeur (le code, '
-  + 'sa réduction, sa durée, sa date de fin et un bouton vers les tarifs), juste avant la formule de fin ; voyez-le dans '
+  + 'sa réduction, sa durée, sa date de fin, puis un bouton vers les tarifs), juste avant la formule de fin ; voyez-le dans '
   + '« Voir l’aperçu ». Si le texte emploie déjà {{code_promo}}, pas de bloc : les variables {{code_promo}}, {{remise}}, '
   + '{{duree_remise}} et {{validite_code}} prennent les vraies valeurs du code. Seuls les codes actifs pour tous les '
   + 'parents ou pour les parents en essai sont proposés ; un parent qui l’a déjà utilisé, ou qui n’est pas en essai pour '
