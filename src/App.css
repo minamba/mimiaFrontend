@@ -46676,3 +46676,48 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   user-select: all;
 }
 .parrainage__bilan { margin: 0; color: var(--encre-douce); }
+
+/* LA PILULE « ESSAI GRATUIT » DE L'EN-TÊTE MOBILE — Min's, 05/12/2026 (bilan Clarity : sur téléphone, plus aucun
+   bouton d'essai visible une fois le héros passé). Téléphone seulement (≤ 768 px) : sur ordinateur, la barre ne
+   change pas. Même pilule orange que « Commencer gratuitement », en compact, à la hauteur des autres boutons de la
+   barre : l'en-tête ne grandit pas. « Connexion » se réduit à son icône pour lui laisser la place (aria-label dans
+   Navbar.js). En fin de fichier : ces règles doivent passer après celles de la barre sur téléphone (plus haut). */
+.navbar__right > .navbar__essai { display: none; }
+
+@media (max-width: 768px) {
+  .navbar__right > .navbar__essai {
+    display: inline-flex;
+    padding-left: 13px;
+    padding-right: 13px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .navbar__right .navbar__connexion {
+    justify-content: center;
+    width: 38px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .navbar__right .navbar__connexion .navbar__icone { display: block; margin-right: 0; }
+  .navbar__connexion-texte { display: none; }
+}
+
+@media (max-width: 560px) {
+  .navbar__right > .navbar__essai { padding-left: 11px; padding-right: 11px; font-size: 12.5px; }
+  .navbar__right .navbar__connexion { width: 32px; }
+}
+
+/* SUR PETIT TÉLÉPHONE (≤ 480 px), LA BARRE QUI PORTE LA PILULE SE RESSERRE pour tenir sur une ligne sans grandir :
+   le logo passe à son seul pictogramme (le livre ouvert, rogné à gauche de l'image), les gouttières se resserrent,
+   et le bouton de thème s'efface (seulement dans cette barre-là ; il est déjà masqué en Blue Sky). « Tarifs » et
+   « J'ai un code » gardent leur texte : le second est la seule porte des enfants. Mesuré à 360 px. */
+@media (max-width: 480px) {
+  .navbar.navbar--essai { padding-left: 10px; padding-right: 10px; gap: 8px; }
+  .navbar--essai .navbar__brand { flex: 0 0 auto; }
+  .navbar--essai .navbar__logo { width: 34px; height: 30px; object-fit: cover; object-position: left center; }
+  .navbar--essai .navbar__right { gap: 5px; }
+  .navbar--essai .navbar__right > .navbar__essai { padding-left: 9px; padding-right: 9px; }
+  .navbar--essai .navbar__right .navbar__theme { display: none; }
+}

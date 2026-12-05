@@ -11,6 +11,8 @@ import { getPortraitEleve } from '../lib/api/elevesApi';
 import { avatarEnfant } from '../lib/avatarEnfant';
 import BoutonTheme from './BoutonTheme';
 import useEspaceParent from '../lib/hooks/useEspaceParent';
+import useCommencerEssai from '../lib/hooks/useCommencerEssai';
+import { getMonQuota } from '../lib/api/abonnementApi';
 import './espaceParent/espaceParent.css';
 
 export default function Navbar() {
@@ -76,6 +78,35 @@ export default function Navbar() {
   // Une navigation ferme le menu : il resterait sinon ouvert sur la page d'arrivée.
   useEffect(() => setMenuOuvert(false), [emplacement.pathname]);
 
+  // LA PILULE « ESSAI GRATUIT » DE L'EN-TÊTE MOBILE — Min's, 05/12/2026 (bilan Clarity : les parents venus des
+  // pubs lisent 3 à 6 min sur téléphone sans revoir de bouton d'essai une fois le héros passé). Le MÊME geste que
+  // « Commencer gratuitement » du héros (`useCommencerEssai`), visible sur téléphone seulement (App.css), et
+  // seulement quand l'essai est ouvert : la pilule promet du gratuit.
+  // Un parent connecté ne la voit que si le serveur dit qu'il n'a AUCUN forfait (mon-quota répond 204) : essai en
+  // cours ou abonnement → masquée, comme la pilule de /tarifs (un lien qui ne mène nulle part n'a rien à faire là).
+  // Tant qu'on ne sait pas, ou si la lecture échoue, elle reste masquée : mieux vaut un bouton absent qu'un bouton
+  // qui propose un essai à un abonné.
+  const { essaisOuverts, commencer } = useCommencerEssai();
+  const [sansForfait, setSansForfait] = useState(false);
+  useEffect(() => {
+    setSansForfait(false);
+    if (!authentifie || !essaisOuverts) return undefined;
+    let actif = true;
+    Promise.resolve()
+      .then(() => getMonQuota())
+      .then(({ data }) => { if (actif) setSansForfait(!data); })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [authentifie, essaisOuverts]);
+
+  // Montrée par la barre d'un visiteur, ou d'un parent connecté sans aucun forfait ; jamais par celle d'un enfant.
+  const avecPilule = essaisOuverts && !eleve && (!authentifie || sansForfait);
+  const piluleEssai = avecPilule && (
+    <button type="button" className="btn btn--principal navbar__essai" onClick={commencer}>
+      Essai gratuit
+    </button>
+  );
+
   const nom = utilisateur?.given_name ?? utilisateur?.email ?? 'Mon compte';
 
   // LA PAGE DU SCANNER, SUR LE TÉLÉPHONE : un seul geste, prendre la photo.
@@ -84,7 +115,8 @@ export default function Navbar() {
   if (emplacement.pathname.startsWith('/scan/')) return null;
 
   return (
-    <header className="navbar">
+    /* `navbar--essai` : la barre porte la pilule ; sur petit téléphone, elle se resserre pour la loger (App.css). */
+    <header className={`navbar${avecPilule ? ' navbar--essai' : ''}`}>
       {/* Le logo porte déjà le nom : l'accompagner d'un texte le dirait deux
           fois. Deux fichiers plutôt qu'un filtre CSS — le lettrage marine est
           illisible sur fond sombre, et inverser l'image entière retournerait
@@ -129,10 +161,14 @@ export default function Navbar() {
                avec ses éclats, à côté des deux pilules bleues. */
             className="btn navbar__connexion"
             onClick={() => dispatch(login())}
+            /* Sur téléphone, « Connexion » n'est plus qu'une icône (place laissée à « Essai gratuit ») : le nom
+               accessible reste « Connexion » sur toutes les tailles. */
+            aria-label="Connexion"
           >
             <svg className="navbar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-3.6 3.9-6 7.5-6s6.7 2.4 7.5 6Z" /></svg>
-            Connexion
+            <span className="navbar__connexion-texte">Connexion</span>
           </button>
+          {piluleEssai}
           {/* PAS DE « Commencer gratuitement » ICI.
               Il figurait à trois endroits — la barre, le héros, le bas de
               l'accueil — et la barre est le pire des trois : elle suit le
@@ -297,6 +333,7 @@ export default function Navbar() {
             )}
           </div>
 
+          {piluleEssai}
 
           <BoutonTheme className="navbar__theme" />
         </div>

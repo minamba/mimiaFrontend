@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { login } from '../lib/actions/authActions';
-import { viserEssai } from '../lib/storage/essaiVise';
+import useCommencerEssai from '../lib/hooks/useCommencerEssai';
 import { signalerVisite } from '../lib/storage/visite';
-import { useBesoinsParticuliers, useEssaisOuverts } from '../lib/storage/modeTest';
+import { useBesoinsParticuliers } from '../lib/storage/modeTest';
 import { getEquipe, getAnneeScolaire } from '../lib/api/referentielApi';
 import { libelleProgrammes } from '../lib/storage/anneeScolaire';
 import Avatar from './Avatar';
@@ -361,7 +361,6 @@ function Remontee() {
 export default function Accueil() {
   const dispatch = useDispatch();
   const { error } = useSelector((state) => state.auth);
-  const essaisOuverts = useEssaisOuverts();
   const besoinsOuverts = useBesoinsParticuliers();
 
   /**
@@ -378,34 +377,10 @@ export default function Accueil() {
   useEffect(() => { signalerVisite(); }, []);
 
   /**
-   * L'appel à l'action de l'accueil.
-   *
-   * SON TEXTE ET SON EFFET VONT ENSEMBLE, TOUJOURS.
-   *
-   * Essais ouverts : il promet du gratuit, donc il retient l'intention et
-   * l'essai s'ouvre au retour de la connexion, sans détour par les tarifs.
-   *
-   * Essais fermés : il ne promet plus rien de gratuit — il dit « S'inscrire
-   * maintenant » — et il ne pose AUCUNE intention. Garder le drapeau
-   * « viser l'essai » avec un libellé qui ne le promet plus serait le pire des
-   * deux : soit le serveur refuse et l'appel reste sans effet, soit il accepte
-   * et on distribue un essai qu'on avait décidé de fermer.
+   * L'appel à l'action de l'accueil — le même geste que la pilule « Essai
+   * gratuit » de l'en-tête mobile : tout est dans `useCommencerEssai`.
    */
-  const seConnecter = () => {
-    if (essaisOuverts) viserEssai();
-
-    // VERS L'INSCRIPTION, DANS LES DEUX CAS.
-    //
-    // « Commencer gratuitement » comme « S'inscrire maintenant » s'adressent à
-    // quelqu'un qui n'a pas encore de compte : les déposer devant un champ de
-    // mot de passe qu'il n'a jamais choisi lui demande de repérer un lien
-    // discret pour arriver là où le bouton avait promis de le mener.
-    //
-    // Celui qui a déjà un compte n'est pas perdu pour autant : le formulaire
-    // d'inscription porte « Vous avez déjà un compte ? Se connecter », et il
-    // a « Connexion » dans la barre — c'est sa porte à lui.
-    dispatch(login({ inscription: true }));
-  };
+  const { essaisOuverts, commencer: seConnecter } = useCommencerEssai();
 
   const libelleAction = essaisOuverts ? 'Commencer gratuitement' : "S'inscrire maintenant";
 
