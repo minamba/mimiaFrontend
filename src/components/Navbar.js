@@ -12,7 +12,6 @@ import { avatarEnfant } from '../lib/avatarEnfant';
 import BoutonTheme from './BoutonTheme';
 import useEspaceParent from '../lib/hooks/useEspaceParent';
 import useCommencerEssai from '../lib/hooks/useCommencerEssai';
-import { getMonQuota } from '../lib/api/abonnementApi';
 import './espaceParent/espaceParent.css';
 
 export default function Navbar() {
@@ -82,25 +81,14 @@ export default function Navbar() {
   // pubs lisent 3 à 6 min sur téléphone sans revoir de bouton d'essai une fois le héros passé). Le MÊME geste que
   // « Commencer gratuitement » du héros (`useCommencerEssai`), visible sur téléphone seulement (App.css), et
   // seulement quand l'essai est ouvert : la pilule promet du gratuit.
-  // Un parent connecté ne la voit que si le serveur dit qu'il n'a AUCUN forfait (mon-quota répond 204) : essai en
-  // cours ou abonnement → masquée, comme la pilule de /tarifs (un lien qui ne mène nulle part n'a rien à faire là).
-  // Tant qu'on ne sait pas, ou si la lecture échoue, elle reste masquée : mieux vaut un bouton absent qu'un bouton
-  // qui propose un essai à un abonné.
+  // VISITEURS NON CONNECTÉS SEULEMENT (correctif Ismail, 05/12/2026, option A) : la barre est déjà rendue sur
+  // /callback, où un parent qui vient de démarrer son essai n'a pas encore de forfait côté serveur (POST
+  // /abonnements/essai pas encore fait) ; lire `mon-quota` affichait la pilule toute la session, et son clic relançait
+  // l'authentification et un `Lead` en double. Un parent connecté a son essai ou son abonnement : pas de pilule.
   const { essaisOuverts, commencer } = useCommencerEssai();
-  const [sansForfait, setSansForfait] = useState(false);
-  useEffect(() => {
-    setSansForfait(false);
-    if (!authentifie || !essaisOuverts) return undefined;
-    let actif = true;
-    Promise.resolve()
-      .then(() => getMonQuota())
-      .then(({ data }) => { if (actif) setSansForfait(!data); })
-      .catch(() => {});
-    return () => { actif = false; };
-  }, [authentifie, essaisOuverts]);
 
-  // Montrée par la barre d'un visiteur, ou d'un parent connecté sans aucun forfait ; jamais par celle d'un enfant.
-  const avecPilule = essaisOuverts && !eleve && (!authentifie || sansForfait);
+  // Montrée par la barre d'un visiteur seulement ; jamais par celle d'un parent connecté ni d'un enfant.
+  const avecPilule = essaisOuverts && !eleve && !authentifie;
   const piluleEssai = avecPilule && (
     <button type="button" className="btn btn--principal navbar__essai" onClick={commencer}>
       Essai gratuit
@@ -340,8 +328,6 @@ export default function Navbar() {
               </div>
             )}
           </div>
-
-          {piluleEssai}
 
           <BoutonTheme className="navbar__theme" />
         </div>

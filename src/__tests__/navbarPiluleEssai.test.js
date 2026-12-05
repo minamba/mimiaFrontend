@@ -2,10 +2,14 @@
  * LA PILULE « ESSAI GRATUIT » DE L'EN-TÊTE MOBILE — Min's, 05/12/2026 (bilan Clarity).
  *
  * Même geste que « Commencer gratuitement » du héros (`useCommencerEssai`) ; « Connexion » garde son nom accessible
- * quand il n'est plus qu'une icône ; masquée pour un parent en essai ou abonné, et pour un enfant. Le « mobile
- * seulement » est du CSS (App.css, ≤ 768 px), vérifié par les captures.
+ * quand il n'est plus qu'une icône ; VISITEURS NON CONNECTÉS SEULEMENT (correctif Ismail, option A) : jamais pour un
+ * parent connecté (même juste après /callback, quand son essai n'existe pas encore côté serveur), ni pour un enfant.
+ * Le « mobile seulement » est du CSS (App.css, ≤ 768 px), vérifié par les captures.
+ *
+ * Cas « masquée » : on attend l'ÉTAT FINAL (requêtes simulées résolues, effets rejoués) avant de conclure — un test
+ * qui regarde juste après le rendu passe à vide si la pilule arrive en différé.
  */
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Navbar from '../components/Navbar';
 import Accueil from '../components/Accueil';
 import { getMonQuota } from '../lib/api/abonnementApi';
@@ -59,6 +63,19 @@ beforeEach(() => {
 
 const pilule = () => screen.queryByRole('button', { name: 'Essai gratuit' });
 
+// Laisse se résoudre toutes les promesses et minuteries courtes (lectures simulées, effets) : l'état final.
+const etatFinal = async () => {
+  for (let i = 0; i < 5; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await act(() => new Promise((r) => { setTimeout(r, 10); }));
+  }
+};
+const masqueeAEtatFinal = async (container) => {
+  await etatFinal();
+  await waitFor(() => expect(pilule()).not.toBeInTheDocument());
+  expect(container.querySelector('header')).not.toHaveClass('navbar--essai');
+};
+
 describe('visiteur non connecté', () => {
   it('la pilule est là, et la barre porte la classe de resserrement', () => {
     const { container } = render(<Navbar />);
@@ -108,11 +125,10 @@ describe('visiteur non connecté', () => {
     expect(Object.keys(sessionPilule)).toHaveLength(1); // l'intention « viser l'essai »
   });
 
-  it('essais fermés : pas de pilule (elle promet du gratuit)', () => {
+  it('essais fermés : pas de pilule (elle promet du gratuit)', async () => {
     mockEssaisOuverts = false;
     const { container } = render(<Navbar />);
-    expect(pilule()).not.toBeInTheDocument();
-    expect(container.querySelector('header')).not.toHaveClass('navbar--essai');
+    await masqueeAEtatFinal(container);
   });
 });
 
@@ -121,39 +137,28 @@ describe('parent connecté', () => {
     mockAuth = { authentifie: true, estAdmin: false, utilisateur: { given_name: 'P' }, error: null };
   });
 
-  it('sans aucun forfait (204) : la pilule apparaît', async () => {
+  it('juste après /callback (essai pas encore créé, mon-quota répondrait 204) : PAS de pilule', async () => {
     getMonQuota.mockResolvedValue({ status: 204, data: '' });
-    render(<Navbar />);
-    expect(await screen.findByRole('button', { name: 'Essai gratuit' })).toBeInTheDocument();
+    const { container } = render(<Navbar />);
+    await masqueeAEtatFinal(container);
+    expect(getMonQuota).not.toHaveBeenCalled();
   });
 
   it('essai en cours : masquée', async () => {
     getMonQuota.mockResolvedValue({ data: { offreCode: 'essai', estEssai: true } });
-    render(<Navbar />);
-    await waitFor(() => expect(getMonQuota).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(pilule()).not.toBeInTheDocument();
+    const { container } = render(<Navbar />);
+    await masqueeAEtatFinal(container);
   });
 
   it('abonné : masquée', async () => {
     getMonQuota.mockResolvedValue({ data: { offreCode: 'famille', estEssai: false } });
-    render(<Navbar />);
-    await waitFor(() => expect(getMonQuota).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(pilule()).not.toBeInTheDocument();
-  });
-
-  it('lecture en échec : masquée (on ne propose pas un essai à un abonné par erreur)', async () => {
-    getMonQuota.mockRejectedValue(new Error('réseau'));
-    render(<Navbar />);
-    await waitFor(() => expect(getMonQuota).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(pilule()).not.toBeInTheDocument();
+    const { container } = render(<Navbar />);
+    await masqueeAEtatFinal(container);
   });
 });
 
-it('enfant en session : jamais de pilule', () => {
+it('enfant en session : jamais de pilule', async () => {
   mockEleve = { eleveId: 1, prenom: 'E' };
-  render(<Navbar />);
-  expect(pilule()).not.toBeInTheDocument();
+  const { container } = render(<Navbar />);
+  await masqueeAEtatFinal(container);
 });
