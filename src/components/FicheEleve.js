@@ -362,6 +362,45 @@ function TeteDeCarte({ note, matiere, ligne, prof }) {
  * La remarque, repliée. Absente quand il n'y a rien à lire : un replieur vide
  * est une promesse qui déçoit, et le parent finit par ne plus en ouvrir aucun.
  */
+/** Au-delà, la remarque est repliée sur quelques lignes avec « Lire la suite ». */
+export const LONGUEUR_REPLI = 160;
+
+/**
+ * LA REMARQUE DANS LES TABLEAUX — Camara, le 06/12/2026 : « quand le bloc est long, ça ne fait pas esthétique ». Une
+ * remarque longue est repliée sur 4 lignes avec « Lire la suite » ; « À retravailler » ressort dans un encadré à part,
+ * sous la remarque, au lieu d'une petite ligne grise noyée dans le bloc.
+ */
+export function CelluleRemarque({ remarque, aRevoir, libelleARevoir }) {
+  const [ouverte, setOuverte] = useState(false);
+  const longue = (remarque ?? '').length > LONGUEUR_REPLI;
+
+  return (
+    <div className="cellule-remarque">
+      {remarque ? (
+        <p className={`cellule-remarque__texte${longue && !ouverte ? ' est-repliee' : ''}`}>{remarque}</p>
+      ) : (
+        <p className="cellule-remarque__texte cellule-remarque__texte--vide">—</p>
+      )}
+      {longue && (
+        <button
+          type="button"
+          className="cellule-remarque__suite"
+          onClick={() => setOuverte((o) => !o)}
+          aria-expanded={ouverte}
+        >
+          {ouverte ? 'Réduire' : 'Lire la suite'}
+        </button>
+      )}
+      {aRevoir && (
+        <p className="cellule-remarque__revoir">
+          <span className="cellule-remarque__etiquette">{libelleARevoir}</span>
+          {aRevoir}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function RemarqueRepliee({ remarque, aRevoir, libelleARevoir }) {
   if (!remarque && !aRevoir) return null;
 
@@ -1445,11 +1484,8 @@ export default function FicheEleve({
                         </td>
                         <td>{e.profPrenom}</td>
                         <td>{e.notion || '—'}</td>
-                        <td className="cellule-texte">
-                          {e.remarque || '—'}
-                          {e.aRevoir && (
-                            <span className="a-revoir">À reprendre : {e.aRevoir}</span>
-                          )}
+                        <td className="cellule-texte cellule-texte--remarque">
+                          <CelluleRemarque remarque={e.remarque} aRevoir={e.aRevoir} libelleARevoir="À reprendre" />
                         </td>
                         <td><DateHeure valeur={e.dateCreation} /></td>
                         <td>
@@ -1553,11 +1589,8 @@ export default function FicheEleve({
                           {r.matiereLibelle}
                         </td>
                         <td className="cellule-texte">{r.travaille || '—'}</td>
-                        <td className="cellule-texte">
-                          {r.remarque || '—'}
-                          {r.aRevoir && (
-                            <span className="a-revoir">À retravailler : {r.aRevoir}</span>
-                          )}
+                        <td className="cellule-texte cellule-texte--remarque">
+                          <CelluleRemarque remarque={r.remarque} aRevoir={r.aRevoir} libelleARevoir="À retravailler" />
                         </td>
                         <td><DateHeure valeur={r.dateCreation} /></td>
                         <td>
