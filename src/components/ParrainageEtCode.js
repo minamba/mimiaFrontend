@@ -59,12 +59,12 @@ export default function ParrainageEtCode() {
           <h2>Parrainez vos proches</h2>
           <p className="bloc-profil__intro">
             Partagez votre code. {parrainage.pourcentageFilleul > 0 && (
-              <>Le parent qui s’abonne avec lui a <strong>-{parrainage.pourcentageFilleul} %</strong> sur son premier
+              <>Le parent qui s’abonne avec lui a <strong>−{parrainage.pourcentageFilleul}&nbsp;%</strong> sur son premier
               mois. </>
             )}
             {parrainage.pourcentageParrain > 0 && (
-              <>Et vous, <strong>-{parrainage.pourcentageParrain} %</strong> sur votre prochaine facture dès qu’il a
-              payé son premier mois. Les réductions s’additionnent à chaque parent parrainé.</>
+              <>Et vous, <strong>−{parrainage.pourcentageParrain}&nbsp;% sur votre prochain mois d’abonnement</strong> dès
+              qu’il a payé son premier mois. Les réductions s’additionnent à chaque parent parrainé.</>
             )}
           </p>
 
