@@ -39,7 +39,7 @@ describe('EncartParrainage', () => {
     const texte = container.textContent.replace(/ /g, ' ');
     expect(texte).toContain('Déjà abonné ? Parrainez et réduisez votre facture');
     expect(texte).toContain(
-      "Chaque parent qui s'abonne avec votre code vous donne −15 % sur votre prochaine facture, et lui −10 % sur son premier mois. Les réductions s'additionnent : 7 parents parrainés = 1 mois offert.",
+      "Chaque parent qui s'abonne avec votre code vous donne −15 % sur votre prochain mois d'abonnement, et lui −10 % sur son premier mois. Les réductions s'additionnent : 7 parents parrainés = 1 mois offert.",
     );
     expect(texte).toContain(
       "Réduction acquise quand le parent parrainé a payé son premier mois. Jusqu'à 100 % par facture, le reste passe sur la suivante.",
@@ -63,7 +63,7 @@ describe('EncartParrainage', () => {
   test('maquette validée : réductions en gras, « N parents = 1 mois offert » insécable en orange, lien AVANT la petite ligne', () => {
     const { container } = render(<EncartParrainage reglages={REGLAGES} authentifie />);
     const gras = [...container.querySelectorAll('.tarifs-parrainage__texte b')].map((b) => b.textContent.replace(/ /g, ' '));
-    expect(gras).toEqual(['−15 % sur votre prochaine facture', '−10 % sur son premier mois']);
+    expect(gras).toEqual(["−15 % sur votre prochain mois d'abonnement", '−10 % sur son premier mois']);
     const or = container.querySelector('.tarifs-parrainage__or').textContent;
     expect(or).toBe('7 parents parrainés = 1 mois offert');
     expect(container.querySelector('.tarifs-parrainage__icone svg')).not.toBeNull();

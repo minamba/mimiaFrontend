@@ -45,7 +45,7 @@ export default function EncartParrainage({ reglages, authentifie }) {
           Déjà abonné&nbsp;? Parrainez et réduisez votre facture
         </h2>
         <p className="tarifs-parrainage__texte">
-          Chaque parent qui s'abonne avec votre code vous donne <b>−{x}&nbsp;% sur votre prochaine facture</b>, et lui{' '}
+          Chaque parent qui s'abonne avec votre code vous donne <b>−{x}&nbsp;% sur votre prochain mois d'abonnement</b>, et lui{' '}
           <b>−{y}&nbsp;% sur son premier mois</b>. Les réductions s'additionnent&nbsp;:{' '}
           <span className="tarifs-parrainage__or">{n}&nbsp;parents parrainés =&nbsp;1&nbsp;mois&nbsp;offert</span>.
         </p>
