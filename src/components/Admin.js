@@ -76,6 +76,7 @@ import SignaturesMail from './SignaturesMail';
 import MessageInformation from './MessageInformation';
 import PromosAdmin from './PromosAdmin';
 import CodesPromoAdmin from './CodesPromoAdmin';
+import HistoriqueMails from './HistoriqueMails';
 import PeriodesVacancesAdmin from './PeriodesVacancesAdmin';
 import ProgrammeScolaireAdmin from './ProgrammeScolaireAdmin';
 import SessionsExamensAdmin from './SessionsExamensAdmin';
@@ -1456,6 +1457,8 @@ export default function Admin() {
       { cle: 'frequentation', libelle: 'Fréquentation' },
       { cle: 'parents', libelle: `Parents (${parents.length})` },
       { cle: 'mails', libelle: 'Mails' },
+      // L'HISTORIQUE DES COURRIELS ENVOYÉS (06/12/2026) : à côté des mails.
+      { cle: 'historique_mails', libelle: 'Historique des mails' },
 
       // JUSTE APRÈS LES MAILS, parce que c'est de là qu'il vient : ce fut un
       // sous-onglet du courrier, et c'est là que la main va le chercher
@@ -3428,6 +3431,7 @@ export default function Admin() {
       {/* ---------------------------------------------------------- promos */}
       {onglet === 'promos' && <PromosAdmin />}
       {onglet === 'codes_promo' && <CodesPromoAdmin parents={parents} />}
+      {onglet === 'historique_mails' && <HistoriqueMails parents={parents} />}
 
       {onglet === 'modes' && <Modes />}
       {onglet === 'roles' && estSuperAdmin && (

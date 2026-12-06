@@ -1058,3 +1058,21 @@ export const supprimerCodePromo = (id) => httpClient.delete(`/admin/codes-promo/
 /** Les deux pourcentages du parrainage ; les deux à 0, il est éteint. */
 export const reglerParrainage = (pourcentageFilleul, pourcentageParrain) =>
   httpClient.put('/admin/codes-promo/parrainage', { pourcentageFilleul, pourcentageParrain });
+
+// ---------------------------------------------------------------------------
+// L'HISTORIQUE DES COURRIELS ENVOYÉS — Camara, le 06/12/2026 (onglet « Historique des mails »).
+// ---------------------------------------------------------------------------
+
+/** `{ total, lignes }`, les plus récents d'abord. `du` et `au` : des jours « AAAA-MM-JJ », inclus. */
+export const getHistoriqueMails = ({ recherche, du, au } = {}) =>
+  httpClient.get('/admin/historique-mails', {
+    params: { recherche: recherche || undefined, du: du || undefined, au: au || undefined },
+  });
+
+/** Le courriel tel qu'il est parti (HTML). */
+export const getApercuHistoriqueMail = (id) =>
+  httpClient.get(`/admin/historique-mails/${id}/apercu`, { responseType: 'text' });
+
+export const supprimerHistoriqueMail = (id) => httpClient.delete(`/admin/historique-mails/${id}`);
+
+export const viderHistoriqueMails = () => httpClient.delete('/admin/historique-mails');

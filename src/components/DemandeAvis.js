@@ -67,7 +67,8 @@ export default function DemandeAvis() {
           <p className="demande-avis__intro">Merci beaucoup&nbsp;! Votre avis nous aide à améliorer le professeur.</p>
         ) : (
           <p className="demande-avis__intro">
-            {seances > 0 ? `Vos enfants ont déjà fait ${seances} séances avec Mimia. ` : ''}
+            {/* « PLUSIEURS SÉANCES », PAS LE NOMBRE (Camara, 06/12/2026). */}
+            Vos enfants ont déjà fait plusieurs séances avec Mimia.{' '}
             Qu’en pensez-vous&nbsp;? Une note suffit&nbsp;: le titre et le texte sont facultatifs.
           </p>
         )}

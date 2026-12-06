@@ -46894,3 +46894,49 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
 /* La palette d'émoticônes dans le formulaire d'avis : au-dessus du champ, alignée à gauche. */
 .avis__champ .barre-outils-texte { margin: 4px 0 6px; }
 .avis__rappel-texte { white-space: pre-line; }
+
+/* ADMIN › HISTORIQUE DES MAILS (06/12/2026) : des filtres en ligne, un tableau plein et lisible. */
+.historique-mails { display: grid; gap: 16px; }
+.historique-mails__entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.historique-mails__entete h2 { margin: 0 0 6px; }
+.historique-mails__filtres {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--trait-bouton, #5b7bab);
+  border-radius: 14px;
+  background: var(--surface, #102546);
+}
+.historique-mails__filtres .champ { margin: 0; }
+.historique-mails__filtres .champ > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.historique-mails__compte { margin: 0; color: var(--encre-douce); }
+.historique-mails__tableau {
+  overflow-x: auto;
+  border: 1px solid var(--trait, #223d63);
+  border-radius: 14px;
+  background: var(--surface, #102546);
+}
+.historique-mails__tableau table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.historique-mails__tableau th {
+  position: sticky; top: 0;
+  padding: 12px 14px;
+  background: var(--surface-2, #132b4c);
+  text-align: left;
+  font-size: 12.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.historique-mails__tableau td { padding: 11px 14px; border-top: 1px solid var(--trait, #223d63); vertical-align: top; }
+.historique-mails__tableau tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2, #132b4c) 55%, transparent); }
+.historique-mails__tableau tbody tr:hover td { background: var(--surface-2, #132b4c); }
+.historique-mails__date { white-space: nowrap; }
+.historique-mails__actions { white-space: nowrap; text-align: right; }
+.historique-mails__actions .btn-ghost + .btn-ghost { margin-left: 6px; }
+.historique-mails__copie {
+  margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; background: rgba(200, 210, 230, 0.16);
+}
+.historique-mails__plus { justify-self: center; }
+@media (max-width: 900px) {
+  .historique-mails__filtres { grid-template-columns: 1fr 1fr; }
+  .historique-mails__entete { flex-direction: column; }
+}

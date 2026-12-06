@@ -37,7 +37,7 @@ test('le serveur dit oui : la fenêtre s’ouvre après quelques secondes, et la
   await attendre();
 
   expect(screen.getByRole('dialog', { name: 'Votre avis sur Mimia' })).toBeInTheDocument();
-  expect(screen.getByText(/déjà fait 5 séances/)).toBeInTheDocument();
+  expect(screen.getByText(/déjà fait plusieurs séances/)).toBeInTheDocument();
   await act(async () => {});
   expect(avisApi.noterDemandeAvis).toHaveBeenCalledTimes(1);
   expect(sessionStorage.getItem(CLE_VISITE)).toBe('1');
