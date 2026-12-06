@@ -32,20 +32,31 @@ export default function EncartParrainage({ reglages, authentifie }) {
 
   return (
     <aside className="tarifs-parrainage" aria-labelledby="tarifs-parrainage-titre">
-      <h2 id="tarifs-parrainage-titre" className="tarifs-parrainage__titre">
-        Déjà abonné&nbsp;? Parrainez et réduisez votre facture
-      </h2>
-      <p className="tarifs-parrainage__texte">
-        Chaque parent qui s'abonne avec votre code vous donne −{x}&nbsp;% sur votre prochaine facture, et lui
-        −{y}&nbsp;% sur son premier mois. Les réductions s'additionnent&nbsp;: {n} parents parrainés = 1 mois offert.
-      </p>
-      <p className="tarifs-parrainage__note">
-        Réduction acquise quand le parent parrainé a payé son premier mois. Jusqu'à 100&nbsp;% par facture, le reste
-        passe sur la suivante.
-      </p>
-      <Link className="tarifs-parrainage__lien" to={authentifie ? LIEN_PARRAINAGE : LIEN_PARRAINAGE_VISITEUR}>
-        Mon code de parrainage <span aria-hidden="true">→</span>
-      </Link>
+      <div className="tarifs-parrainage__icone" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFA51F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1" />
+          <path d="M12 8v13" />
+          <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+          <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+        </svg>
+      </div>
+      <div className="tarifs-parrainage__corps">
+        <h2 id="tarifs-parrainage-titre" className="tarifs-parrainage__titre">
+          Déjà abonné&nbsp;? Parrainez et réduisez votre facture
+        </h2>
+        <p className="tarifs-parrainage__texte">
+          Chaque parent qui s'abonne avec votre code vous donne <b>−{x}&nbsp;% sur votre prochaine facture</b>, et lui{' '}
+          <b>−{y}&nbsp;% sur son premier mois</b>. Les réductions s'additionnent&nbsp;:{' '}
+          <span className="tarifs-parrainage__or">{n}&nbsp;parents parrainés =&nbsp;1&nbsp;mois&nbsp;offert</span>.
+        </p>
+        <Link className="tarifs-parrainage__lien" to={authentifie ? LIEN_PARRAINAGE : LIEN_PARRAINAGE_VISITEUR}>
+          Mon code de parrainage <span aria-hidden="true">→</span>
+        </Link>
+        <span className="tarifs-parrainage__note">
+          Réduction acquise quand le parent parrainé a payé son premier mois. Jusqu'à 100&nbsp;% par facture, le reste
+          passe sur la suivante.
+        </span>
+      </div>
     </aside>
   );
 }

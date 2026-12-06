@@ -60,6 +60,18 @@ describe('EncartParrainage', () => {
     expect(href).toBe(LIEN_PARRAINAGE_VISITEUR);
   });
 
+  test('maquette validée : réductions en gras, « N parents = 1 mois offert » insécable en orange, lien AVANT la petite ligne', () => {
+    const { container } = render(<EncartParrainage reglages={REGLAGES} authentifie />);
+    const gras = [...container.querySelectorAll('.tarifs-parrainage__texte b')].map((b) => b.textContent.replace(/ /g, ' '));
+    expect(gras).toEqual(['−15 % sur votre prochaine facture', '−10 % sur son premier mois']);
+    const or = container.querySelector('.tarifs-parrainage__or').textContent;
+    expect(or).toBe('7 parents parrainés = 1 mois offert');
+    expect(container.querySelector('.tarifs-parrainage__icone svg')).not.toBeNull();
+    const lien = container.querySelector('.tarifs-parrainage__lien');
+    const note = container.querySelector('.tarifs-parrainage__note');
+    expect(lien.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   test('sans réglages → rien n\'est affiché', () => {
     const { container } = render(<EncartParrainage reglages={null} authentifie />);
     expect(container.innerHTML).toBe('');
