@@ -12,6 +12,7 @@ import {
   usePodcasts,
 } from '../lib/storage/modeTest';
 import Loader from './Loader';
+import EncartParrainage from './EncartParrainage';
 import { accord } from '../lib/accord';
 import imageCalendrierEssai from '../assets/tarifs/calendrier-essai.webp';
 import './tarifsIllustre.css';
@@ -319,6 +320,8 @@ export default function Tarifs() {
 
   const [formules, setFormules] = useState([]);
   const [recharges, setRecharges] = useState([]);
+  // Les pourcentages du parrainage, servis avec la grille (null : encart masqué).
+  const [parrainage, setParrainage] = useState(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(null);
@@ -416,6 +419,7 @@ export default function Tarifs() {
         const formulesRecues = data.formules ?? [];
         setFormules(formulesRecues);
         setRecharges(data.recharges ?? []);
+        setParrainage(data.parrainage ?? null);
 
         // Une formule visée avant la connexion reprend la main sur le choix
         // par défaut : le visiteur revient exactement là où il s'était arrêté.
@@ -992,6 +996,8 @@ export default function Tarifs() {
           })()}
         </div>
       )}
+
+      <EncartParrainage reglages={parrainage} authentifie={authentifie} />
 
       {recharges.length > 0 && (
         <div className="separateur separateur--recharges">

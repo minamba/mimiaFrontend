@@ -314,3 +314,57 @@ section .tarifs__mention-prix { font-size: 14px; }
 @media (max-width: 480px) {
   .page--tarifs-illu > .tarifs-essai-ligne { padding: 6px 12px; border-radius: 18px; font-size: 13px; }
 }
+
+/* ------------------------------------------------------- l'encart parrainage
+   Validé par Min's, 06/12/2026 : sous l'essai, avant « Besoin de plus ? ». Discret — il parle aux parents déjà
+   abonnés : fond de surface, filet fin, aucun visuel ; les couleurs suivent le thème de la page. */
+.tarifs-parrainage {
+  max-width: 760px;
+  margin: 26px auto 0;
+  padding: 18px 22px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--surface-2);
+  color: var(--encre);
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.tarifs-parrainage .tarifs-parrainage__titre {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--encre);
+}
+
+.tarifs-parrainage__texte {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.tarifs-parrainage__note {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--encre-douce);
+}
+
+.tarifs-parrainage__lien {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sarcelle);
+  text-decoration: none;
+}
+
+.tarifs-parrainage__lien:hover,
+.tarifs-parrainage__lien:focus-visible {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .tarifs-parrainage {
+    margin-top: 22px;
+    padding: 16px;
+  }
+}
