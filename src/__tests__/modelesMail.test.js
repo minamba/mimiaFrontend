@@ -378,19 +378,18 @@ test('case « Promotion » : décocher revient à tous les parents, et un autre 
   expect(casePromotion()).not.toBeChecked();
 });
 
-test('case décochée : un modèle d’offre ({{lien_desinscription}}) ne part pas à tous', async () => {
+// SÉCURITÉ RETIRÉE (Camara, 06/12/2026, averti du risque juridique) : {{lien_desinscription}} sans la case ne bloque plus.
+test('case décochée : un modèle d’offre ({{lien_desinscription}}) peut partir à tous', async () => {
   render(<Diffusion nombreParents={5} />);
 
   ecrire('Objet du message', 'Black Friday');
   ecrire('Message', 'Bonjour {{prenom}}, -50 % ce week-end : {{ lienDesinscription }}');
 
-  expect(screen.getByRole('alert')).toHaveTextContent(/Cochez\s*«\s*Promotion\s*»/);
-  expect(screen.getByRole('button', { name: /^Envoyer à tous les parents/ })).toBeDisabled();
-  expect(api.diffuserModeleMail).not.toHaveBeenCalled();
+  expect(screen.queryByText(/c’est une offre/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Envoyer à tous les parents/ })).toBeEnabled();
 
   // Cochée, il part aux seuls consentants.
   fireEvent.click(casePromotion());
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(await screen.findByRole('button', { name: /qui ont accepté les offres/ })).toBeEnabled();
 });
 
@@ -438,7 +437,8 @@ test('écrire à un parent avec un template : correspondance par défaut, promot
   ));
 });
 
-test('écrire à un parent : {{lien_desinscription}} sans la case « Promotion » bloque l’envoi', async () => {
+test('écrire à un parent : {{lien_desinscription}} sans la case ne bloque plus, et part par un template', async () => {
+  api.envoyerModeleParent.mockResolvedValue({ data: {} });
   render(<MessageParent parents={[]} />);
   await screen.findByRole('button', { name: /^Rentrée/ });
 
@@ -446,12 +446,12 @@ test('écrire à un parent : {{lien_desinscription}} sans la case « Promotion �
   ecrire('Objet du message', 'Black Friday');
   ecrire('Message', 'Bonjour, -30 % ! {{lien_desinscription}}');
 
-  expect(screen.getByRole('alert')).toHaveTextContent(/Cochez\s*«\s*Promotion\s*»/);
-  expect(screen.getByRole('button', { name: 'Envoyer à ce parent' })).toBeDisabled();
+  expect(screen.queryByText(/c’est une offre/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer à ce parent' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Confirmer l’envoi à parent@exemple\.test/ }));
 
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Promotion' }));
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Envoyer la promotion à ce parent' })).toBeEnabled();
+  await waitFor(() => expect(api.envoyerModeleParent).toHaveBeenCalled());
+  expect(api.envoyerMailParent).not.toHaveBeenCalled();
 });
 
 test('les groupes de parents montrent leur nombre, et l’envoi ne part qu’aux groupes cochés', async () => {

@@ -110,13 +110,13 @@ test('un template en HTML complet s’ouvre case cochée, sans le marqueur dans 
   expect(api.modifierModeleMail).toHaveBeenLastCalledWith(8, expect.objectContaining({ texte: HTML_BF }));
 });
 
-test('HTML complet + balise : l’envoi exige « Promotion », l’aperçu et l’envoi passent en offres', async () => {
+test('HTML complet + balise : sans « Promotion » l’envoi reste possible ; cochée, l’aperçu et l’envoi passent en offres', async () => {
   render(<Diffusion nombreParents={3} />);
   await choisir('Black Friday');
 
-  // Sans la case : la balise trahit une offre, l'envoi est bloqué (règle existante, inchangée).
-  expect(screen.getByRole('alert')).toHaveTextContent('{{lien_desinscription}}');
-  expect(screen.getByRole('button', { name: /Envoyer à tous les parents/ })).toBeDisabled();
+  // SÉCURITÉ RETIRÉE (Camara, 06/12/2026) : sans la case, rien ne bloque l'envoi à tous.
+  expect(screen.queryByText(/c’est une offre/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Envoyer à tous les parents/ })).toBeEnabled();
 
   fireEvent.click(screen.getByRole('checkbox', { name: 'Promotion' }));
 

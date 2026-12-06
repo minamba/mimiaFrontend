@@ -13,6 +13,7 @@ import { sessionEleve } from '../lib/storage/sessionEleve';
 import { ETAPES_FICHE } from '../lib/tutoriel/etapes';
 import FicheEleve from './FicheEleve';
 import Tutoriel from './tutoriel/Tutoriel';
+import DemandeAvis from './DemandeAvis';
 
 /**
  * La fiche d'un enfant, en page.
@@ -100,6 +101,8 @@ export default function PageEleve() {
   return (
     <section className="page page--large">
       {tutoriel && <Tutoriel etapes={ETAPES_FICHE} onFin={() => setTutoriel(false)} />}
+      {/* LA FENÊTRE D'AVIS D'ELLE-MÊME (06/12/2026) : au parent seulement, jamais par-dessus le tutoriel. */}
+      {!tutoriel && !enfant && <DemandeAvis />}
 
       <div className="fiche-tuto-barre">
         <Link to={retour.to} className="lien-retour">

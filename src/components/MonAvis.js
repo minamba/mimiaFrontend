@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { login } from '../lib/actions/authActions';
 import { getMonAvis, deposerAvis, retirerMonAvis } from '../lib/api/avisApi';
 import { sessionEleve } from '../lib/storage/sessionEleve';
 import Etoiles from './Etoiles';
+import BarreOutilsTexte from './BarreOutilsTexte';
 
 const LONGUEUR_TITRE = 120;
 const LONGUEUR_AVIS = 2000;
@@ -48,6 +49,22 @@ export default function MonAvis({ surEnvoi }) {
   const [note, setNote] = useState(5);
   const [titre, setTitre] = useState('');
   const [commentaire, setCommentaire] = useState('');
+
+  // L'émoticône se pose là où était le curseur (à la fin s'il n'y en a pas), sans dépasser la longueur permise.
+  const zoneCommentaire = useRef(null);
+  const insererEmoji = (emoji) => {
+    const zone = zoneCommentaire.current;
+    const debut = zone?.selectionStart ?? commentaire.length;
+    const fin = zone?.selectionEnd ?? commentaire.length;
+    const suivant = commentaire.slice(0, debut) + emoji + commentaire.slice(fin);
+    if (suivant.length > LONGUEUR_AVIS) return;
+    setCommentaire(suivant);
+    requestAnimationFrame(() => {
+      if (!zone) return;
+      zone.focus();
+      zone.setSelectionRange(debut + emoji.length, debut + emoji.length);
+    });
+  };
 
   useEffect(() => {
     if (!connecte) { setMien(null); return undefined; }
@@ -194,7 +211,10 @@ export default function MonAvis({ surEnvoi }) {
 
       <label className="avis__champ">
         <span>Votre avis <em>(facultatif)</em></span>
+        {/* LES ÉMOTICÔNES — Camara, le 06/12/2026 : la même palette que les courriels, insérée au curseur. */}
+        <BarreOutilsTexte onEmoji={insererEmoji} />
         <textarea
+          ref={zoneCommentaire}
           rows={4}
           maxLength={LONGUEUR_AVIS}
           value={commentaire}

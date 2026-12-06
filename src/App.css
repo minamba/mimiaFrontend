@@ -46880,3 +46880,17 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   color: #8ef0b4;
 }
 .codes-promo .codes-promo__ok { color: #8ef0b4; }
+
+/* LA FENÊTRE D'AVIS D'ELLE-MÊME (06/12/2026) : une phrase d'accroche, puis le formulaire habituel ; « Ne plus me
+   demander » discret à gauche, « Plus tard » à droite. */
+.demande-avis__intro { margin: 0 0 14px; line-height: 1.5; color: var(--encre-douce); }
+.modale__actions.demande-avis__actions { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.demande-avis__actions .demande-avis__arret { opacity: 0.85; font-size: 14px; }
+
+/* L'AVIS TEL QUE LE PARENT L'A ÉCRIT — Camara, le 06/12/2026 : « ça ne respecte pas la mise en forme, ça l'affiche
+   en bloc ». Les retours à la ligne et les paragraphes sont gardés ; un mot très long passe à la ligne. */
+.avis__texte { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* La palette d'émoticônes dans le formulaire d'avis : au-dessus du champ, alignée à gauche. */
+.avis__champ .barre-outils-texte { margin: 4px 0 6px; }
+.avis__rappel-texte { white-space: pre-line; }

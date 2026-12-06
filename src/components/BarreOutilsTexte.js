@@ -116,6 +116,7 @@ const lireRecents = () => {
  * texte qu'on relit avant d'envoyer.
  */
 export default function BarreOutilsTexte({ onGras, onEmoji }) {
+  // SANS « G » QUAND IL N'Y A PAS DE GRAS À FAIRE (l'avis d'un parent, 06/12/2026) : les émoticônes seules.
   const [ouvert, setOuvert] = useState(false);
   const [recents, setRecents] = useState(lireRecents);
   const [famille, setFamille] = useState(() => (lireRecents().length > 0 ? 'recents' : FAMILLES[0].id));
@@ -155,14 +156,16 @@ export default function BarreOutilsTexte({ onGras, onEmoji }) {
 
   return (
     <div className="barre-outils-texte" ref={conteneur}>
-      <button
-        type="button"
-        className="barre-outils-texte__bouton"
-        onClick={onGras}
-        title="Mettre en gras"
-      >
-        <strong>G</strong>
-      </button>
+      {onGras && (
+        <button
+          type="button"
+          className="barre-outils-texte__bouton"
+          onClick={onGras}
+          title="Mettre en gras"
+        >
+          <strong>G</strong>
+        </button>
+      )}
 
       <div className="barre-outils-texte__emoji">
         <button

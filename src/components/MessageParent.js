@@ -330,8 +330,8 @@ export default function MessageParent({
   const composition = { sujet, titre: titre || sujet, texte, images, documents };
   const adresseValide = REGEX_MAIL.test(destinataire.trim());
   const contenuPret = sujet.trim().length > 0 && texte.trim().length > 0;
-  // `{{lien_desinscription}}` sans la case « Promotion » : un modèle d'offre envoyé comme une correspondance (le marqueur
-  // partirait brut, ou le serveur le refuse pour un template). Même motif que le serveur et que la diffusion.
+  // `{{lien_desinscription}}` sans la case « Promotion » (sécurité retirée le 06/12/2026) : plus de blocage, mais le
+  // message part par un template, seul chemin où le serveur pose le vrai lien de désinscription du parent.
   const lienSansPromotion = !promotion
     && [sujet, titre, texte].some((t) => /\{\{\s*(lien_desinscription|liendesinscription)\s*\}\}/i.test(t ?? ''));
   // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le lit dans la table des codes).
@@ -346,8 +346,7 @@ export default function MessageParent({
     setConfirme(false);
     setTexte(coche ? avecMarqueurHtml(texte) : sansMarqueur(texte));
   };
-  const pret = adresseValide && contenuPret && adressesValides(copies) && adressesValides(cachees) && !lienSansPromotion
-    && !codePromoManquant;
+  const pret = adresseValide && contenuPret && adressesValides(copies) && adressesValides(cachees) && !codePromoManquant;
   const nombreCopies = copies.length + cachees.length;
   const suggestions = useMemo(
     () => [...equipe, ...(parents ?? []).map((p) => ({ nom: nomAffiche(p), mail: p.mail }))],
@@ -409,7 +408,7 @@ export default function MessageParent({
       if (modele) {
         await enregistrer();
         reponse = await envoyerModeleParent(modele.id, adresse, boite, { cc: copies, cci: cachees, promotion, ...siCodePromo(codePromo) });
-      } else if (promotion || avecCodePromo || htmlComplet || codePromo.trim()) {
+      } else if (promotion || avecCodePromo || htmlComplet || codePromo.trim() || lienSansPromotion) {
         // UNE PROMOTION PASSE TOUJOURS PAR UN TEMPLATE : c'est là que le serveur contrôle le consentement du parent.
         // Un HTML complet aussi (05/12/2026) : seul le composeur des templates sait l'envoyer tel quel.
         // Un code promo aussi (05/12/2026) : c'est là que le serveur le lit dans la table des codes et remplit ses variables.
@@ -717,12 +716,8 @@ export default function MessageParent({
             si ce parent a accepté les offres, sans copie, avec un lien pour se désinscrire). Sans la
             case&nbsp;: une réponse personnelle ou une information sur le service.
           </span>
-          {lienSansPromotion && (
-            <p className="diffusion__lien-offre" role="alert">
-              Ce message contient <code>{'{{lien_desinscription}}'}</code>&nbsp;: c’est une offre.
-              Cochez «&nbsp;Promotion&nbsp;», ou retirez cette variable.
-            </p>
-          )}
+          {/* SÉCURITÉ RETIRÉE (Camara, 06/12/2026, averti du risque juridique) : plus de blocage ; le parent reçoit un
+              vrai lien de désinscription. */}
 
           {/* LE CODE PROMO (Min's, 05/12/2026) : lu dans Admin › Codes promo, jamais recopié à la main dans le texte. */}
           <div className="champ diffusion__code-promo">

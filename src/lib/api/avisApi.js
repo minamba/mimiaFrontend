@@ -38,3 +38,17 @@ export const publierAvis = (id, publie) =>
 
 /** Supprime définitivement un avis. */
 export const supprimerAvis = (id) => httpClient.delete(`/avis/${id}`);
+
+// ------------------------------------------------- la fenêtre d'avis d'elle-même
+
+/**
+ * LA FENÊTRE D'AVIS MONTRÉE D'ELLE-MÊME AU PARENT (Camara, 06/12/2026) : `{ afficher, seances }`. Le serveur décide :
+ * au moins 3 séances, 3 fois au plus, 10 jours d'écart, jamais après un avis ni après « Ne plus me demander ».
+ */
+export const getDemandeAvis = () => httpClient.get('/avis/demande');
+
+/** La fenêtre vient de s'ouvrir : comptée. */
+export const noterDemandeAvis = () => httpClient.post('/avis/demande/vue');
+
+/** « Ne plus me demander ». */
+export const arreterDemandeAvis = () => httpClient.post('/avis/demande/arret');

@@ -66,12 +66,6 @@ import SectionMail from './SectionMail';
  * promotion (Black Friday…). Le nombre de destinataires est écrit sur le
  * bouton d'envoi et rappelé dans la confirmation.
  */
-/**
- * `{{lien_desinscription}}` (ou `{{lienDesinscription}}`), avec ou sans espaces, sans tenir compte de la casse : le
- * même motif que le serveur (`DiffusionService.ContientLienDesinscription`). C'est la marque d'un modèle d'offre (revue
- * d'Omar, 20/11/2026) : sans la case « Promotion », l'envoi est bloqué ici et refusé par l'API.
- */
-const MOTIF_LIEN_DESINSCRIPTION = /\{\{\s*(lien_desinscription|liendesinscription)\s*\}\}/i;
 
 export default function Diffusion({ nombreParents }) {
   // LA CASE « PROMOTION » : décochée par défaut, et à chaque message choisi ou nouveau.
@@ -256,9 +250,6 @@ export default function Diffusion({ nombreParents }) {
     }
   };
 
-  // Un message qui porte le lien de désinscription sans la case « Promotion » : c'est un modèle d'offre, il ne part pas à
-  // tous (le serveur le refuse aussi).
-  const lienSansPromotion = !promotion && [sujet, titre, texte].some((t) => MOTIF_LIEN_DESINSCRIPTION.test(t ?? ''));
 
   // Un message qui affiche un code promo ne part pas sans code (le serveur le refuse aussi, et le lit dans la table des codes).
   const avecCodePromo = !cadreAutomatique && emploieCodePromo(sujet, titre, texte);
@@ -628,12 +619,8 @@ export default function Diffusion({ nombreParents }) {
               <span className="champ__aide">
                 {AIDE_CASE_PROMOTION}
               </span>
-              {lienSansPromotion && (
-                <p className="diffusion__lien-offre" role="alert">
-                  Ce message contient <code>{'{{lien_desinscription}}'}</code>&nbsp;: c’est une offre.
-                  Cochez «&nbsp;Promotion&nbsp;», ou retirez cette variable pour l’envoyer à tous.
-                </p>
-              )}
+              {/* SÉCURITÉ RETIRÉE (Camara, 06/12/2026, averti du risque juridique) : `{{lien_desinscription}}` sans la case
+                  ne bloque plus l'envoi à tous ; chaque parent y reçoit un vrai lien de désinscription. */}
 
               {/* LE CODE PROMO (Min's, 05/12/2026) : lu dans Admin › Codes promo, jamais recopié à la main dans le texte. */}
               <div className="champ diffusion__code-promo">
@@ -738,7 +725,7 @@ export default function Diffusion({ nombreParents }) {
                   type="button"
                   className="btn btn--compact btn--danger"
                   disabled={envoi || enCours || nombreDestinataires === null || nombreDestinataires === 0
-                    || lienSansPromotion || codePromoManquant}
+                    || codePromoManquant}
                   onClick={envoyer}
                 >
                   {envoi ? 'Lancement…' : `Confirmer l’envoi à ${libelleDestinataires} parent(s)`}
@@ -756,7 +743,7 @@ export default function Diffusion({ nombreParents }) {
               <button
                 type="button"
                 className="btn btn--compact diffusion__envoi"
-                disabled={!pret || enCours || lienSansPromotion || codePromoManquant}
+                disabled={!pret || enCours || codePromoManquant}
                 onClick={() => setConfirme(true)}
               >
                 {libelleEnvoi}

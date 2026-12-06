@@ -8,6 +8,7 @@ import Loader from './Loader';
 import QuotaEnfants from './QuotaEnfants';
 import CodeEnfant from './CodeEnfant';
 import BoutonAvis from './BoutonAvis';
+import DemandeAvis from './DemandeAvis';
 import ResteForfait from './ResteForfait';
 import { avatarEnfant } from '../lib/avatarEnfant';
 import Tutoriel from './tutoriel/Tutoriel';
@@ -163,6 +164,8 @@ export default function ListeEleves() {
               connexion : il doit pouvoir laisser son avis sans passer par la
               page d'un enfant. */}
           <BoutonAvis />
+          {/* LA FENÊTRE D'AVIS D'ELLE-MÊME (06/12/2026) : le serveur décide si c'est le moment. */}
+          {!tutoriel && <DemandeAvis />}
 
           {/* L'ENTRÉE DE L'ADMINISTRATION EST ICI — Camara, le 17/09/2026.
 
