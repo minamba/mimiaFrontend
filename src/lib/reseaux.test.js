@@ -86,3 +86,44 @@ describe('Réseaux sociaux — cas figés du plan (§ 5)', () => {
     expect(entier(1500)).toMatch(/^1\s500$/);
   });
 });
+
+describe('lot 2 : Instagram et pastilles', () => {
+  const { gainsDuJour, derniersTotaux, resumeAbonnes, textePastille, gardeFous } = require('./reseaux');
+
+  test('cas 12 : gain = total le jour de publication, différence ensuite, « 2 j » si un relevé manque, jamais négatif', () => {
+    const g = gainsDuJour([
+      { jour: '2026-12-01', vues: 100 },
+      { jour: '2026-12-02', vues: 130 },
+      { jour: '2026-12-04', vues: 200 },
+      { jour: '2026-12-05', vues: 190 },
+    ], 'vues', '2026-12-01');
+    expect(g.map((x) => x.gain)).toEqual([100, 30, 70, 0]);
+    expect(g[2].jours).toBe(2);
+  });
+
+  test('cas 12/13 : publication plus ancienne que le 1er relevé → gain inconnu ; mesure absente → null', () => {
+    const g = gainsDuJour([{ jour: '2026-12-03', vues: 500 }, { jour: '2026-12-04', vues: 520 }], 'vues', '2026-11-20');
+    expect(g.map((x) => x.gain)).toEqual([null, 20]);
+    expect(gainsDuJour([{ jour: '2026-12-03', vues: 5 }], 'enregistrements', '2026-12-03')[0]).toMatchObject({ total: null, gain: null });
+    expect(derniersTotaux([{ jour: '2026-12-03', vues: 5, tauxPassage: null }])).toMatchObject({ vues: 5, tauxPassage: null, enregistrements: null });
+  });
+
+  test('cas 14 : abonnés depuis le 1er relevé seulement', () => {
+    expect(resumeAbonnes([])).toEqual({ actuel: null, gagnes: null });
+    expect(resumeAbonnes([{ jour: '2026-12-07', abonnes: 50 }])).toEqual({ actuel: 50, gagnes: null });
+    expect(resumeAbonnes([{ abonnes: 50 }, { abonnes: null }, { abonnes: 47 }])).toEqual({ actuel: 47, gagnes: -3 });
+  });
+
+  test('cas 11 : textes de pastille et garde-fous (jamais de coupe de campagne proposée)', () => {
+    expect(textePastille({ code: 'vert' })).toBe('🟢 Garder');
+    expect(textePastille({ code: 'trop_tot', tendance: 'rouge' })).toBe('⚪ Trop tôt (tendance 🔴)');
+    expect(textePastille(null)).toBe('—');
+    const l = (code, statut = 'ACTIVE') => ({ statut, pastille: { code } });
+    expect(gardeFous([l('vert'), l('jaune')])).toBeNull();
+    expect(gardeFous([l('rouge'), l('vert'), l('vert')])).toMatch(/au plus 1 pub coupée/);
+    expect(gardeFous([l('rouge'), l('vert')])).toMatch(/au moins 2 pubs actives/);
+    const tout = gardeFous([l('rouge'), l('rouge')]);
+    expect(tout).toMatch(/règle de campagne/);
+    expect(tout).not.toMatch(/couper la campagne/i);
+  });
+});

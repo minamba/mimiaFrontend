@@ -57,3 +57,14 @@
 
 .reseaux__releve { margin: 0; font-size: 14px; color: var(--encre-douce); }
 .reseaux__releve--rouge { color: #fff; background: #b3261e; padding: 8px 12px; border-radius: 10px; font-weight: 700; }
+
+/* LOT 2 : pastilles d'Othman, filtre par campagne, Instagram */
+.reseaux__filtre { margin: 0; max-width: 320px; }
+.reseaux__filtre > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.reseaux__pastille { font-weight: 700; cursor: help; }
+.reseaux__pastille--trop_tot, .reseaux__pastille--veille, .reseaux__pastille--inactive, .reseaux__pastille--hors_seuils { font-weight: 400; color: var(--encre-douce); }
+.reseaux__garde-fous { margin: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid #b3261e; font-size: 14px; }
+.reseaux__legende { font-size: 13px; }
+.reseaux__publication { display: inline-flex; gap: 8px; align-items: center; }
+.reseaux__vignette--mini { width: 40px; height: 40px; border-radius: 6px; }
+.reseaux__sous-titre { margin: 0; font-size: 16px; }

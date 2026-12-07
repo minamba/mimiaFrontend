@@ -1,16 +1,18 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Onglets from './Onglets';
 import Graphique from './Graphique';
-import { getPubsMeta } from '../lib/api/reseauxApi';
+import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
-  MESURES, bornesPeriode, entier, etatReleve, euros, libelleStatut, lienGestionnaire, pointsCourbe, pourcent,
-  ratios, totaliserPub, totaliserPubs,
+  MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
+  gardeFous, libelleStatut, libelleType, lienGestionnaire, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
+  textePastille, totaliserPub, totaliserPubs,
 } from '../lib/reseaux';
 import './reseauxSociaux.css';
 
 /**
  * L'ONGLET « RÉSEAUX SOCIAUX » — demande de Min's (Telegram 5082), plan validé le 07/12/2026 (5087).
- * Lot 1 : Pubs Meta (5 tuiles, tableau par pub, courbe par pub). Instagram et Calendrier : lots suivants.
+ * Lot 1 : Pubs Meta (5 tuiles, tableau par pub, courbe par pub). Lot 2 : pastilles d'Othman, filtre par campagne,
+ * Instagram (publications, gain du jour, abonnés). Calendrier : lot suivant.
  * X : grisé « Bientôt ». Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) :
  * l'écran ne lit que la base, il n'appelle jamais Meta.
  */
@@ -32,7 +34,7 @@ export default function ReseauxSociauxAdmin() {
         ]}
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
-      {sousOnglet === 'instagram' && <Bientot texte="Le suivi des publications Instagram (vues, portée, j’aime, abonnés) arrive au lot suivant." />}
+      {sousOnglet === 'instagram' && <Instagram />}
       {sousOnglet === 'calendrier' && <Bientot texte="Le calendrier des publications arrive dans un prochain lot." />}
       {sousOnglet === 'x' && <Bientot grise texte="Bientôt : le suivi de X viendra plus tard." />}
     </section>
@@ -53,6 +55,10 @@ const PERIODES = [
 /** Les colonnes triables du tableau ; `valeur` lit la ligne (totaux + ratios). */
 const COLONNES = [
   { cle: 'nom', libelle: 'Pub', valeur: (l) => l.nom?.toLocaleLowerCase('fr') ?? '' },
+  {
+    cle: 'pastille', libelle: 'Seuils Othman', valeur: (l) => RANG_PASTILLE[l.pastille?.code] ?? 9,
+    rendu: (l) => <span title={l.pastille?.raison ?? ''} className={`reseaux__pastille reseaux__pastille--${l.pastille?.code ?? 'aucune'}`}>{textePastille(l.pastille)}</span>,
+  },
   { cle: 'statut', libelle: 'Statut', valeur: (l) => libelleStatut(l.statut) },
   { cle: 'depense', libelle: 'Dépense', valeur: (l) => l.totaux.depense, rendu: (l) => euros(l.totaux.depense) },
   { cle: 'impressions', libelle: 'Impressions', valeur: (l) => l.totaux.impressions, rendu: (l) => entier(l.totaux.impressions) },
@@ -76,6 +82,7 @@ function PubsMeta() {
   const [chargement, setChargement] = useState(false);
   const [tri, setTri] = useState({ cle: 'depense', sens: -1 });
   const [pubOuverte, setPubOuverte] = useState(null);
+  const [campagne, setCampagne] = useState('toutes');
 
   const { du, au } = useMemo(() => bornesPeriode(periode, libre), [periode, libre]);
 
@@ -96,10 +103,22 @@ function PubsMeta() {
 
   // Une ligne par pub ; une pub sans aucun jour sur la période reste listée (à 0) si elle est active,
   // pour qu'on la voie, mais n'entre dans les totaux qu'avec ses jours (cas 8 : totaux = somme des lignes).
-  const lignes = useMemo(() => (donnees?.pubs ?? []).map((p) => {
+  const toutes = useMemo(() => (donnees?.pubs ?? []).map((p) => {
     const totaux = totaliserPub(p.jours);
     return { ...p, totaux, ratios: ratios(totaux) };
   }), [donnees]);
+
+  // Filtre par campagne (CBO principale, « Interaction Q1 devoirs »…) : tableau, tuiles et totaux suivent le filtre.
+  const campagnes = useMemo(() => {
+    const m = new Map();
+    for (const l of toutes) if (l.campagne) m.set(String(l.campagne.id), l.campagne.nom);
+    return [...m.entries()];
+  }, [toutes]);
+  const lignes = useMemo(
+    () => (campagne === 'toutes' ? toutes : toutes.filter((l) => String(l.campagne?.id ?? 0) === campagne)),
+    [toutes, campagne],
+  );
+  const alerte = useMemo(() => gardeFous(lignes), [lignes]);
 
   const totaux = useMemo(() => totaliserPubs(lignes, donnees?.essaisBase ?? 0), [lignes, donnees]);
 
@@ -156,12 +175,24 @@ function PubsMeta() {
         )}
       </div>
 
+      {campagnes.length > 1 && (
+        <label className="champ reseaux__filtre">
+          <span>Campagne</span>
+          <select value={campagne} onChange={(e) => setCampagne(e.target.value)}>
+            <option value="toutes">Toutes les campagnes</option>
+            {campagnes.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
+          </select>
+        </label>
+      )}
+
       {erreur && <div className="alert">{erreur}</div>}
 
       <div className="stats reseaux__tuiles">
         <TuileTexte libelle="Dépensé" valeur={euros(totaux.depense)} />
-        <TuileTexte libelle="Essais (base)" valeur={entier(totaux.essaisBase)} precision="comptés en base" />
-        <TuileTexte libelle="Coût par essai" valeur={euros(totaux.coutParEssai)} precision="dépense ÷ essais en base" />
+        <TuileTexte libelle="Essais (base)" valeur={entier(totaux.essaisBase)} precision={campagne === 'toutes' ? 'comptés en base' : 'comptés en base, toutes campagnes'} />
+        {campagne === 'toutes'
+          ? <TuileTexte libelle="Coût par essai" valeur={euros(totaux.coutParEssai)} precision="dépense ÷ essais en base" />
+          : <TuileTexte libelle="Coût par essai" valeur="—" precision="essais en base par campagne : lot 4" />}
         <TuileTexte libelle="CTR lien" valeur={pourcent(totaux.ctrLien)} />
         <TuileTexte libelle="CPC lien" valeur={euros(totaux.cpcLien)} />
       </div>
@@ -190,6 +221,13 @@ function PubsMeta() {
                     <td colSpan={COLONNES.length}>
                       {g.campagne ? `Campagne : ${g.campagne.nom}` : 'Sans campagne'}
                       {g.campagne && <span className="reseaux__statut"> · {libelleStatut(g.campagne.statut)}</span>}
+                      {g.campagne && donnees?.suivi?.[String(g.campagne.id)] && (
+                        <span className="reseaux__statut">
+                          {donnees.suivi[String(g.campagne.id)] === 'A'
+                            ? ' · seuils : jeu A (suivi fiable, coût par essai)'
+                            : ' · seuils : jeu B (suivi pas fiable : repli CTR / CPC lien)'}
+                        </span>
+                      )}
                     </td>
                   </tr>
                   {g.lignes.map((l) => (
@@ -216,6 +254,7 @@ function PubsMeta() {
               <tr>
                 <td className="reseaux__nom">Total</td>
                 <td />
+                <td />
                 <td className="reseaux__nombre">{euros(totaux.depense)}</td>
                 <td className="reseaux__nombre">{entier(totaux.impressions)}</td>
                 <td className="reseaux__nombre">{entier(totaux.clicsLien)}</td>
@@ -231,6 +270,14 @@ function PubsMeta() {
             </tfoot>
           </table>
         </div>
+      )}
+
+      {alerte && <p className="reseaux__garde-fous" role="note">{alerte}</p>}
+      {lignes.length > 0 && (
+        <p className="reseaux__info reseaux__legende">
+          Pastilles = seuils d’Othman sur tout l’historique de la pub (dépense × 1,20 = coût réel HT), affichage seulement :
+          l’écran ne coupe rien. Survolez une pastille pour la raison.
+        </p>
       )}
 
       {pub && <CourbePub pub={pub} />}
@@ -300,6 +347,184 @@ function CourbePub({ pub }) {
           donnees={donnees}
         />
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ LOT 2 : INSTAGRAM */
+
+/** Colonnes du tableau des publications (valeurs = derniers totaux connus ; « — » quand Instagram ne donne rien). */
+const COLONNES_INSTA = [
+  { cle: 'publieLe', libelle: 'Date', valeur: (l) => l.publieLe ?? '', rendu: (l) => (l.publieLe ? new Date(l.publieLe).toLocaleDateString('fr-FR') : '—') },
+  { cle: 'type', libelle: 'Type', valeur: (l) => libelleType(l.type), rendu: (l) => libelleType(l.type) },
+  ...MESURES_INSTA.map((m) => ({ cle: m.cle, libelle: m.nom, valeur: (l) => l.totaux[m.cle], rendu: (l) => entier(l.totaux[m.cle]) })),
+  { cle: 'dureeMoyenneVueMs', libelle: 'Durée moy. vue', valeur: (l) => l.totaux.dureeMoyenneVueMs, rendu: (l) => secondes(l.totaux.dureeMoyenneVueMs) },
+  { cle: 'tauxPassage', libelle: 'Taux de passage', valeur: (l) => l.totaux.tauxPassage, rendu: (l) => pourcent(l.totaux.tauxPassage) },
+];
+
+function Instagram() {
+  const [donnees, setDonnees] = useState(null);
+  const [erreur, setErreur] = useState('');
+  const [tri, setTri] = useState({ cle: 'publieLe', sens: -1 });
+  const [ouverte, setOuverte] = useState(null);
+
+  useEffect(() => {
+    let actif = true;
+    getInstagram()
+      .then(({ data }) => { if (actif) setDonnees(data); })
+      .catch((e) => { if (actif) setErreur(e?.response?.data?.message ?? 'Les chiffres Instagram n’ont pas pu être chargés.'); });
+    return () => { actif = false; };
+  }, []);
+
+  const lignes = useMemo(() => (donnees?.publications ?? []).map((p) => ({ ...p, totaux: derniersTotaux(p.jours) })), [donnees]);
+  const trier = (cle) => setTri((t) => (t.cle === cle ? { cle, sens: -t.sens } : { cle, sens: cle === 'type' ? 1 : -1 }));
+  const [publications, stories] = useMemo(() => {
+    const col = COLONNES_INSTA.find((c) => c.cle === tri.cle) ?? COLONNES_INSTA[0];
+    const comparer = (a, b) => {
+      const va = col.valeur(a);
+      const vb = col.valeur(b);
+      if (va === vb) return 0;
+      if (va === null || va === undefined) return 1;
+      if (vb === null || vb === undefined) return -1;
+      return (va < vb ? -1 : 1) * tri.sens;
+    };
+    const triees = [...lignes].sort(comparer);
+    return [triees.filter((l) => l.type !== 'story'), triees.filter((l) => l.type === 'story')];
+  }, [lignes, tri]);
+
+  const compte = donnees?.comptes?.[0] ?? null;
+  const abonnes = resumeAbonnes(compte?.jours);
+  const releve = etatReleve(donnees?.dernierReleve);
+  const pub = lignes.find((l) => l.id === ouverte) ?? null;
+
+  const tableau = (liste, titre) => (
+    <div className="reseaux__tableau">
+      <table aria-label={titre}>
+        <thead>
+          <tr>
+            <th>Publication</th>
+            {COLONNES_INSTA.map((c) => (
+              <th key={c.cle} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
+                <button type="button" className="reseaux__tri" onClick={() => trier(c.cle)}>
+                  {c.libelle}{tri.cle === c.cle ? (tri.sens > 0 ? ' ▲' : ' ▼') : ''}
+                </button>
+              </th>
+            ))}
+            <th>Lien</th>
+          </tr>
+        </thead>
+        <tbody>
+          {liste.map((l) => (
+            <tr key={l.id} className={`reseaux__ligne${ouverte === l.id ? ' est-ouverte' : ''}`} onClick={() => setOuverte((o) => (o === l.id ? null : l.id))}>
+              <td className="reseaux__nom">
+                <button type="button" className="reseaux__lien-pub reseaux__publication" aria-expanded={ouverte === l.id}>
+                  {l.vignetteUrl && <img src={l.vignetteUrl} alt="" className="reseaux__vignette reseaux__vignette--mini" loading="lazy" referrerPolicy="no-referrer" />}
+                  <span>{l.nom || l.idExterne}</span>
+                </button>
+              </td>
+              {COLONNES_INSTA.map((c) => <td key={c.cle} className="reseaux__nombre">{c.rendu(l)}</td>)}
+              <td>
+                {l.lien ? <a href={l.lien} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Ouvrir</a> : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <div className="reseaux__pubs">
+      {erreur && <div className="alert">{erreur}</div>}
+      <div className="stats reseaux__tuiles">
+        <TuileTexte libelle="Compte" valeur={compte?.nom ?? '—'} />
+        <TuileTexte libelle="Abonnés" valeur={entier(abonnes.actuel)} precision="au dernier relevé" />
+        <TuileTexte libelle="Gagnés" valeur={abonnes.gagnes === null ? '—' : `${abonnes.gagnes >= 0 ? '+' : ''}${entier(abonnes.gagnes)}`} precision="depuis le 1er relevé" />
+        <TuileTexte libelle="Publications suivies" valeur={entier(lignes.length)} />
+      </div>
+
+      {(compte?.jours?.length ?? 0) > 0 && (
+        <Graphique
+          titre="Abonnés jour par jour"
+          granularite="jour"
+          type="lignes"
+          agregat="aucun"
+          series={[{ cle: 'abonnes', nom: 'Abonnés' }]}
+          donnees={compte.jours.filter((j) => j.abonnes !== null && j.abonnes !== undefined).map((j) => ({ periode: `${j.jour}T12:00:00`, abonnes: j.abonnes }))}
+        />
+      )}
+
+      {!donnees && !erreur && <p className="reseaux__info">Chargement…</p>}
+      {donnees && lignes.length === 0 && <p className="reseaux__info">Aucune publication Instagram relevée pour l’instant.</p>}
+      {publications.length > 0 && tableau(publications, 'Publications Instagram')}
+      {stories.length > 0 && (
+        <>
+          <h3 className="reseaux__sous-titre">Stories (Instagram ne les garde que 24 h)</h3>
+          {tableau(stories, 'Stories Instagram')}
+        </>
+      )}
+
+      {pub && <CourbePublication pub={pub} />}
+
+      <p className={`reseaux__releve${releve.rouge ? ' reseaux__releve--rouge' : ''}`} role="status">{releve.texte}</p>
+    </div>
+  );
+}
+
+/** Clic sur une publication : courbe « total » + « gain du jour » d'une mesure, et le détail jour par jour (cas 12). */
+function CourbePublication({ pub }) {
+  const [mesure, setMesure] = useState('vues');
+  const gains = useMemo(() => gainsDuJour(pub.jours, mesure, pub.jourPublication), [pub, mesure]);
+  const nom = MESURES_INSTA.find((m) => m.cle === mesure)?.nom ?? mesure;
+  const points = gains.filter((g) => g.total !== null).map((g) => ({ periode: `${g.jour}T12:00:00`, total: g.total, gain: g.gain ?? 0 }));
+
+  return (
+    <div className="reseaux__courbe">
+      <div className="reseaux__courbe-entete">
+        {pub.vignetteUrl && <img src={pub.vignetteUrl} alt="" className="reseaux__vignette" loading="lazy" referrerPolicy="no-referrer" />}
+        <div>
+          <h3>{pub.nom || pub.idExterne}</h3>
+          <p className="reseaux__info">
+            {libelleType(pub.type)}
+            {pub.publieLe ? ` · publié le ${new Date(pub.publieLe).toLocaleDateString('fr-FR')}` : ''}
+            {pub.lien && (<>{' · '}<a href={pub.lien} target="_blank" rel="noopener noreferrer">Voir sur Instagram</a></>)}
+          </p>
+        </div>
+      </div>
+      <label className="champ reseaux__filtre">
+        <span>Mesure</span>
+        <select value={mesure} onChange={(e) => setMesure(e.target.value)}>
+          {MESURES_INSTA.map((m) => <option key={m.cle} value={m.cle}>{m.nom}</option>)}
+        </select>
+      </label>
+      {points.length === 0 ? (
+        <p className="reseaux__info">Instagram ne donne pas cette mesure pour cette publication.</p>
+      ) : (
+        <Graphique
+          titre={`${nom} jour par jour`}
+          granularite="jour"
+          type="lignes"
+          agregat="aucun"
+          series={[{ cle: 'total', nom: `${nom} (total)` }, { cle: 'gain', nom: 'Gain du jour' }]}
+          donnees={points}
+        />
+      )}
+      <div className="reseaux__tableau">
+        <table aria-label="Jour par jour">
+          <thead><tr><th>Jour</th><th>Total</th><th>Gain du jour</th></tr></thead>
+          <tbody>
+            {gains.map((g) => (
+              <tr key={g.jour}>
+                <td className="reseaux__nom">{new Date(`${g.jour}T12:00:00`).toLocaleDateString('fr-FR')}</td>
+                <td className="reseaux__nombre">{entier(g.total)}</td>
+                <td className="reseaux__nombre">
+                  {g.gain === null ? '—' : `+${entier(g.gain)}`}{g.gain !== null && g.jours > 1 ? ` (${g.jours} j)` : ''}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

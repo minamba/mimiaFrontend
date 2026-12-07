@@ -5,3 +5,6 @@ import httpClient from './httpClient';
  */
 export const getPubsMeta = (du, au) =>
   httpClient.get('/admin/reseaux/pubs-meta', { params: { du: du || undefined, au: au || undefined } });
+
+/** Lot 2 : le compte Instagram (abonnés jour par jour) et ses publications (totaux jour par jour). */
+export const getInstagram = () => httpClient.get('/admin/reseaux/instagram');

@@ -147,3 +147,111 @@ export function lienGestionnaire(compte, pubIdExterne) {
   if (!act || !pubIdExterne) return null;
   return `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(act)}&selected_ad_ids=${encodeURIComponent(pubIdExterne)}`;
 }
+
+/* ------------------------------------------------------------------ LOT 2 : pastilles et Instagram */
+
+/** Les pastilles d'Othman (calculées par l'API sur tout l'historique de la pub, cas 11). */
+export const PASTILLES = {
+  vert: { emoji: '🟢', libelle: 'Garder' },
+  jaune: { emoji: '🟡', libelle: 'Surveiller' },
+  rouge: { emoji: '🔴', libelle: 'Couper' },
+  trop_tot: { emoji: '⚪', libelle: 'Trop tôt' },
+  veille: { emoji: '💤', libelle: 'En veille Meta' },
+  inactive: { emoji: '', libelle: '—' },
+  hors_seuils: { emoji: '', libelle: '—' },
+};
+
+/** Texte court de la pastille : « 🟢 Garder », « ⚪ Trop tôt (tendance 🟢) ». */
+export function textePastille(p) {
+  if (!p?.code) return '—';
+  const def = PASTILLES[p.code] ?? { emoji: '', libelle: p.code };
+  const tendance = p.tendance && PASTILLES[p.tendance] ? ` (tendance ${PASTILLES[p.tendance].emoji})` : '';
+  return `${def.emoji ? `${def.emoji} ` : ''}${def.libelle}${tendance}`;
+}
+
+/** Ordre de tri des pastilles : à couper d'abord. */
+export const RANG_PASTILLE = { rouge: 0, jaune: 1, vert: 2, trop_tot: 3, veille: 4, inactive: 5, hors_seuils: 6 };
+
+/**
+ * Garde-fous d'Othman, rappelés sous le tableau quand une pub est 🔴 (l'écran ne coupe rien) : au plus 1 pub coupée
+ * par état ; toujours au moins 2 pubs actives ; toutes mauvaises = décision de campagne, plus par pub.
+ */
+export function gardeFous(lignes) {
+  const jugees = (lignes ?? []).filter((l) => ['vert', 'jaune', 'rouge'].includes(l.pastille?.code));
+  const rouges = jugees.filter((l) => l.pastille.code === 'rouge').length;
+  if (rouges === 0) return null;
+  const actives = (lignes ?? []).filter((l) => String(l.statut).toUpperCase() === 'ACTIVE').length;
+  const msgs = [`${rouges} pub(s) 🔴 : au plus 1 pub coupée par état (toutes les 6 h).`];
+  if (actives - 1 < 2) msgs.push('Attention : il doit toujours rester au moins 2 pubs actives.');
+  if (rouges === jugees.length && jugees.length > 1) msgs.push('Toutes les pubs jugées sont 🔴 : ce n’est plus une décision par pub mais la règle de campagne d’Othman.');
+  return msgs.join(' ');
+}
+
+/** Les mesures cumulées d'une publication Instagram. */
+export const MESURES_INSTA = [
+  { cle: 'vues', nom: 'Vues' },
+  { cle: 'portee', nom: 'Portée' },
+  { cle: 'jaime', nom: 'J’aime' },
+  { cle: 'commentaires', nom: 'Commentaires' },
+  { cle: 'enregistrements', nom: 'Enregistrements' },
+  { cle: 'partages', nom: 'Partages' },
+];
+
+const estNombre = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
+const ecartJours = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+
+/**
+ * GAIN DU JOUR (cas 12) pour une mesure cumulée : total du jour − total du relevé précédent.
+ * - jour de publication : gain = total ; 1er relevé d'une publication plus ancienne : gain inconnu (null → « — ») ;
+ * - relevé manquant : le gain couvre plusieurs jours (`jours` = 2, affiché « 2 j ») ;
+ * - total qui baisse chez Instagram : gain 0, jamais négatif ; mesure absente : null (cas 13).
+ */
+export function gainsDuJour(jours, cle, jourPublication = null) {
+  const res = [];
+  let precedent = null;
+  for (const j of jours ?? []) {
+    const total = estNombre(j[cle]) ? Number(j[cle]) : null;
+    let gain = null;
+    let duree = 1;
+    if (total !== null) {
+      if (precedent) {
+        duree = ecartJours(precedent.jour, j.jour);
+        gain = Math.max(0, total - precedent.total);
+      } else if (jourPublication && j.jour === jourPublication) {
+        gain = total;
+      }
+      precedent = { jour: j.jour, total };
+    }
+    res.push({ jour: j.jour, total, gain, jours: duree });
+  }
+  return res;
+}
+
+/** Les derniers totaux connus d'une publication (une mesure jamais fournie reste null → « — »). */
+export function derniersTotaux(jours) {
+  const t = {};
+  for (const m of [...MESURES_INSTA.map((x) => x.cle), 'dureeMoyenneVueMs', 'tauxPassage']) {
+    t[m] = null;
+    for (const j of jours ?? []) if (estNombre(j[m])) t[m] = Number(j[m]);
+  }
+  return t;
+}
+
+/** Abonnés : aujourd'hui (dernier relevé) et gagnés sur les relevés présents (cas 14 : rien avant le 1er relevé). */
+export function resumeAbonnes(jours) {
+  const avec = (jours ?? []).filter((j) => estNombre(j.abonnes));
+  if (avec.length === 0) return { actuel: null, gagnes: null };
+  const actuel = Number(avec[avec.length - 1].abonnes);
+  return { actuel, gagnes: avec.length > 1 ? actuel - Number(avec[0].abonnes) : null };
+}
+
+/** Durée en secondes (« 4,2 s ») à partir de millisecondes ; « — » si absente. */
+export function secondes(ms) {
+  if (!estNombre(ms)) return '—';
+  return `${(Number(ms) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s`;
+}
+
+/** Libellé français du type de publication. */
+export function libelleType(type) {
+  return { reel: 'Reel', post: 'Post', carrousel: 'Carrousel', story: 'Story' }[type] ?? type ?? '—';
+}
