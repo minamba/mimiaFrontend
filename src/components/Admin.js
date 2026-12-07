@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { choisirLigne } from '../lib/ligneChoisie';
 import { nomVoix } from '../lib/nomVoix';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -1327,6 +1328,12 @@ export default function Admin() {
    */
   const [triParents, setTriParents] = useState({ cle: 'inscription', sens: 'desc' });
 
+  // LA LIGNE CHOISIE RESTE SURLIGNÉE (Camara, 07/12/2026) : un clic sur une ligne des Parents ou des Élèves la
+  // marque, pour ne pas la perdre en faisant défiler un tableau large. Un 2e clic l'enlève ; les boutons, liens et
+  // champs de la ligne gardent leur rôle (ils ne la choisissent pas).
+  const [ligneParent, setLigneParent] = useState(null);
+  const [ligneEleve, setLigneEleve] = useState(null);
+
   // LE FILTRE PAR ÉTAT DU COMPTE (16/10/2026) : '' = tous.
   const [etatFiltre, setEtatFiltre] = useState('');
   const [versionBannis, setVersionBannis] = useState(0);
@@ -1463,6 +1470,8 @@ export default function Admin() {
       { cle: 'stats', libelle: 'Statistiques' },
       { cle: 'frequentation', libelle: 'Fréquentation' },
       { cle: 'parents', libelle: `Parents (${parents.length})` },
+      // JUSTE APRÈS LES PARENTS (Camara, 07/12/2026) : on passe de l'un à l'autre sans traverser la barre.
+      { cle: 'eleves', libelle: `Élèves (${eleves.length})` },
       { cle: 'mails', libelle: 'Mails' },
       // L'HISTORIQUE DES COURRIELS ENVOYÉS (06/12/2026) : à côté des mails.
       { cle: 'historique_mails', libelle: 'Historique des mails' },
@@ -1474,7 +1483,6 @@ export default function Admin() {
       { cle: 'promos', libelle: 'Promos' },
       // LES CODES PROMO ET LE PARRAINAGE (05/12/2026) : à côté des bandeaux promotionnels.
       { cle: 'codes_promo', libelle: 'Codes promo' },
-      { cle: 'eleves', libelle: `Élèves (${eleves.length})` },
       { cle: 'avis', libelle: 'Avis' },
       ...(estSuperAdmin ? [{ cle: 'modes', libelle: 'Modes' }] : []),
       // LES RÔLES (17/10/2026) : super-administrateur seul, comme les Modes.
@@ -2307,7 +2315,12 @@ export default function Admin() {
               </thead>
               <tbody>
                 {parentsTries.map((p) => (
-                  <tr key={p.id}>
+                  <tr
+                    key={p.id}
+                    className={ligneParent === p.id ? 'ligne-choisie' : undefined}
+                    aria-selected={ligneParent === p.id}
+                    onClick={(ev) => choisirLigne(ev, p.id, setLigneParent)}
+                  >
                     <td>
                       {p.formule
                         ? <span className="forfait">{p.formule}</span>
@@ -2691,7 +2704,12 @@ export default function Admin() {
             </thead>
             <tbody>
               {elevesRanges.map((e) => (
-                <tr key={e.id}>
+                <tr
+                  key={e.id}
+                  className={ligneEleve === e.id ? 'ligne-choisie' : undefined}
+                  aria-selected={ligneEleve === e.id}
+                  onClick={(ev) => choisirLigne(ev, e.id, setLigneEleve)}
+                >
                   <td>{e.prenom}</td>
                   <td>{e.nom || '—'}</td>
                   <td>{e.niveauLibelle}</td>

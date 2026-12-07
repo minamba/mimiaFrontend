@@ -155,3 +155,173 @@
   .cal__jour.est-hors-mois { opacity: 1; }
   .cal__pastille { font-size: 13px; padding: 6px 8px; }
 }
+
+/* EN FENÊTRES (07/12/2026) : un jour se clique (liste + ajout), une publication s'ouvre en fenêtre. */
+.cal__jour { cursor: pointer; transition: background-color 0.15s; }
+.cal__jour:hover, .cal__jour:focus-visible { background: color-mix(in srgb, var(--surface-2, #132b4c) 70%, #2a5fa8 30%); outline: none; }
+.cal__modale .cal__fenetre { display: grid; gap: 12px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.cal__fenetre .cal__fiche { padding: 0; border: 0; background: none; }
+.cal__fenetre .cal__fiche--formulaire { padding-top: 12px; border-top: 1px solid var(--trait, #223d63); }
+.cal__fenetre .cal__fiche:first-child + .cal__fiche--formulaire,
+.cal__fenetre .alert + .cal__fiche--formulaire:first-of-type { border-top: 0; padding-top: 0; }
+.cal__jour-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cal__jour-ligne {
+  display: grid; grid-template-columns: 48px auto auto 1fr; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 12px; border: 1px solid var(--trait, #223d63); border-radius: 10px;
+  background: var(--surface-2, #132b4c); color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cal__jour-ligne:hover, .cal__jour-ligne:focus-visible { border-color: #5b7bab; }
+.cal__jour-ligne .cal__pastille { width: auto; cursor: inherit; }
+.cal__jour-ligne-heure { font-variant-numeric: tabular-nums; font-weight: 800; }
+.cal__jour-ligne-type { font-size: 12.5px; color: var(--encre-douce); white-space: nowrap; }
+.cal__jour-ligne-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+@media (max-width: 620px) {
+  .cal__jour-ligne { grid-template-columns: 48px 1fr; }
+  .cal__jour-ligne-type, .cal__jour-ligne-titre { grid-column: 2; }
+}
+
+/* LES SOUS-ONGLETS EN ICÔNES (07/12/2026) — Onglets.js, `icone`. Le nom reste au survol et pour les lecteurs d'écran. */
+.reseaux .onglet:has(.onglet__icone) { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; }
+.onglet__icone { display: inline-flex; align-items: center; line-height: 0; }
+.onglet__icone svg { display: block; transition: transform 0.15s; }
+.reseaux .onglet:hover .onglet__icone svg { transform: scale(1.12); }
+.reseaux .onglet:not(.onglet--actif) .onglet__icone { opacity: 0.7; }
+.reseaux .onglet--actif .onglet__icone, .reseaux .onglet:hover .onglet__icone { opacity: 1; }
+.onglet__icone--grise { filter: grayscale(1); }
+.onglets__courant .onglet__icone { margin-right: 8px; vertical-align: middle; }
+.onglets__courant .onglet__icone svg { width: 18px; height: 18px; }
+
+/* LA COLONNE FIGÉE EST OPAQUE (Camara, 07/12/2026). En Blue Sky et en saison, --surface-2 est TRANSLUCIDE
+   (rgba 6-8 %) : les colonnes qui défilaient dessous se lisaient au travers. La même teinte, posée sur --papier
+   (toujours opaque) ; une ombre marque le bord. Survol et ligne ouverte gardent leur surbrillance, opaque elle aussi. */
+.reseaux__tableau th:first-child,
+.reseaux__tableau td.reseaux__nom,
+.reseaux__ligne:hover td.reseaux__nom,
+.reseaux__ligne.est-ouverte td.reseaux__nom {
+  background: linear-gradient(var(--surface-2, #132b4c), var(--surface-2, #132b4c)), var(--papier, #0b1a35);
+  box-shadow: 6px 0 8px -6px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+.reseaux__ligne:hover td.reseaux__nom,
+.reseaux__ligne.est-ouverte td.reseaux__nom {
+  background:
+    linear-gradient(var(--surface-2, #132b4c), var(--surface-2, #132b4c)),
+    linear-gradient(var(--surface-2, #132b4c), var(--surface-2, #132b4c)),
+    var(--papier, #0b1a35);
+}
+
+/* LE TABLEAU DES PUBS DÉBORDE LA COLONNE DE LA PAGE (Camara, 07/12/2026) : jusqu'à 1 600 px, centré sur la page, 16 px
+   de marge au bord de l'écran. Sur un écran étroit, la marge calculée tombe à zéro : il reprend la largeur normale. */
+.reseaux__tableau--large {
+  --largeur-tableau: min(1600px, calc(100vw - 48px));
+  /* Des marges NÉGATIVES et non une largeur : dans la grille de .reseaux, une largeur fixe élargirait la colonne
+     entière (et tout l'écran avec) ; la marge, elle, ne déborde que ce bloc. */
+  margin-inline: min(0px, calc((100% - var(--largeur-tableau)) / 2));
+}
+
+/* PLUS COLORÉ (Camara, 07/12/2026) — tous les tableaux Réseaux sociaux. En-tête au bleu de marque, lignes alternées,
+   et pour Instagram : chaque mesure dans sa teinte, le type en pastille, « Ouvrir » en bouton. La colonne figée
+   reste opaque (règles plus haut) : les lignes alternées ne la touchent pas. */
+.reseaux__tableau { border-color: rgba(120, 160, 230, 0.35); box-shadow: 0 10px 28px rgba(0, 10, 40, 0.35); }
+.reseaux__tableau thead th,
+.reseaux__tableau thead th:first-child {
+  background: linear-gradient(180deg, #0b4f9c 0%, #073a78 100%);
+  color: #fff;
+  border-bottom: 2px solid #ff7a5c;
+}
+.reseaux__tableau tbody tr:nth-child(even) > td:not(.reseaux__nom) { background: rgba(255, 255, 255, 0.035); }
+.reseaux__tableau tbody tr.reseaux__ligne:hover > td:not(.reseaux__nom) { background: rgba(255, 122, 92, 0.12); }
+.reseaux__tableau tfoot td { color: #ffd2c4; }
+
+/* Une teinte par mesure : le chiffre dans sa couleur, un trait de la même couleur sous l'en-tête. */
+.reseaux__tableau [data-col='vues'] { --col: #60a5fa; }
+.reseaux__tableau [data-col='portee'] { --col: #a78bfa; }
+.reseaux__tableau [data-col='jaime'] { --col: #f472b6; }
+.reseaux__tableau [data-col='commentaires'] { --col: #fbbf24; }
+.reseaux__tableau [data-col='enregistrements'] { --col: #4ade80; }
+.reseaux__tableau [data-col='partages'] { --col: #fb923c; }
+.reseaux__tableau [data-col='dureeMoyenneVueMs'] { --col: #93c5fd; }
+.reseaux__tableau [data-col='tauxPassage'] { --col: #f9a8d4; }
+.reseaux__tableau td[data-col] { color: var(--col, inherit); font-weight: 700; }
+.reseaux__tableau td[data-col='publieLe'], .reseaux__tableau td[data-col='type'] { font-weight: 400; }
+.reseaux__tableau thead th[data-col] { box-shadow: inset 0 -4px 0 var(--col, transparent); }
+
+/* Le type de publication en pastille. */
+.reseaux__type {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff;
+  background: #475569;
+}
+.reseaux__type--reel { background: linear-gradient(135deg, #e8356c, #b02fb5); }
+.reseaux__type--post { background: #2563eb; }
+.reseaux__type--carrousel { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+.reseaux__type--story { background: linear-gradient(135deg, #f9a43c, #e8356c 60%, #5b4fd8); }
+
+.reseaux__ouvrir {
+  display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  color: #fff; background: rgba(255, 122, 92, 0.22); border: 1px solid #ff7a5c; text-decoration: none; white-space: nowrap;
+}
+.reseaux__ouvrir:hover { background: #ff7a5c; }
+
+/* PASTILLES DE TYPE PLUS VISIBLES (Camara, 07/12/2026 : « pas très visible ») : plus grandes, un symbole devant,
+   un contour clair et une ombre pour se détacher du fond bleu. */
+.reseaux__type {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-width: 108px; justify-content: center; box-sizing: border-box;
+  padding: 6px 14px; font-size: 14px; letter-spacing: 0.02em;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.reseaux__type::before { font-size: 12px; line-height: 1; }
+.reseaux__type--reel::before { content: '▶'; }
+.reseaux__type--post::before { content: '■'; }
+.reseaux__type--carrousel::before { content: '❐'; }
+.reseaux__type--story::before { content: '◉'; }
+.reseaux__tableau td[data-col='type'] { text-align: center; }
+.reseaux__tableau th[data-col='type'] { text-align: center; }
+
+/* PUBS META PLUS COLORÉES (Camara, 07/12/2026) : une teinte par mesure (comme Instagram), les pastilles d'Othman
+   et le statut en vraies pastilles, les lignes de campagne marquées. */
+.reseaux__tableau [data-col='depense'] { --col: #ff9b7f; }
+.reseaux__tableau [data-col='impressions'] { --col: #60a5fa; }
+.reseaux__tableau [data-col='clicsLien'] { --col: #a78bfa; }
+.reseaux__tableau [data-col='ctrLien'] { --col: #4ade80; }
+.reseaux__tableau [data-col='cpcLien'] { --col: #fbbf24; }
+.reseaux__tableau [data-col='cpm'] { --col: #93c5fd; }
+.reseaux__tableau [data-col='accroche'] { --col: #f472b6; }
+.reseaux__tableau [data-col='essaisMeta'] { --col: #34d399; }
+.reseaux__tableau [data-col='essaisBase'] { --col: #86efac; }
+.reseaux__tableau [data-col='coutParEssai'] { --col: #fdba74; }
+.reseaux__tableau [data-col='abonnementsMeta'] { --col: #facc15; }
+.reseaux__tableau td[data-col='pastille'], .reseaux__tableau td[data-col='statut'] { font-weight: 400; color: inherit; }
+
+/* Les pastilles d'Othman : un fond teinté et un contour de la couleur du verdict. */
+.reseaux__tableau .reseaux__pastille {
+  display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 13px; white-space: nowrap;
+  border: 1px solid transparent;
+}
+.reseaux__tableau .reseaux__pastille--rouge { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fecaca; font-weight: 800; }
+.reseaux__tableau .reseaux__pastille--jaune { background: rgba(250, 204, 21, 0.18); border-color: #facc15; color: #fef08a; font-weight: 800; }
+.reseaux__tableau .reseaux__pastille--vert { background: rgba(74, 222, 128, 0.18); border-color: #4ade80; color: #bbf7d0; font-weight: 800; }
+.reseaux__tableau .reseaux__pastille--trop_tot,
+.reseaux__tableau .reseaux__pastille--veille,
+.reseaux__tableau .reseaux__pastille--inactive,
+.reseaux__tableau .reseaux__pastille--hors_seuils { background: rgba(148, 163, 184, 0.15); border-color: rgba(148, 163, 184, 0.5); }
+
+/* Le statut de la pub. */
+.reseaux__etat {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+  background: rgba(148, 163, 184, 0.18); color: #cbd5e1;
+}
+.reseaux__etat--active { background: rgba(74, 222, 128, 0.2); color: #86efac; box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.6); }
+.reseaux__etat--paused, .reseaux__etat--campaign_paused, .reseaux__etat--adset_paused {
+  background: rgba(250, 204, 21, 0.14); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.45);
+}
+.reseaux__etat--disapproved, .reseaux__etat--with_issues { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
+
+/* Les lignes de campagne : une bande au bleu de marque, filet corail à gauche. */
+.reseaux__tableau .reseaux__campagne td {
+  background: linear-gradient(90deg, rgba(11, 79, 156, 0.55), rgba(11, 79, 156, 0.15)), var(--papier, #0b1a35);
+  box-shadow: inset 4px 0 0 #ff7a5c;
+  color: #fff;
+}

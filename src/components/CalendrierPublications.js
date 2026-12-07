@@ -4,8 +4,12 @@ import { ajouterPublication, getCalendrier, importerCalendrier, modifierPublicat
 /**
  * LE CALENDRIER DES PUBLICATIONS (Réseaux sociaux, lot 3, 07/12/2026, plan §2.3).
  * Vues Mois (défaut) / Semaine, précédent / suivant / Aujourd'hui. Une pastille par publication : réseau, format,
- * titre, couleur du statut (Idée gris, Prévu bleu, Prêt orange, Publié vert avec lien, Annulé barré). Fiche au clic,
- * « + Ajouter », modification et changement de statut. PAS de glisser-déposer : on change la date dans la fiche.
+ * titre, couleur du statut (Idée gris, Prévu bleu, Prêt orange, Publié vert avec lien, Annulé barré). PAS de
+ * glisser-déposer : on change la date dans la fiche.
+ *
+ * EN FENÊTRES (Camara, 07/12/2026) : un clic sur un JOUR ouvre la liste de ses publications, avec « + Ajouter une
+ * publication ce jour » ; un clic sur une publication (dans la grille ou dans cette liste) ouvre sa fiche ET son
+ * formulaire de modification dans une fenêtre. Fermer la fiche ramène à la liste du jour s'il y en avait une.
  * Les dates sont celles de Paris, telles qu'écrites par l'équipe (« AAAA-MM-JJTHH:mm »).
  */
 
@@ -83,6 +87,7 @@ export default function CalendrierPublications() {
   const [ouverte, setOuverte] = useState(null); // la publication dont la fiche est ouverte
   const [formulaire, setFormulaire] = useState(null); // { id?, ...champs } en ajout / modification
   const [envoi, setEnvoi] = useState(false);
+  const [jourChoisi, setJourChoisi] = useState(null); // « AAAA-MM-JJ » dont la liste est ouverte
   const fichier = useRef(null);
 
   const jours = useMemo(() => joursAffiches(vue, curseur), [vue, curseur]);
@@ -137,9 +142,22 @@ export default function CalendrierPublications() {
       const { data } = await modifierPublication(p.id, { statut });
       remplacer(data);
       setOuverte(data);
+      setFormulaire((f) => (f && f.id === data.id ? { ...f, statut: data.statut } : f));
     } catch (e) {
       setErreur(e?.response?.data?.message ?? 'Le statut n’a pas pu être changé.');
     }
+  };
+
+  // Une publication s'ouvre directement en modification : fiche (statut en un clic, lien) + formulaire.
+  const ouvrirPublication = (p) => {
+    setErreur('');
+    setOuverte(p);
+    ouvrirModification(p);
+  };
+
+  const fermerFenetre = () => {
+    setFormulaire(null);
+    setOuverte(null);
   };
 
   const ouvrirModification = (p) => {
@@ -168,8 +186,10 @@ export default function CalendrierPublications() {
     try {
       const { data } = f.id ? await modifierPublication(f.id, corps) : await ajouterPublication(corps);
       remplacer(data);
+      // Enregistré : la fenêtre se ferme ; la liste du jour (s'il y en avait une) suit la date enregistrée.
       setFormulaire(null);
-      setOuverte(data);
+      setOuverte(null);
+      if (jourChoisi) setJourChoisi(corps.prevuLe.slice(0, 10));
     } catch (e) {
       setErreur(e?.response?.data?.message ?? 'La publication n’a pas pu être enregistrée.');
     } finally {
@@ -220,114 +240,152 @@ export default function CalendrierPublications() {
         {STATUTS.map((s) => <li key={s.cle} className={`cal__pastille cal__pastille--${s.cle}`}>{s.libelle}</li>)}
       </ul>
 
-      {erreur && <div className="alert">{erreur}</div>}
+      {erreur && !formulaire && <div className="alert">{erreur}</div>}
       {info && <p className="reseaux__info">{info}</p>}
 
+      {/* LA FENÊTRE D'UNE PUBLICATION : fiche (statut, lien) + formulaire, ou formulaire seul pour un ajout. */}
       {formulaire && (
-        <form className="cal__fiche" onSubmit={enregistrer} aria-label={formulaire.id ? 'Modifier la publication' : 'Ajouter une publication'}>
-          <h4 className="cal__fiche-titre">{formulaire.id ? 'Modifier la publication' : 'Nouvelle publication'}</h4>
-          <div className="cal__champs">
-            <label className="champ cal__champ--large"><span>Titre</span>
-              <input value={formulaire.titre} maxLength={300} onChange={(e) => setFormulaire({ ...formulaire, titre: e.target.value })} required />
-            </label>
-            <label className="champ"><span>Date</span>
-              <input type="date" value={formulaire.jour} onChange={(e) => setFormulaire({ ...formulaire, jour: e.target.value })} required />
-            </label>
-            <label className="champ"><span>Heure</span>
-              <input type="time" value={formulaire.heure} onChange={(e) => setFormulaire({ ...formulaire, heure: e.target.value })} />
-            </label>
-            <label className="champ"><span>Réseau</span>
-              <select value={formulaire.reseau} onChange={(e) => setFormulaire({ ...formulaire, reseau: e.target.value })}>
-                {RESEAUX.map((r) => <option key={r.cle} value={r.cle}>{r.libelle}</option>)}
-              </select>
-            </label>
-            <label className="champ"><span>Format</span>
-              <select value={formulaire.format} onChange={(e) => setFormulaire({ ...formulaire, format: e.target.value })}>
-                {FORMATS.map((f) => <option key={f.cle} value={f.cle}>{f.libelle}</option>)}
-              </select>
-            </label>
-            <label className="champ"><span>Statut</span>
-              <select value={formulaire.statut} onChange={(e) => setFormulaire({ ...formulaire, statut: e.target.value })}>
-                {STATUTS.map((s) => <option key={s.cle} value={s.cle}>{s.libelle}</option>)}
-              </select>
-              {formulaire.statut === 'publie' && !formulaire.lien.trim() && (
-                <small className="cal__aide">« Publié » exige le lien de la publication ci-dessous.</small>
-              )}
-            </label>
-            <label className="champ"><span>Responsable</span>
-              <input value={formulaire.responsable} maxLength={100} placeholder="ex. Slimane" onChange={(e) => setFormulaire({ ...formulaire, responsable: e.target.value })} />
-            </label>
-            <label className="champ"><span>Repère (ex. IG-07)</span>
-              <input value={formulaire.code} maxLength={40} onChange={(e) => setFormulaire({ ...formulaire, code: e.target.value })} />
-            </label>
-            <label className="champ cal__champ--large"><span>Lien (une fois publié)</span>
-              <input type="url" value={formulaire.lien} placeholder="https://www.instagram.com/p/…" onChange={(e) => setFormulaire({ ...formulaire, lien: e.target.value })} />
-            </label>
-            <label className="champ"><span>Id Instagram</span>
-              <input value={formulaire.idExterne} maxLength={100} onChange={(e) => setFormulaire({ ...formulaire, idExterne: e.target.value })} />
-            </label>
-            <label className="champ cal__champ--large"><span>Lien du visuel</span>
-              <input value={formulaire.lienVisuel} maxLength={1000} placeholder="livraisons/… ou https://…" onChange={(e) => setFormulaire({ ...formulaire, lienVisuel: e.target.value })} />
-            </label>
-            <label className="champ cal__champ--large"><span>Légende</span>
-              <textarea rows={3} value={formulaire.legende} maxLength={4000} onChange={(e) => setFormulaire({ ...formulaire, legende: e.target.value })} />
-            </label>
-            <label className="champ cal__champ--large"><span>Notes</span>
-              <textarea rows={3} value={formulaire.notes} maxLength={4000} onChange={(e) => setFormulaire({ ...formulaire, notes: e.target.value })} />
-            </label>
+        <div className="modale cal__modale" role="dialog" aria-modal="true"
+          aria-label={formulaire.id ? 'Publication' : 'Nouvelle publication'}
+          onMouseDown={(e) => { if (e.target === e.currentTarget) fermerFenetre(); }}>
+          <div className="modale__boite modale__boite--large cal__fenetre">
+            {erreur && <div className="alert">{erreur}</div>}
+            {ouverte && formulaire.id === ouverte.id && (
+              <section className="cal__fiche" aria-label="Fiche de la publication">
+                <div className="cal__fiche-entete">
+                  <h4 className="cal__fiche-titre">
+                    <span className={`cal__pastille cal__pastille--${ouverte.statut}`}>{LIBELLE_STATUT[ouverte.statut] ?? ouverte.statut}</span>{' '}
+                    {ouverte.titre}
+                  </h4>
+                  <button type="button" className="btn-ghost" onClick={fermerFenetre} aria-label="Fermer la fiche">✕</button>
+                </div>
+                <p className="reseaux__info">
+                  {LIBELLE_RESEAU[ouverte.reseau] ?? ouverte.reseau} · {LIBELLE_FORMAT[ouverte.format] ?? ouverte.format} ·{' '}
+                  {new Date(`${ouverte.prevuLe.slice(0, 10)}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  {' '}à {heure(ouverte.prevuLe).replace(':', 'h')}
+                  {ouverte.code && <> · {ouverte.code}</>}
+                </p>
+                {ouverte.statut === 'publie' && ouverte.lien && (
+                  <p><a href={ouverte.lien} target="_blank" rel="noopener noreferrer">Voir la publication ↗</a></p>
+                )}
+                {/* Le visuel s'ouvre d'un clic s'il est en ligne ; un chemin de fichier n'est jamais un lien. */}
+                {estUrl(ouverte.lienVisuel) && (
+                  <p><a href={ouverte.lienVisuel.trim()} target="_blank" rel="noopener noreferrer">Ouvrir le visuel ↗</a></p>
+                )}
+                <div className="cal__nav" role="group" aria-label="Changer le statut">
+                  {STATUTS.map((s) => {
+                    const bloque = s.cle === 'publie' && ouverte.statut !== 'publie' && !(ouverte.lien ?? '').trim();
+                    return (
+                      <button key={s.cle} type="button" className={`btn-ghost cal__statut-btn${ouverte.statut === s.cle ? ' est-actif' : ''}`}
+                        aria-pressed={ouverte.statut === s.cle} disabled={bloque} title={bloque ? EXPLICATION_PUBLIE : undefined}
+                        aria-describedby={bloque ? 'cal-publie-sans-lien' : undefined}
+                        onClick={() => changerStatut(ouverte, s.cle)}>{s.libelle}</button>
+                    );
+                  })}
+                </div>
+                {ouverte.statut !== 'publie' && !(ouverte.lien ?? '').trim() && (
+                  <p id="cal-publie-sans-lien" className="cal__aide">{EXPLICATION_PUBLIE}</p>
+                )}
+              </section>
+            )}
+            <form className="cal__fiche cal__fiche--formulaire" onSubmit={enregistrer} aria-label={formulaire.id ? 'Modifier la publication' : 'Ajouter une publication'}>
+              {!formulaire.id && <h4 className="cal__fiche-titre">Nouvelle publication</h4>}
+              <div className="cal__champs">
+                <label className="champ cal__champ--large"><span>Titre</span>
+                  <input value={formulaire.titre} maxLength={300} onChange={(e) => setFormulaire({ ...formulaire, titre: e.target.value })} required />
+                </label>
+                <label className="champ"><span>Date</span>
+                  <input type="date" value={formulaire.jour} onChange={(e) => setFormulaire({ ...formulaire, jour: e.target.value })} required />
+                </label>
+                <label className="champ"><span>Heure</span>
+                  <input type="time" value={formulaire.heure} onChange={(e) => setFormulaire({ ...formulaire, heure: e.target.value })} />
+                </label>
+                <label className="champ"><span>Réseau</span>
+                  <select value={formulaire.reseau} onChange={(e) => setFormulaire({ ...formulaire, reseau: e.target.value })}>
+                    {RESEAUX.map((r) => <option key={r.cle} value={r.cle}>{r.libelle}</option>)}
+                  </select>
+                </label>
+                <label className="champ"><span>Format</span>
+                  <select value={formulaire.format} onChange={(e) => setFormulaire({ ...formulaire, format: e.target.value })}>
+                    {FORMATS.map((f) => <option key={f.cle} value={f.cle}>{f.libelle}</option>)}
+                  </select>
+                </label>
+                <label className="champ"><span>Statut</span>
+                  <select value={formulaire.statut} onChange={(e) => setFormulaire({ ...formulaire, statut: e.target.value })}>
+                    {STATUTS.map((s) => <option key={s.cle} value={s.cle}>{s.libelle}</option>)}
+                  </select>
+                  {formulaire.statut === 'publie' && !formulaire.lien.trim() && (
+                    <small className="cal__aide">« Publié » exige le lien de la publication ci-dessous.</small>
+                  )}
+                </label>
+                <label className="champ"><span>Responsable</span>
+                  <input value={formulaire.responsable} maxLength={100} placeholder="ex. Slimane" onChange={(e) => setFormulaire({ ...formulaire, responsable: e.target.value })} />
+                </label>
+                <label className="champ"><span>Repère (ex. IG-07)</span>
+                  <input value={formulaire.code} maxLength={40} onChange={(e) => setFormulaire({ ...formulaire, code: e.target.value })} />
+                </label>
+                <label className="champ cal__champ--large"><span>Lien (une fois publié)</span>
+                  <input type="url" value={formulaire.lien} placeholder="https://www.instagram.com/p/…" onChange={(e) => setFormulaire({ ...formulaire, lien: e.target.value })} />
+                </label>
+                <label className="champ"><span>Id Instagram</span>
+                  <input value={formulaire.idExterne} maxLength={100} onChange={(e) => setFormulaire({ ...formulaire, idExterne: e.target.value })} />
+                </label>
+                <label className="champ cal__champ--large"><span>Lien du visuel</span>
+                  <input value={formulaire.lienVisuel} maxLength={1000} placeholder="livraisons/… ou https://…" onChange={(e) => setFormulaire({ ...formulaire, lienVisuel: e.target.value })} />
+                </label>
+                <label className="champ cal__champ--large"><span>Légende</span>
+                  <textarea rows={3} value={formulaire.legende} maxLength={4000} onChange={(e) => setFormulaire({ ...formulaire, legende: e.target.value })} />
+                </label>
+                <label className="champ cal__champ--large"><span>Notes</span>
+                  <textarea rows={3} value={formulaire.notes} maxLength={4000} onChange={(e) => setFormulaire({ ...formulaire, notes: e.target.value })} />
+                </label>
+              </div>
+              <div className="cal__actions">
+                <button type="button" className="btn-ghost" onClick={fermerFenetre}>Annuler</button>
+                <button type="submit" className="btn btn--principal" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
+              </div>
+            </form>
           </div>
-          <div className="cal__actions">
-            <button type="button" className="btn-ghost" onClick={() => setFormulaire(null)}>Annuler</button>
-            <button type="submit" className="btn btn--principal" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
-          </div>
-        </form>
+        </div>
       )}
 
-      {ouverte && !formulaire && (
-        <section className="cal__fiche" aria-label="Fiche de la publication">
-          <div className="cal__fiche-entete">
-            <h4 className="cal__fiche-titre">
-              <span className={`cal__pastille cal__pastille--${ouverte.statut}`}>{LIBELLE_STATUT[ouverte.statut] ?? ouverte.statut}</span>{' '}
-              {ouverte.titre}
-            </h4>
-            <button type="button" className="btn-ghost" onClick={() => setOuverte(null)} aria-label="Fermer la fiche">✕</button>
+      {/* LA FENÊTRE D'UN JOUR : ses publications dans l'ordre de l'heure, et l'ajout à cette date. */}
+      {jourChoisi && !formulaire && (
+        <div className="modale cal__modale" role="dialog" aria-modal="true" aria-label={`Publications du ${jourChoisi}`}
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setJourChoisi(null); }}>
+          <div className="modale__boite cal__fenetre">
+            <div className="cal__fiche-entete">
+              <h4 className="cal__fiche-titre">
+                {(() => {
+                  const t = new Date(`${jourChoisi}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                  return t.charAt(0).toUpperCase() + t.slice(1);
+                })()}
+              </h4>
+              <button type="button" className="btn-ghost" onClick={() => setJourChoisi(null)} aria-label="Fermer le jour">✕</button>
+            </div>
+            {(parJour.get(jourChoisi) ?? []).length === 0 ? (
+              <p className="reseaux__info">Rien de prévu ce jour-là.</p>
+            ) : (
+              <ul className="cal__jour-liste">
+                {(parJour.get(jourChoisi) ?? []).map((p) => (
+                  <li key={p.id}>
+                    <button type="button" className={`cal__jour-ligne cal__jour-ligne--${p.statut}`} onClick={() => ouvrirPublication(p)}>
+                      <span className="cal__jour-ligne-heure">{heure(p.prevuLe).replace(':', 'h')}</span>
+                      <span className={`cal__pastille cal__pastille--${p.statut}`}>{LIBELLE_STATUT[p.statut] ?? p.statut}</span>
+                      <span className="cal__jour-ligne-type">{LIBELLE_RESEAU[p.reseau] ?? p.reseau} · {LIBELLE_FORMAT[p.format] ?? p.format}</span>
+                      <span className="cal__jour-ligne-titre">{p.titre}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="cal__actions">
+              <button type="button" className="btn btn--principal" onClick={() => { setOuverte(null); setFormulaire(vide(jourChoisi)); }}>
+                + Ajouter une publication ce jour
+              </button>
+            </div>
           </div>
-          <p className="reseaux__info">
-            {LIBELLE_RESEAU[ouverte.reseau] ?? ouverte.reseau} · {LIBELLE_FORMAT[ouverte.format] ?? ouverte.format} ·{' '}
-            {new Date(`${ouverte.prevuLe.slice(0, 10)}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-            {' '}à {heure(ouverte.prevuLe).replace(':', 'h')}
-            {ouverte.code && <> · {ouverte.code}</>}
-          </p>
-          <dl className="cal__details">
-            <dt>Responsable</dt><dd>{ouverte.responsable || '—'}</dd>
-            <dt>Visuel</dt>
-            <dd className="cal__visuel">
-              {!ouverte.lienVisuel ? '—' : estUrl(ouverte.lienVisuel)
-                ? <a href={ouverte.lienVisuel.trim()} target="_blank" rel="noopener noreferrer">{ouverte.lienVisuel}</a>
-                : <code>{ouverte.lienVisuel}</code>}
-            </dd>
-            <dt>Légende</dt><dd className="cal__notes">{ouverte.legende || '—'}</dd>
-            {ouverte.notes && <><dt>Notes</dt><dd className="cal__notes">{ouverte.notes}</dd></>}
-          </dl>
-          {ouverte.statut === 'publie' && ouverte.lien && (
-            <p><a href={ouverte.lien} target="_blank" rel="noopener noreferrer">Voir la publication ↗</a></p>
-          )}
-          <div className="cal__nav" role="group" aria-label="Changer le statut">
-            {STATUTS.map((s) => {
-              const bloque = s.cle === 'publie' && ouverte.statut !== 'publie' && !(ouverte.lien ?? '').trim();
-              return (
-                <button key={s.cle} type="button" className={`btn-ghost cal__statut-btn${ouverte.statut === s.cle ? ' est-actif' : ''}`}
-                  aria-pressed={ouverte.statut === s.cle} disabled={bloque} title={bloque ? EXPLICATION_PUBLIE : undefined}
-                  aria-describedby={bloque ? 'cal-publie-sans-lien' : undefined}
-                  onClick={() => changerStatut(ouverte, s.cle)}>{s.libelle}</button>
-              );
-            })}
-            <button type="button" className="btn-ghost" onClick={() => ouvrirModification(ouverte)}>Modifier</button>
-          </div>
-          {ouverte.statut !== 'publie' && !(ouverte.lien ?? '').trim() && (
-            <p id="cal-publie-sans-lien" className="cal__aide">{EXPLICATION_PUBLIE}</p>
-          )}
-        </section>
+        </div>
       )}
 
       {chargement && publications.length === 0 && <p className="reseaux__info">Chargement…</p>}
@@ -339,7 +397,10 @@ export default function CalendrierPublications() {
           const liste = parJour.get(k) ?? [];
           const horsMois = vue === 'mois' && d.getMonth() !== moisCourant;
           return (
-            <div key={k} className={`cal__jour${horsMois ? ' est-hors-mois' : ''}${k === aujourdhui ? ' est-aujourdhui' : ''}${liste.length === 0 ? ' est-vide' : ''}`} data-jour={k}>
+            <div key={k} className={`cal__jour${horsMois ? ' est-hors-mois' : ''}${k === aujourdhui ? ' est-aujourdhui' : ''}${liste.length === 0 ? ' est-vide' : ''}`} data-jour={k}
+              role="button" tabIndex={0} aria-label={`Voir le ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+              onClick={() => setJourChoisi(k)}
+              onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setJourChoisi(k); } }}>
               <div className="cal__date">
                 <span className="cal__date-mobile">{d.toLocaleDateString('fr-FR', { weekday: 'short' })} </span>
                 {d.getDate()}
@@ -348,7 +409,7 @@ export default function CalendrierPublications() {
               {liste.map((p) => (
                 <button key={p.id} type="button" className={`cal__pastille cal__pastille--${p.statut}`}
                   title={`${LIBELLE_STATUT[p.statut] ?? p.statut} — ${p.titre}`}
-                  onClick={() => { setFormulaire(null); setOuverte(p); }}>
+                  onClick={(e) => { e.stopPropagation(); ouvrirPublication(p); }}>
                   <span className="cal__statut-court">{LIBELLE_STATUT[p.statut] ?? p.statut}</span>
                   <span className="cal__reseau">{COURT_RESEAU[p.reseau] ?? p.reseau}</span>
                   <span className="cal__format">{LIBELLE_FORMAT[p.format] ?? p.format}</span>

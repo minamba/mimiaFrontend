@@ -47127,3 +47127,56 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   .fiche-fermer__bouton { width: 40px; height: 40px; margin: 8px 8px 0 0; }
   .fiche__entete-place { flex-basis: 40px; height: 40px; }
 }
+
+/* LE PROCHAIN PRÉLÈVEMENT SOUS LA DATE DE RENOUVELLEMENT (07/12/2026) — Quota.js, ProchainPrelevement. */
+.quota-prelevement { margin-top: 6px; font-size: 13.5px; color: var(--encre-douce); }
+.quota-prelevement strong { color: var(--encre, inherit); font-weight: 700; }
+.quota-prelevement__detail { margin-top: 4px; }
+.quota-prelevement__detail summary { cursor: pointer; font-size: 12.5px; text-decoration: underline; width: fit-content; }
+.quota-prelevement__detail ul { list-style: none; margin: 8px 0 0; padding: 10px 12px; border-radius: 10px;
+  background: rgba(127, 127, 127, 0.1); max-width: 460px; }
+.quota-prelevement__detail li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; font-size: 12.5px; }
+.quota-prelevement__detail li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quota-prelevement__total { border-top: 1px solid rgba(127, 127, 127, 0.3); margin-top: 4px; padding-top: 6px !important;
+  font-weight: 700; }
+
+/* RÉPARTIR LES HEURES ENTRE LES ENFANTS (07/12/2026) — Quota.js, RepartitionHeures. */
+.quota-repartition { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: rgba(127, 127, 127, 0.08); }
+/* Mis en avant (07/12/2026) : le bleu de marque (texte blanc, jamais de sarcelle dessus), filet corail à gauche. */
+.quota-repartition--ferme { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px;
+  background-color: var(--marque); background-image: var(--marque-fond); color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-left: 4px solid #ff7a5c; border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 20, 60, 0.35); }
+.quota-repartition__icone { flex: none; display: grid; place-items: center; width: 46px; height: 46px;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.12); color: #ff7a5c; }
+.quota-repartition__texte { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; }
+.quota-repartition__texte strong { font-size: 16.5px; color: #fff; }
+.quota-repartition__texte span { font-size: 13.5px; color: rgba(255, 255, 255, 0.82); }
+.quota-repartition__texte em { font-style: normal; font-weight: 700; color: #fff; }
+.quota-repartition__titre { margin: 0 0 10px; font-size: 13.5px; }
+.quota-repartition ul { list-style: none; margin: 0; padding: 0; }
+.quota-repartition li { display: grid; grid-template-columns: 110px 1fr 64px auto; align-items: center;
+  gap: 6px 12px; padding: 6px 0; }
+.quota-repartition__nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quota-repartition input[type='range'] { width: 100%; accent-color: #22c55e; }
+.quota-repartition__valeur { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.quota-repartition__tout { background: none; border: 0; padding: 0; color: inherit; font-size: 12px;
+  text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.quota-repartition__alerte { grid-column: 1 / -1; font-size: 12px; color: #f59e0b; }
+.quota-repartition__reste { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: #f59e0b; }
+.quota-repartition__actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+@media (max-width: 620px) {
+  .quota-repartition li { grid-template-columns: 1fr auto; }
+  .quota-repartition input[type='range'] { grid-column: 1 / -1; grid-row: 2; }
+  .quota-repartition__tout { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* LA LIGNE CHOISIE (Admin, Parents et Élèves, 07/12/2026) : un clic la surligne pour ne pas la perdre en faisant
+   défiler. Fond corail léger, filet corail à gauche ; lisible en thème sombre comme en clair. */
+.tableau tbody tr[aria-selected] { cursor: pointer; }
+.tableau tbody tr.ligne-choisie > td {
+  background: rgba(255, 122, 92, 0.16) !important;
+  border-top: 1px solid rgba(255, 122, 92, 0.7);
+  border-bottom: 1px solid rgba(255, 122, 92, 0.7);
+}
+.tableau tbody tr.ligne-choisie > td:first-child { box-shadow: inset 4px 0 0 #ff7a5c; }

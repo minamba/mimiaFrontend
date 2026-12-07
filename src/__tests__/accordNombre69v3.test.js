@@ -218,18 +218,26 @@ describe('tarifs : ce qui est offert à l’essai (#69 v5)', () => {
   const offert = async (heuresPot) => {
     getOffres.mockResolvedValue({ data: { formules: [{ ...ESSAI, heuresPot, joursValidite: 0 }, SOLO], recharges: [] } });
     render(<Tarifs />);
-    return screen.findByText(/de cours offert/);
+    // DEUX ENDROITS DEPUIS LE 05/12/2026 (Min's 4559) : la pilule sous l'accroche, puis le bandeau de l'essai (avec
+    // sa virgule). Les deux doivent s'accorder.
+    return screen.findAllByText(/de cours offert/);
   };
 
   test('une heure : « 1 h de cours offerte »', async () => {
-    expect(await offert(1)).toHaveTextContent(/^1 h de cours offerte,$/);
+    const [pilule, bandeau] = await offert(1);
+    expect(pilule).toHaveTextContent(/^1 h de cours offerte$/);
+    expect(bandeau).toHaveTextContent(/^1 h de cours offerte,$/);
   });
 
   test('trente minutes (réglage actuel) : « 30 minutes de cours offertes »', async () => {
-    expect(await offert(0.5)).toHaveTextContent(/^30 minutes de cours offertes,$/);
+    const [pilule, bandeau] = await offert(0.5);
+    expect(pilule).toHaveTextContent(/^30 minutes de cours offertes$/);
+    expect(bandeau).toHaveTextContent(/^30 minutes de cours offertes,$/);
   });
 
   test('deux heures : « 2 h de cours offertes »', async () => {
-    expect(await offert(2)).toHaveTextContent(/^2 h de cours offertes,$/);
+    const [pilule, bandeau] = await offert(2);
+    expect(pilule).toHaveTextContent(/^2 h de cours offertes$/);
+    expect(bandeau).toHaveTextContent(/^2 h de cours offertes,$/);
   });
 });

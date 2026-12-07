@@ -11,6 +11,8 @@ import {
   annulerChangement,
   ouvrirPortail,
   recharger,
+  getProchaineFacture,
+  repartirHeures,
 } from '../lib/api/abonnementApi';
 import Loader from './Loader';
 import MentionTva from './MentionTva';
@@ -133,6 +135,238 @@ export function Confirmation({ titre, resume, consequences, note, libelle, enCou
 export const destinationPremierCours = (enfants) =>
   enfants?.length === 1 ? `/eleves/${enfants[0].eleveId}/matieres` : '/eleves';
 
+const jourMois = (valeur) =>
+  valeur ? new Date(valeur).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+
+/** Le libellé d'une ligne du prochain prélèvement, dit comme un parent le comprend. */
+function libelleLigne(ligne) {
+  const periode = ligne.du && ligne.au ? ` du ${jourMois(ligne.du)} au ${jourMois(ligne.au)}` : '';
+  if (ligne.nature === 'complement') return `Complément ${ligne.formule}${periode} (changement de formule)`;
+  if (ligne.nature === 'deduction') return `${ligne.formule} non utilisé${periode}, déjà payé`;
+  return `${ligne.formule}${periode}`;
+}
+
+/**
+ * LE PROCHAIN PRÉLÈVEMENT SOUS LA DATE DE RENOUVELLEMENT (Camara, 07/12/2026). Le montant seul quand c'est le prix
+ * de la formule ; le détail dès qu'il s'en écarte (prorata d'une montée de gamme, code promo, avoir) — un parent
+ * qui voit 117,70 € pour un Duo à 69,90 € doit lire pourquoi, sans écrire au support.
+ */
+export function ProchainPrelevement({ facture }) {
+  if (!facture) return null;
+
+  const lignes = facture.lignes ?? [];
+  const aJustifier = lignes.length > 1 || facture.remiseCentimes > 0 || facture.avoirCentimes > 0;
+
+  return (
+    <div className="quota-prelevement">
+      <span>
+        Prochain prélèvement : <strong>{euros(facture.montantCentimes)}</strong>
+        {facture.le && <> le {dateCourte(facture.le)}</>}
+      </span>
+      {aJustifier && (
+        <details className="quota-prelevement__detail">
+          <summary>Pourquoi ce montant ?</summary>
+          <ul>
+            {lignes.map((ligne, i) => (
+              <li key={i}>
+                <span>{libelleLigne(ligne)}</span>
+                <span>{ligne.montantCentimes < 0 ? '−' : ''}{euros(Math.abs(ligne.montantCentimes))}</span>
+              </li>
+            ))}
+            {facture.remiseCentimes > 0 && (
+              <li>
+                <span>Code promo ou parrainage</span>
+                <span>−{euros(facture.remiseCentimes)}</span>
+              </li>
+            )}
+            {facture.avoirCentimes > 0 && (
+              <li>
+                <span>Avoir déjà sur votre compte</span>
+                <span>−{euros(facture.avoirCentimes)}</span>
+              </li>
+            )}
+            <li className="quota-prelevement__total">
+              <span>Total prélevé</span>
+              <span>{euros(facture.montantCentimes)}</span>
+            </li>
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+const PAS_REPARTITION = 15;
+
+/**
+ * Ramène des parts à un total exact, en gardant leurs proportions (parts égales si elles sont toutes à zéro). Les
+ * minutes d'arrondi vont aux premiers enfants : la somme tombe toujours pile.
+ */
+export function repartirSur(total, parts) {
+  const ids = Object.keys(parts);
+  if (ids.length === 0) return {};
+  const somme = ids.reduce((s, id) => s + Math.max(0, parts[id]), 0);
+  const resultat = Object.fromEntries(
+    ids.map((id) => [
+      id,
+      Math.floor(somme > 0 ? (total * Math.max(0, parts[id])) / somme : total / ids.length),
+    ]),
+  );
+  // Les minutes d'arrondi ne vont qu'à ceux qui ont déjà une part : un enfant mis à zéro le reste.
+  const receveurs = somme > 0 ? ids.filter((id) => parts[id] > 0) : ids;
+  let reste = total - Object.values(resultat).reduce((s, m) => s + m, 0);
+  for (let i = 0; reste > 0; i = (i + 1) % receveurs.length, reste -= 1) resultat[receveurs[i]] += 1;
+  return resultat;
+}
+
+/**
+ * « RÉPARTIR LES HEURES » (Camara, 07/12/2026) : plus de plafond fixe par enfant. Par défaut, parts égales (ou tout le
+ * pot pour un enfant seul) ; ici le parent met tout sur un enfant, ou plus pour l'un que pour l'autre. À deux, bouger
+ * l'un règle l'autre ; au-delà, « reste à répartir » doit tomber à zéro pour enregistrer.
+ */
+export function RepartitionHeures({ etat, onEtat }) {
+  const enfants = etat.enfants.filter((e) => !e.archive);
+  const total = etat.minutesAllouees;
+  // Les parts du serveur sont arrondies à la minute (28 h / 9 = 3 h 06 x 9 = 27 h 54) : ramenées au total exact dès
+  // l'ouverture, sinon « Enregistrer » restait grisé pour 6 minutes que personne ne voyait.
+  const depart = () =>
+    repartirSur(total, Object.fromEntries(enfants.map((e) => [e.eleveId, e.minutesPlafond ?? 0])));
+
+  const [ouvert, setOuvert] = useState(false);
+  const [parts, setParts] = useState(depart);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState(null);
+
+  const somme = Object.values(parts).reduce((a, b) => a + b, 0);
+  const reste = total - somme;
+
+  // LES AUTRES CURSEURS SUIVENT (Camara, 07/12/2026) : ce qui reste après l'enfant qu'on bouge est redistribué aux
+  // autres en gardant leurs proportions (à parts égales s'ils sont tous à zéro). Le total reste toujours juste.
+  const changer = (id, valeur) => {
+    const minutes = Math.max(0, Math.min(total, valeur));
+    setParts((p) => {
+      const autres = Object.fromEntries(Object.entries(p).filter(([cle]) => Number(cle) !== id));
+      return { ...repartirSur(total - minutes, autres), [id]: minutes };
+    });
+  };
+
+  const toutA = (id) => setParts(Object.fromEntries(enfants.map((e) => [e.eleveId, e.eleveId === id ? total : 0])));
+
+  const envoyer = async (choix) => {
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const { data } = await repartirHeures(choix);
+      if (data) onEtat(data);
+      setOuvert(false);
+    } catch (e) {
+      setErreur(e?.response?.data?.message ?? "La répartition n'a pas pu être enregistrée. Réessayez dans un instant.");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  if (!ouvert) {
+    return (
+      // MIS EN AVANT (Camara, 07/12/2026) : un encart au bleu de marque, un titre, ce qui est en place aujourd'hui, et
+      // le bouton principal (corail) — pas un lien discret en bas de carte.
+      <div className="quota-repartition quota-repartition--ferme">
+        <span className="quota-repartition__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" fill="currentColor" />
+            <line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" fill="currentColor" />
+            <line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" fill="currentColor" />
+          </svg>
+        </span>
+        <div className="quota-repartition__texte">
+          <strong>Répartissez les {heures(total)} entre vos enfants</strong>
+          <span>
+            Tout pour un enfant, ou plus pour l’un que pour l’autre : c’est vous qui choisissez.{' '}
+            <em>
+              {etat.repartitionChoisie ? 'En ce moment : votre répartition.' : 'En ce moment : parts égales.'}
+            </em>
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn--compact"
+          onClick={() => {
+            setParts(depart());
+            setOuvert(true);
+          }}
+        >
+          Répartir les heures
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="quota-repartition">
+      <p className="quota-repartition__titre">
+        Répartissez les {heures(total)} du forfait : tout pour un enfant, ou plus pour l’un que pour l’autre.
+      </p>
+
+      <ul>
+        {enfants.map((e) => {
+          const part = parts[e.eleveId] ?? 0;
+          return (
+            <li key={e.eleveId}>
+              <span className="quota-repartition__nom">{e.prenom}</span>
+              <input
+                type="range"
+                min={0}
+                max={total}
+                step={PAS_REPARTITION}
+                value={part}
+                aria-label={`Heures de ${e.prenom}`}
+                onChange={(ev) => changer(e.eleveId, Number(ev.target.value))}
+              />
+              <span className="quota-repartition__valeur">{heures(part)}</span>
+              <button type="button" className="quota-repartition__tout" onClick={() => toutA(e.eleveId)}>
+                Tout pour {e.prenom}
+              </button>
+              {part < e.minutesConsommees && (
+                <span className="quota-repartition__alerte">
+                  Déjà {heures(e.minutesConsommees)} {accordDuree(e.minutesConsommees, 'utilisée')} par {e.prenom} :
+                  plus de cours pour ce mois avec cette part.
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {reste !== 0 && (
+        <p className="quota-repartition__reste">
+          {reste > 0
+            ? `Reste à répartir : ${heures(reste)}`
+            : `Vous avez réparti ${heures(-reste)} de trop`}
+        </p>
+      )}
+      {erreur && <div className="alert">{erreur}</div>}
+
+      <div className="quota-repartition__actions">
+        <button type="button" className="btn-ghost" disabled={enCours} onClick={() => setOuvert(false)}>
+          Annuler
+        </button>
+        <button type="button" className="btn-ghost" disabled={enCours} onClick={() => envoyer(null)}>
+          Parts égales
+        </button>
+        <button
+          type="button"
+          className="btn btn--compact"
+          disabled={enCours || reste !== 0}
+          onClick={() => envoyer(enfants.map((e) => ({ eleveId: e.eleveId, minutes: parts[e.eleveId] ?? 0 })))}
+        >
+          {enCours ? 'Un instant…' : 'Enregistrer'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Quota({ compact = false }) {
   const navigate = useNavigate();
   const [etat, setEtat] = useState(null);
@@ -180,6 +414,22 @@ export default function Quota({ compact = false }) {
       setChargement(false);
     }
   }, [retourDePaiement]);
+
+  // LE PROCHAIN PRÉLÈVEMENT (Camara, 07/12/2026) : relu à chaque nouvel état du forfait (changement de formule,
+  // pause, résiliation). Une erreur ne cache que ce montant, jamais le forfait.
+  const [facture, setFacture] = useState(null);
+  useEffect(() => {
+    if (compact || !etat) return undefined;
+    let actif = true;
+    // Promise.resolve d'abord : une erreur de l'appel lui-même finit dans le catch, jamais dans le rendu.
+    Promise.resolve()
+      .then(() => getProchaineFacture())
+      .then(({ data, status }) => actif && setFacture(status === 204 ? null : data))
+      .catch(() => actif && setFacture(null));
+    return () => {
+      actif = false;
+    };
+  }, [compact, etat]);
 
   useEffect(() => {
     charger();
@@ -403,6 +653,9 @@ export default function Quota({ compact = false }) {
                   ? `Se termine le ${dateCourte(etat.periodeFin)}`
                   : `Renouvellement le ${dateCourte(etat.periodeFin)}`}
           </span>
+          {!etat.enPause && !enEssai && !etat.resiliationDemandee && (
+            <ProchainPrelevement facture={facture} />
+          )}
         </div>
 
         {/* Le chiffre que le parent vient chercher. Trois états plutôt qu'un
@@ -447,6 +700,11 @@ export default function Quota({ compact = false }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {/* RÉPARTIR LES HEURES (07/12/2026) : dès deux enfants sur une formule qui en couvre plusieurs. */}
+      {!compact && !enEssai && etat.nombreEnfantsMax > 1 && etat.enfants.filter((e) => !e.archive).length > 1 && (
+        <RepartitionHeures etat={etat} onEtat={setEtat} />
       )}
 
       {/* LA PHRASE QUI RASSURE (reco 3) : sous la barre de l'enfant, essai

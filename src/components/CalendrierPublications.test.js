@@ -148,10 +148,8 @@ test('formulaire : « Publié » sans lien refusé avant l’envoi ; légende, l
   await waitFor(() => expect(ajouterPublication).toHaveBeenCalledWith(expect.objectContaining({
     statut: 'publie', lien: 'https://www.instagram.com/p/xyz/', legende: 'Ma légende', lienVisuel: 'livraisons/x/reel.mp4', responsable: 'Slimane',
   })));
-  const fiche = await screen.findByRole('region', { name: 'Fiche de la publication' });
-  expect(within(fiche).getByText('Slimane')).toBeInTheDocument();
-  expect(within(fiche).getByText('livraisons/x/reel.mp4').tagName).toBe('CODE');   // un chemin n'est jamais un lien
-  expect(within(fiche).getByText('Ma légende')).toBeInTheDocument();
+  // EN FENÊTRES (07/12/2026) : enregistré, la fenêtre se ferme.
+  await waitFor(() => expect(screen.queryByRole('form', { name: 'Ajouter une publication' })).not.toBeInTheDocument());
 });
 
 test('modifier : les nouveaux champs sont pré-remplis ; pastille Idée lisible sans la couleur', async () => {
@@ -161,11 +159,36 @@ test('modifier : les nouveaux champs sont pré-remplis ; pastille Idée lisible 
   render(<CalendrierPublications />);
   const pastille = (await screen.findByText('Une idée')).closest('button');
   expect(within(pastille).getByText('Idée')).toHaveClass('cal__statut-court');
+  // EN FENÊTRES (07/12/2026) : le clic ouvre directement la modification, avec le visuel à un clic.
   fireEvent.click(pastille);
-  expect(screen.getByText('https://drive.example/v').closest('a').getAttribute('href')).toBe('https://drive.example/v');
-  fireEvent.click(screen.getByText('Modifier'));
+  expect(screen.getByText('Ouvrir le visuel ↗').getAttribute('href')).toBe('https://drive.example/v');
   const form = screen.getByRole('form', { name: 'Modifier la publication' });
   expect(within(form).getByLabelText('Légende')).toHaveValue('L');
   expect(within(form).getByLabelText('Lien du visuel')).toHaveValue('https://drive.example/v');
   expect(within(form).getByLabelText('Responsable')).toHaveValue('Zakariya');
+});
+
+test('un jour se clique : ses publications, l’ouverture en modification, et l’ajout à cette date', async () => {
+  getCalendrier.mockResolvedValue({ data: { publications: [
+    pub(1, '2026-12-08T18:00', 'prevu', 'Le reel du soir'),
+    pub(2, '2026-12-08T09:30', 'pret', 'La story du matin'),
+  ] } });
+  render(<CalendrierPublications />);
+  await screen.findByText('Le reel du soir');
+
+  fireEvent.click(document.querySelector('[data-jour="2026-12-08"]'));
+  const jour = screen.getByRole('dialog', { name: 'Publications du 2026-12-08' });
+  expect(within(jour).getByText('Mardi 8 décembre 2026')).toBeInTheDocument();
+  const lignes = within(jour).getAllByRole('button').filter((b) => b.className.includes('cal__jour-ligne'));
+  expect(lignes.map((b) => b.textContent)).toEqual([expect.stringMatching(/^09h30.*La story du matin/), expect.stringMatching(/^18h00.*Le reel du soir/)]);
+
+  fireEvent.click(within(jour).getByText('La story du matin'));
+  expect(screen.getByRole('form', { name: 'Modifier la publication' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Titre')).toHaveValue('La story du matin');
+
+  fireEvent.click(screen.getByText('Annuler'));
+  const retour = screen.getByRole('dialog', { name: 'Publications du 2026-12-08' });
+  fireEvent.click(within(retour).getByText('+ Ajouter une publication ce jour'));
+  const ajout = screen.getByRole('form', { name: 'Ajouter une publication' });
+  expect(within(ajout).getByLabelText('Date')).toHaveValue('2026-12-08');
 });

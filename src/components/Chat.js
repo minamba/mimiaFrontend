@@ -552,7 +552,7 @@ function MessageQuota({ motif, prof }) {
     PlafondEnfant: {
       titre: 'Le cours s’arrête ici : tu as utilisé toutes tes heures du mois',
       detail:
-        "Il reste des heures pour tes frères et sœurs, mais ta part est terminée. On se retrouve le mois prochain.",
+        "Ta part des heures de ce mois est terminée. Tes parents peuvent t'en donner plus dans leur forfait, ou on se retrouve le mois prochain.",
     },
     TropDEnfants: {
       titre: 'La formule ne couvre pas ta place ce mois-ci',

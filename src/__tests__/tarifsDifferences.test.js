@@ -21,18 +21,19 @@ test('Solo après Starter : les heures en plus, et le total entre parenthèses',
     .toBe('+ 5 h par mois · 9 h au total');
 });
 
-test('Duo après Solo : enfants, heures à partager, plafond', () => {
+// PLUS DE PLAFOND PAR ENFANT (Camara, 07/12/2026) : le parent répartit les heures comme il veut.
+test('Duo après Solo : enfants, heures en plus, répartition libre', () => {
   const l = differences(duo, solo).map(texte);
   expect(l[0]).toBe("Jusqu'à 2 enfants");
   expect(l[1]).toBe('+ 7 h par mois · 16 h au total');
-  expect(l[2]).toBe('10 h max. par enfant');
+  expect(l[2]).toBe('Heures réparties entre vos enfants comme vous le voulez');
 });
 
-test('Famille après Duo : le plafond identique n’est pas répété', () => {
+test('Famille après Duo : la répartition libre n’est pas répétée', () => {
   const l = differences(famille, duo).map(texte);
   expect(l).toHaveLength(2);
   expect(l[0]).toBe("Jusqu'à 4 enfants");
-  expect(l.join(' ')).not.toMatch(/max\./);
+  expect(l.join(' ')).not.toMatch(/max\.|réparties/);
 });
 
 test('en promotion, les heures en plus restent (non barrées) et le premier mois s’affiche dessous', () => {

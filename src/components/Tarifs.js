@@ -172,9 +172,10 @@ export function differences(offre, precedente, lancement = 0, modules = {}) {
     lignes.push({ cle: 'heures', ...ligneHeures });
   }
 
-  // Le plafond ne se dit que là où il apparaît (première formule à plusieurs enfants) ou s'il change.
-  if (plusieurs && (precedente.nombreEnfantsMax <= 1 || offre.heuresPlafondEnfant !== precedente.heuresPlafondEnfant)) {
-    lignes.push(`${heures(offre.heuresPlafondEnfant)} max. par enfant`);
+  // PLUS DE PLAFOND PAR ENFANT (07/12/2026) : le parent répartit les heures comme il veut. Dit là où ça apparaît,
+  // à la première formule à plusieurs enfants.
+  if (plusieurs && precedente.nombreEnfantsMax <= 1) {
+    lignes.push('Heures réparties entre vos enfants comme vous le voulez');
   }
 
   // LA CONSEILLÈRE, LÀ OÙ ELLE ARRIVE (Starter n'en a pas, 14/11/2026) — seulement si le module est allumé.
@@ -262,8 +263,9 @@ function Details({ offre, lancement, modules = {}, precedente = null }) {
         }
       : `${heures(offre.heuresPot)} de cours par mois${offre.nombreEnfantsMax > 1 ? ', à partager entre les enfants' : ''}`,
 
+    // PLUS DE PLAFOND PAR ENFANT (07/12/2026) : tout sur un enfant, ou plus pour l'un que pour l'autre.
     offre.nombreEnfantsMax > 1
-      ? `${heures(offre.heuresPlafondEnfant)} max. par enfant`
+      ? 'Vous choisissez combien d’heures revient à chaque enfant'
       : null,
     'Toutes les matières disponibles',
 
@@ -524,6 +526,13 @@ export default function Tarifs() {
       // 503 = notre faute, pas la sienne : clé absente ou catalogue non
       // synchronisé. Le distinguer évite de lui faire réessayer en boucle
       // quelque chose qui ne peut pas marcher.
+      // 402 : la différence d'une montée de gamme est prélevée tout de suite (07/12/2026) et sa banque l'a
+      // refusée. Rien n'a changé ; le message du serveur lui dit quoi faire.
+      if (erreurAppel?.response?.status === 402 && erreurAppel?.response?.data?.message) {
+        setErreur(erreurAppel.response.data.message);
+        return;
+      }
+
       setErreur(
         erreurAppel?.response?.status === 503
           ? "Le paiement est momentanément indisponible. Réessayez plus tard."

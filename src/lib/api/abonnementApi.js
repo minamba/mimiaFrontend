@@ -108,6 +108,18 @@ export const annulerChangement = () => httpClient.post('/abonnements/annuler-cha
 export const ouvrirPortail = () => httpClient.post('/abonnements/portail');
 
 /**
+ * LE PROCHAIN PRÉLÈVEMENT (07/12/2026) : l'aperçu de Stripe, ligne par ligne — prorata d'une montée de gamme, code
+ * promo, avoir. 204 : rien de prévu (essai, résilié) ou Stripe muet ; l'écran n'affiche alors rien.
+ */
+export const getProchaineFacture = () => httpClient.get('/abonnements/prochaine-facture');
+
+/**
+ * LE PARENT RÉPARTIT LES HEURES ENTRE SES ENFANTS (07/12/2026) : `parts` = [{ eleveId, minutes }], ou null pour revenir
+ * aux parts égales. Rend le forfait recalculé.
+ */
+export const repartirHeures = (parts) => httpClient.put('/abonnements/repartition', { parts: parts ?? null });
+
+/**
  * LES FICHES DE RÉVISION DANS « MON FORFAIT » (16/10/2026) : la réserve de la
  * famille, les fiches du mois de chaque enfant, les packs en vente. Séparé des
  * heures.

@@ -98,7 +98,10 @@ export default function Onglets({ items, actif, onChoisir, mini = false, etiquet
         aria-label={`${etiquette ?? 'Sections'} — ${courant?.libelle ?? ''}`}
       >
         <span className="onglets__barres" aria-hidden="true" />
-        <span className="onglets__courant">{courant?.libelle}</span>
+        <span className="onglets__courant">
+          {courant?.icone && <span className="onglet__icone" aria-hidden="true">{courant.icone}</span>}
+          {courant?.libelle}
+        </span>
         <span className="onglets__chevron" aria-hidden="true" />
       </button>
 
@@ -118,9 +121,16 @@ export default function Onglets({ items, actif, onChoisir, mini = false, etiquet
             // Optionnel : une explication au survol, pour un onglet dont le
             // clic ne fait pas ce qu'on attendrait (« Mot de passe » qui ouvre
             // une modale plutôt que de naviguer, sur un compte Google).
-            title={o.titre}
+            // `icone` (07/12/2026) : l'onglet se montre par son icône seule ; le nom reste pour les lecteurs
+            // d'écran (aria-label) et au survol (title), et dans le menu replié du téléphone.
+            title={o.titre ?? (o.icone ? o.libelle : undefined)}
+            aria-label={o.icone ? o.libelle : undefined}
           >
-            {o.libelle}
+            {o.icone ? (
+              <span className={`onglet__icone${o.grise ? ' onglet__icone--grise' : ''}`} aria-hidden="true">{o.icone}</span>
+            ) : (
+              o.libelle
+            )}
           </button>
         ))}
       </div>

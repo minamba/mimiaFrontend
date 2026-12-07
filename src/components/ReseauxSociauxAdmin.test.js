@@ -113,7 +113,7 @@ test('Instagram : abonnés, publications, gain du jour au clic, « — » si non
     },
   });
   render(<ReseauxSociauxAdmin />);
-  fireEvent.click(screen.getAllByText('Instagram').find((b) => b.getAttribute('role') === 'tab'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Instagram' }));
   await screen.findByText('Reel devoirs');
 
   const tuiles = document.querySelector('.reseaux__tuiles');
@@ -141,8 +141,10 @@ test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt »', async () => {
   // aucun relevé encore : bandeau rouge
   expect(screen.getByText(/Aucun relevé reçu/).className).toMatch(/rouge/);
 
-  fireEvent.click(screen.getAllByText('X (bientôt)').find((b) => b.getAttribute('role') === 'tab'));
+  fireEvent.click(screen.getByRole('tab', { name: 'X (bientôt)' }));
   expect(screen.getByText(/Bientôt : le suivi de X/).className).toMatch(/grise/);
-  fireEvent.click(screen.getAllByText('Calendrier').find((b) => b.getAttribute('role') === 'tab'));
+  fireEvent.click(screen.getByRole('tab', { name: 'YouTube (bientôt)' }));
+  expect(screen.getByText('Bientôt : le suivi de YouTube viendra plus tard.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Calendrier' }));
   expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
 });

@@ -28,17 +28,83 @@ export default function ReseauxSociauxAdmin() {
         actif={sousOnglet}
         onChoisir={setSousOnglet}
         items={[
-          { cle: 'pubs_meta', libelle: 'Pubs Meta' },
-          { cle: 'instagram', libelle: 'Instagram' },
-          { cle: 'calendrier', libelle: 'Calendrier' },
-          { cle: 'x', libelle: 'X (bientôt)', titre: 'Bientôt : le suivi de X viendra dans un prochain lot.' },
+          // LES ICÔNES DES RÉSEAUX AU LIEU DES NOMS (Camara, 07/12/2026) ; le nom reste au survol.
+          { cle: 'pubs_meta', libelle: 'Pubs Meta', icone: <IconeFacebook /> },
+          { cle: 'instagram', libelle: 'Instagram', icone: <IconeInstagram /> },
+          { cle: 'calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
+          { cle: 'x', libelle: 'X (bientôt)', icone: <IconeX />, grise: true, titre: 'Bientôt : le suivi de X viendra dans un prochain lot.' },
+          // YOUTUBE (Camara, 07/12/2026) : l'onglet existe déjà, vide, comme X.
+          { cle: 'youtube', libelle: 'YouTube (bientôt)', icone: <IconeYoutube />, titre: 'Bientôt : le suivi de YouTube viendra dans un prochain lot.' },
         ]}
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
       {sousOnglet === 'instagram' && <Instagram />}
       {sousOnglet === 'calendrier' && <CalendrierPublications />}
       {sousOnglet === 'x' && <Bientot grise texte="Bientôt : le suivi de X viendra plus tard." />}
+      {sousOnglet === 'youtube' && <Bientot grise texte="Bientôt : le suivi de YouTube viendra plus tard." />}
     </section>
+  );
+}
+
+/* Les icônes des sous-onglets, dessinées ici (aucune image à charger). 24 x 24, nettes à toute taille. */
+function IconeFacebook() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22">
+      <circle cx="12" cy="12" r="11" fill="#1877F2" />
+      <path fill="#fff" d="M13.4 23v-7.6h2.5l.4-3h-2.9v-1.9c0-.9.3-1.5 1.5-1.5h1.5V6.3c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.5V23z" />
+    </svg>
+  );
+}
+
+function IconeInstagram() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22">
+      <defs>
+        <radialGradient id="ig-degrade" cx="0.3" cy="1.07" r="1.2">
+          <stop offset="0" stopColor="#fdd56b" />
+          <stop offset="0.25" stopColor="#f9a43c" />
+          <stop offset="0.5" stopColor="#e8356c" />
+          <stop offset="0.8" stopColor="#b02fb5" />
+          <stop offset="1" stopColor="#5b4fd8" />
+        </radialGradient>
+      </defs>
+      <rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#ig-degrade)" />
+      <rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" strokeWidth="1.8" />
+      <circle cx="16.1" cy="7.9" r="1" fill="#fff" />
+    </svg>
+  );
+}
+
+function IconeCalendrier() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4.5" width="18" height="16.5" rx="3" />
+      <path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
+      <path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2" />
+    </svg>
+  );
+}
+
+function IconeX() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22">
+      <circle cx="12" cy="12" r="11" fill="#000" stroke="rgba(255,255,255,0.35)" />
+      {/* La barre fine (bas-gauche vers haut-droite), puis la barre épaisse évidée. */}
+      <path d="M17.3 6.5 6.8 17.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+      <path fill="#fff" d="M6.4 6.5h3.5l7.7 11H14.1z" />
+      <path fill="#000" d="M8.1 7.4h1.3l6.5 9.2h-1.3z" />
+    </svg>
+  );
+}
+
+function IconeYoutube() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22">
+      <rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#FF0000" />
+      <path fill="#fff" d="M9.8 8.6v6.8l5.9-3.4z" />
+    </svg>
   );
 }
 
@@ -204,12 +270,12 @@ function PubsMeta() {
       {donnees && lignes.length === 0 && <p className="reseaux__info">Aucune pub relevée pour l’instant.</p>}
 
       {lignes.length > 0 && (
-        <div className="reseaux__tableau">
+        <div className="reseaux__tableau reseaux__tableau--large">
           <table>
             <thead>
               <tr>
                 {COLONNES.map((c) => (
-                  <th key={c.cle} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
+                  <th key={c.cle} data-col={c.cle} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
                     <button type="button" className="reseaux__tri" onClick={() => trier(c.cle)}>
                       {c.libelle}{tri.cle === c.cle ? (tri.sens > 0 ? ' ▲' : ' ▼') : ''}
                     </button>
@@ -240,12 +306,15 @@ function PubsMeta() {
                       onClick={() => setPubOuverte((o) => (o === l.id ? null : l.id))}
                     >
                       {COLONNES.map((c, i) => (
-                        <td key={c.cle} className={i === 0 ? 'reseaux__nom' : 'reseaux__nombre'}>
+                        <td key={c.cle} data-col={i === 0 ? undefined : c.cle} className={i === 0 ? 'reseaux__nom' : 'reseaux__nombre'}>
                           {i === 0 ? (
                             <button type="button" className="reseaux__lien-pub" aria-expanded={pubOuverte === l.id}>
                               {l.nom || l.idExterne}
                             </button>
-                          ) : c.cle === 'statut' ? libelleStatut(l.statut) : c.rendu(l)}
+                          ) : c.cle === 'statut' ? (
+                            // PLUS COLORÉ (07/12/2026) : le statut de la pub en pastille (vert actif, gris en pause…).
+                            <span className={`reseaux__etat reseaux__etat--${String(l.statut ?? '').toLowerCase()}`}>{libelleStatut(l.statut)}</span>
+                          ) : c.rendu(l)}
                         </td>
                       ))}
                     </tr>
@@ -400,13 +469,13 @@ function Instagram() {
   const pub = lignes.find((l) => l.id === ouverte) ?? null;
 
   const tableau = (liste, titre) => (
-    <div className="reseaux__tableau">
+    <div className="reseaux__tableau reseaux__tableau--large">
       <table aria-label={titre}>
         <thead>
           <tr>
             <th>Publication</th>
             {COLONNES_INSTA.map((c) => (
-              <th key={c.cle} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
+              <th key={c.cle} data-col={c.cle} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
                 <button type="button" className="reseaux__tri" onClick={() => trier(c.cle)}>
                   {c.libelle}{tri.cle === c.cle ? (tri.sens > 0 ? ' ▲' : ' ▼') : ''}
                 </button>
@@ -424,9 +493,16 @@ function Instagram() {
                   <span>{l.nom || l.idExterne}</span>
                 </button>
               </td>
-              {COLONNES_INSTA.map((c) => <td key={c.cle} className="reseaux__nombre">{c.rendu(l)}</td>)}
+              {/* PLUS COLORÉ (07/12/2026) : le type en pastille de couleur, chaque mesure dans sa teinte (data-col). */}
+              {COLONNES_INSTA.map((c) => (
+                <td key={c.cle} data-col={c.cle} className="reseaux__nombre">
+                  {c.cle === 'type'
+                    ? <span className={`reseaux__type reseaux__type--${l.type}`}>{c.rendu(l)}</span>
+                    : c.rendu(l)}
+                </td>
+              ))}
               <td>
-                {l.lien ? <a href={l.lien} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Ouvrir</a> : '—'}
+                {l.lien ? <a className="reseaux__ouvrir" href={l.lien} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Ouvrir ↗</a> : '—'}
               </td>
             </tr>
           ))}
