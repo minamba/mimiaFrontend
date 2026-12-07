@@ -5,7 +5,7 @@ import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
   MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
   libelleStatut, libelleType, lienGestionnaire, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
-  textePastille, totaliserPub, totaliserPubs,
+  textePastille, texteReleveDuJour, totaliserPub, totaliserPubs,
 } from '../lib/reseaux';
 import './reseauxSociaux.css';
 
@@ -46,6 +46,8 @@ function Bientot({ texte, grise = false }) {
 }
 
 const PERIODES = [
+  { cle: 'auj', libelle: 'Aujourd’hui' },
+  { cle: '3j', libelle: '3 jours' },
   { cle: '7j', libelle: '7 jours' },
   { cle: '30j', libelle: '30 jours' },
   { cle: 'tout', libelle: 'Depuis le lancement' },
@@ -172,6 +174,7 @@ function PubsMeta() {
             </label>
           </>
         )}
+        {periode === 'auj' && texteReleveDuJour(donnees?.dernierReleve) && <p className="reseaux__releve reseaux__releve--jour">{texteReleveDuJour(donnees?.dernierReleve)}</p>}
       </div>
 
       {campagnes.length > 1 && (

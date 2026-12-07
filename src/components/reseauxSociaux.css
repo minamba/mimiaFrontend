@@ -57,6 +57,7 @@
 
 .reseaux__releve { margin: 0; font-size: 14px; color: var(--encre-douce); }
 .reseaux__releve--rouge { color: #fff; background: #b3261e; padding: 8px 12px; border-radius: 10px; font-weight: 700; }
+.reseaux__periode .reseaux__releve--jour { flex-basis: 100%; font-size: 13px; font-style: italic; }
 
 /* LOT 2 : pastilles d'Othman, filtre par campagne, Instagram */
 .reseaux__filtre { margin: 0; max-width: 320px; }

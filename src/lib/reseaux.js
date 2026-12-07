@@ -92,14 +92,45 @@ export function etatReleve(dernierReleveIso, maintenant = new Date()) {
   return { rouge: false, texte: `Dernier relevé : ${quand} (${ilYa}).` };
 }
 
-/** Bornes de période ('AAAA-MM-JJ') : 7 j, 30 j (aujourd'hui inclus), tout, ou dates libres. */
+/** Les parties (année, mois, jour, heure, minute) d'un instant, à l'heure de Paris. */
+function partiesParis(d) {
+  const parts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d);
+  const v = (t) => parts.find((p) => p.type === t)?.value ?? '';
+  return { a: v('year'), m: v('month'), j: v('day'), h: v('hour'), mi: v('minute') };
+}
+
+/**
+ * Bornes de période ('AAAA-MM-JJ') : aujourd'hui, 3 j, 7 j, 30 j (aujourd'hui inclus), tout, ou dates libres.
+ * « Aujourd'hui » = jour calendaire de PARIS (00h00 → maintenant), et les reculs partent de ce même jour (demande 5193).
+ */
 export function bornesPeriode(choix, libre = {}, aujourdhui = new Date()) {
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const recul = (n) => { const d = new Date(aujourdhui); d.setDate(d.getDate() - (n - 1)); return iso(d); };
-  if (choix === '7j') return { du: recul(7), au: iso(aujourdhui) };
-  if (choix === '30j') return { du: recul(30), au: iso(aujourdhui) };
+  const p = partiesParis(aujourdhui);
+  const jour = new Date(Date.UTC(Number(p.a), Number(p.m) - 1, Number(p.j)));
+  const iso = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  const recul = (n) => { const d = new Date(jour); d.setUTCDate(d.getUTCDate() - (n - 1)); return iso(d); };
+  if (choix === 'auj') return { du: iso(jour), au: iso(jour) };
+  if (choix === '3j') return { du: recul(3), au: iso(jour) };
+  if (choix === '7j') return { du: recul(7), au: iso(jour) };
+  if (choix === '30j') return { du: recul(30), au: iso(jour) };
   if (choix === 'libre') return { du: libre.du || '', au: libre.au || '' };
   return { du: '', au: '' };
+}
+
+/**
+ * Mention discrète de la période « Aujourd'hui » (demande 5193) : les chiffres viennent du relevé (1h17, 7h17, 13h17,
+ * 19h17), pas du direct. Heure de Paris. Pas encore de relevé aujourd'hui → on dit de quand datent les données.
+ */
+export function texteReleveDuJour(dernierReleveIso, maintenant = new Date()) {
+  if (!dernierReleveIso) return ''; // le bandeau du relevé le dit déjà
+  const d = new Date(dernierReleveIso);
+  if (Number.isNaN(d.getTime())) return '';
+  const r = partiesParis(d);
+  const n = partiesParis(maintenant);
+  const heure = `${r.h}h${r.mi}`;
+  if (r.a === n.a && r.m === n.m && r.j === n.j) return `Données du relevé de ${heure}.`;
+  return `Données du relevé du ${r.j}/${r.m} à ${heure} (pas encore de relevé aujourd’hui).`;
 }
 
 /** Les mesures proposées pour la courbe d'une pub (deux à la fois au plus). */
