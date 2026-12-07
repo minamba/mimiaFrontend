@@ -1047,6 +1047,7 @@ function HistoriqueHeures({ parentId }) {
  */
 const ETATS_COMPTE = [
   { cle: 'actif', libelle: 'Actif', aide: 'Tout est en ordre : formule payée, ou compte exempté.' },
+  { cle: 'offert', libelle: 'Offert', aide: 'Abonnement offert par l’administration, en cours.' },
   { cle: 'essai', libelle: 'En essai', aide: 'L’essai gratuit est en cours.' },
   { cle: 'inactif', libelle: 'Inactif', aide: 'Aucun abonnement en cours : jamais souscrit, résilié, essai terminé ou en pause.' },
   { cle: 'refuse', libelle: 'Paiement refusé', aide: 'Un prélèvement n’est pas passé ; Stripe réessaie pendant deux semaines. Séances suspendues jusqu’au règlement.' },
@@ -1055,7 +1056,7 @@ const ETATS_COMPTE = [
 ];
 
 function EtatCompte({ etat }) {
-  const connu = ETATS_COMPTE.find((e) => e.cle === etat) ?? ETATS_COMPTE[1];
+  const connu = ETATS_COMPTE.find((e) => e.cle === (etat ?? 'inactif')) ?? ETATS_COMPTE.find((e) => e.cle === 'essai');
   return (
     <span className={`etat-compte etat-compte--${connu.cle}`} title={connu.aide}>
       {connu.libelle}

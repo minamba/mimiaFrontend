@@ -1064,7 +1064,7 @@ export default function FicheEleve({
         />
       )}
 
-      <div className={enPage ? 'fiche-eleve' : 'modale__boite modale__boite--large'}>
+      <div className={enPage ? 'fiche-eleve' : 'modale__boite modale__boite--large modale__boite--fiche-eleve'}>
         {chargement && <Loader texte="Chargement de la fiche…" />}
 
         {erreur && <div className="alert">{erreur}</div>}
@@ -1073,6 +1073,22 @@ export default function FicheEleve({
           <>
             {/* Le point où « ↑ En haut » ramène. */}
             <span id="fiche-haut" className="raccourcis-fiche__ancre" aria-hidden="true" />
+
+            {/* LA CROIX QUI SUIT LE DÉFILEMENT — Camara, le 06/12/2026 : « le logo pour fermer une croix, et que le
+                bouton soit sticky : le parent pourra fermer la fiche à n'importe quel moment ». */}
+            <div className={`fiche-fermer${enPage ? ' fiche-fermer--page' : ''}`}>
+              <button
+                type="button"
+                className="fiche-fermer__bouton"
+                onClick={onFermer}
+                aria-label={enPage ? 'Fermer la fiche et revenir' : 'Fermer la fiche'}
+                title="Fermer"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
 
             {/* ------------------------------------------------- identité
 
@@ -1109,9 +1125,8 @@ export default function FicheEleve({
                 </p>
               </div>
 
-              <button type="button" className="btn-ghost" onClick={onFermer}>
-                {enPage ? 'Retour' : 'Fermer'}
-              </button>
+              {/* La place de la croix, qui flotte au-dessus. */}
+              <span className="fiche__entete-place" aria-hidden="true" />
             </header>
 
             {/* ------------------------------------------------ l'année vue

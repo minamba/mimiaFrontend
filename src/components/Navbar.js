@@ -308,6 +308,11 @@ export default function Navbar() {
                 <Link to="/contact" className="menu-compte__item" role="menuitem">
                   Contact
                 </Link>
+                {/* Une fois connecté, la page des tarifs n'était plus
+                    qu'au pied de page : on la remet à portée de main. */}
+                <Link to="/tarifs" className="menu-compte__item" role="menuitem">
+                  Tarifs
+                </Link>
 
                 {estAdmin && (
                   <Link to="/admin" className="menu-compte__item" role="menuitem">

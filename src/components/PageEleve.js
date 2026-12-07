@@ -99,7 +99,7 @@ export default function PageEleve() {
   }, [pourLeTutoriel, enfant]);
 
   return (
-    <section className="page page--large">
+    <section className="page page--large page--fiche-eleve">
       {tutoriel && <Tutoriel etapes={ETAPES_FICHE} onFin={() => setTutoriel(false)} />}
       {/* LA FENÊTRE D'AVIS D'ELLE-MÊME (06/12/2026) : au parent seulement, jamais par-dessus le tutoriel. */}
       {!tutoriel && !enfant && <DemandeAvis />}

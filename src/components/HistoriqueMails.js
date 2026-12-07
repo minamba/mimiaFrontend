@@ -18,6 +18,7 @@ import ApercuCourriel from './ApercuCourriel';
 /** Les mêmes états que la page des parents (`ETATS_COMPTE` d'Admin.js). */
 export const ETATS = [
   { cle: 'actif', libelle: 'Actif' },
+  { cle: 'offert', libelle: 'Offert' },
   { cle: 'essai', libelle: 'En essai' },
   { cle: 'inactif', libelle: 'Inactif' },
   { cle: 'refuse', libelle: 'Paiement refusé' },

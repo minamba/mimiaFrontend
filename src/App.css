@@ -7876,6 +7876,16 @@ html.defilement-bloque body {
    « flex-shrink: 0 » leur rend leur hauteur. Le dialogue, lui, défile déjà. */
 .modale__boite--large > .tableau { flex-shrink: 0; }
 
+/* LA FICHE D'UN ENFANT, PLUS LARGE — Camara, le 06/12/2026 : « élargis-la ». Elle seule : les autres fenêtres larges
+   (expressions, idées) gardent 980 px. */
+.modale__boite--large.modale__boite--fiche-eleve {
+  width: calc(100vw - 16px);
+  max-width: 1500px;
+  max-height: calc(100vh - 16px);
+}
+
+.modale:has(.modale__boite--fiche-eleve) { padding: 8px; }
+
 /* ------------------------------------------------------------ fiche élève */
 .fiche__entete {
   display: flex;
@@ -42246,6 +42256,7 @@ body:has(.cookies-voile) { overflow: hidden; }
 .etat-compte--actif { --etat: #22c55e; }
 .etat-compte--inactif { --etat: #94a3b8; }
 .etat-compte--essai { --etat: #38bdf8; }
+.etat-compte--offert { --etat: #facc15; }
 .etat-compte--refuse { --etat: #fb923c; }
 .etat-compte--suspendu { --etat: #ef4444; background: #dc2626; border-color: #dc2626; color: #fff; }
 .etat-compte--banni { --etat: #a855f7; }
@@ -46245,8 +46256,10 @@ html:has(
     height: calc(100vw * 0.5628);
     /* classique4.png (03/12/2026, après classique2 et 3) : les deux élèves passent derrière le titre ; le bas de l'affiche est assombri en
        douceur pour que le texte posé dessus se lise, le haut (visages, académie) reste éclatant. */
+    /* Un voile uni léger sur toute l'affiche — Camara, le 06/12/2026 : « assombris un tout petit peu le fond du héros ». */
     background:
       linear-gradient(180deg, transparent 42%, rgba(4, 12, 48, 0.55) 62%, rgba(4, 12, 48, 0.7) 100%),
+      linear-gradient(rgba(4, 12, 48, 0.16), rgba(4, 12, 48, 0.16)),
       url('./assets/saisons/classique_bg.webp') center top / 100% auto no-repeat;
     -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 75%, transparent 100%);
@@ -46270,7 +46283,9 @@ html:has(
     z-index: -1;
     width: 100%;
     height: calc(52px + 100vw * 0.5628 + var(--decalage-offre, 0px));
-    background: url('./assets/saisons/classique_bg.webp') center calc(52px + var(--decalage-offre, 0px)) / 100% auto no-repeat;
+    background:
+      linear-gradient(rgba(4, 12, 48, 0.16), rgba(4, 12, 48, 0.16)) center calc(52px + var(--decalage-offre, 0px)) / 100% calc(100vw * 0.5628) no-repeat,
+      url('./assets/saisons/classique_bg.webp') center calc(52px + var(--decalage-offre, 0px)) / 100% auto no-repeat;
     -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
     pointer-events: none;
@@ -46983,4 +46998,60 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--corail);
+}
+
+/* LA FICHE D'UN ENFANT EN PLEINE PAGE, PRESQUE TOUTE LA LARGEUR — Camara, le 06/12/2026 : « élargis encore ».
+   `page--large` (1180 px) est partagé par 18 pages : elle seule s'en affranchit. En fin de fichier, et trois
+   classes, pour passer devant les `.page.page--large` plus haut. */
+.page.page--large.page--fiche-eleve {
+  max-width: 1500px;
+  width: 100%;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+@media (max-width: 620px) {
+  .page.page--large.page--fiche-eleve { padding-left: 12px; padding-right: 12px; }
+}
+
+/* LA CROIX DE LA FICHE D'UN ENFANT, COLLÉE AU DÉFILEMENT — Camara, le 06/12/2026. Une barre de hauteur nulle,
+   collante : la croix flotte au-dessus de l'en-tête (qui lui garde sa place), puis suit la lecture jusqu'en bas.
+   Dans la fenêtre de l'admin, c'est la boîte qui défile ; en pleine page, c'est la page, sous la barre du site. */
+.fiche-fermer {
+  position: sticky;
+  top: 10px;
+  z-index: 30;
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.fiche-fermer--page { top: calc(var(--hauteur-navbar, 72px) + 12px); }
+
+.fiche-fermer__bouton {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 14px 14px 0 0;
+  padding: 0;
+  border: 2px solid #f97316;
+  border-radius: 50%;
+  background: #3b2416;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.fiche-fermer__bouton:hover { background: #f97316; transform: scale(1.06); }
+.fiche-fermer__bouton:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.fiche__entete-place { flex: 0 0 46px; height: 46px; }
+
+@media (max-width: 620px) {
+  .fiche-fermer__bouton { width: 40px; height: 40px; margin: 8px 8px 0 0; }
+  .fiche__entete-place { flex-basis: 40px; height: 40px; }
 }
