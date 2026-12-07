@@ -4,7 +4,7 @@ import Graphique from './Graphique';
 import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
   MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
-  gardeFous, libelleStatut, libelleType, lienGestionnaire, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
+  libelleStatut, libelleType, lienGestionnaire, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
   textePastille, totaliserPub, totaliserPubs,
 } from '../lib/reseaux';
 import './reseauxSociaux.css';
@@ -118,7 +118,6 @@ function PubsMeta() {
     () => (campagne === 'toutes' ? toutes : toutes.filter((l) => String(l.campagne?.id ?? 0) === campagne)),
     [toutes, campagne],
   );
-  const alerte = useMemo(() => gardeFous(lignes), [lignes]);
 
   const totaux = useMemo(() => totaliserPubs(lignes, donnees?.essaisBase ?? 0), [lignes, donnees]);
 
@@ -272,11 +271,10 @@ function PubsMeta() {
         </div>
       )}
 
-      {alerte && <p className="reseaux__garde-fous" role="note">{alerte}</p>}
       {lignes.length > 0 && (
         <p className="reseaux__info reseaux__legende">
-          Pastilles = seuils d’Othman sur tout l’historique de la pub (dépense × 1,20 = coût réel HT), affichage seulement :
-          l’écran ne coupe rien. Survolez une pastille pour la raison.
+          Pastilles = seuils d’Othman sur tout l’historique de la pub (dépense × 1,20 = coût réel HT), simple indicateur,
+          aucune action sur les pubs. Survolez une pastille pour la raison.
         </p>
       )}
 

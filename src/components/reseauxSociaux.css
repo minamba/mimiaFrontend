@@ -63,7 +63,6 @@
 .reseaux__filtre > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
 .reseaux__pastille { font-weight: 700; cursor: help; }
 .reseaux__pastille--trop_tot, .reseaux__pastille--veille, .reseaux__pastille--inactive, .reseaux__pastille--hors_seuils { font-weight: 400; color: var(--encre-douce); }
-.reseaux__garde-fous { margin: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid #b3261e; font-size: 14px; }
 .reseaux__legende { font-size: 13px; }
 .reseaux__publication { display: inline-flex; gap: 8px; align-items: center; }
 .reseaux__vignette--mini { width: 40px; height: 40px; border-radius: 6px; }

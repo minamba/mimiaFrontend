@@ -138,6 +138,7 @@ export function libelleStatut(statut) {
   if (s === 'PENDING_REVIEW' || s === 'IN_PROCESS' || s === 'PENDING_BILLING_INFO') return 'En examen';
   if (s === 'DISAPPROVED' || s === 'WITH_ISSUES') return 'Refusée';
   if (s === 'ARCHIVED' || s === 'DELETED' || s === 'COMPLETED') return 'Terminée';
+  if (s === 'INCONNU' || s === 'UNKNOWN') return 'Supprimée ou inconnue';
   return statut || '—';
 }
 
@@ -150,18 +151,21 @@ export function lienGestionnaire(compte, pubIdExterne) {
 
 /* ------------------------------------------------------------------ LOT 2 : pastilles et Instagram */
 
-/** Les pastilles d'Othman (calculées par l'API sur tout l'historique de la pub, cas 11). */
+/**
+ * Les pastilles d'Othman (calculées par l'API sur tout l'historique de la pub, cas 11) : un SIMPLE INDICATEUR.
+ * Règle de Min's : l'écran ne propose JAMAIS de couper ni de mettre en pause une pub (libellés neutres).
+ */
 export const PASTILLES = {
-  vert: { emoji: '🟢', libelle: 'Garder' },
-  jaune: { emoji: '🟡', libelle: 'Surveiller' },
-  rouge: { emoji: '🔴', libelle: 'Couper' },
+  vert: { emoji: '🟢', libelle: 'Dans les seuils' },
+  jaune: { emoji: '🟡', libelle: 'À surveiller' },
+  rouge: { emoji: '🔴', libelle: 'Sous les seuils' },
   trop_tot: { emoji: '⚪', libelle: 'Trop tôt' },
   veille: { emoji: '💤', libelle: 'En veille Meta' },
   inactive: { emoji: '', libelle: '—' },
   hors_seuils: { emoji: '', libelle: '—' },
 };
 
-/** Texte court de la pastille : « 🟢 Garder », « ⚪ Trop tôt (tendance 🟢) ». */
+/** Texte court de la pastille : « 🟢 Dans les seuils », « ⚪ Trop tôt (tendance 🟢) ». */
 export function textePastille(p) {
   if (!p?.code) return '—';
   const def = PASTILLES[p.code] ?? { emoji: '', libelle: p.code };
@@ -169,23 +173,8 @@ export function textePastille(p) {
   return `${def.emoji ? `${def.emoji} ` : ''}${def.libelle}${tendance}`;
 }
 
-/** Ordre de tri des pastilles : à couper d'abord. */
+/** Ordre de tri des pastilles : sous les seuils d'abord. */
 export const RANG_PASTILLE = { rouge: 0, jaune: 1, vert: 2, trop_tot: 3, veille: 4, inactive: 5, hors_seuils: 6 };
-
-/**
- * Garde-fous d'Othman, rappelés sous le tableau quand une pub est 🔴 (l'écran ne coupe rien) : au plus 1 pub coupée
- * par état ; toujours au moins 2 pubs actives ; toutes mauvaises = décision de campagne, plus par pub.
- */
-export function gardeFous(lignes) {
-  const jugees = (lignes ?? []).filter((l) => ['vert', 'jaune', 'rouge'].includes(l.pastille?.code));
-  const rouges = jugees.filter((l) => l.pastille.code === 'rouge').length;
-  if (rouges === 0) return null;
-  const actives = (lignes ?? []).filter((l) => String(l.statut).toUpperCase() === 'ACTIVE').length;
-  const msgs = [`${rouges} pub(s) 🔴 : au plus 1 pub coupée par état (toutes les 6 h).`];
-  if (actives - 1 < 2) msgs.push('Attention : il doit toujours rester au moins 2 pubs actives.');
-  if (rouges === jugees.length && jugees.length > 1) msgs.push('Toutes les pubs jugées sont 🔴 : ce n’est plus une décision par pub mais la règle de campagne d’Othman.');
-  return msgs.join(' ');
-}
 
 /** Les mesures cumulées d'une publication Instagram. */
 export const MESURES_INSTA = [

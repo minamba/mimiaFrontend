@@ -15,7 +15,7 @@ const reponse = {
     {
       id: 1, idExterne: '111', nom: 'Pub maman', statut: 'ACTIVE', vignetteUrl: null, compte: 'act_9',
       campagne: { id: 10, nom: 'Campagne 1', statut: 'ACTIVE' }, ensemble: { id: 20, nom: 'Broad', statut: 'ACTIVE' },
-      pastille: { code: 'rouge', jeu: 'B', raison: 'Couper (repli CTR/CPC) : CTR lien 0,50 %', tendance: null },
+      pastille: { code: 'rouge', jeu: 'B', raison: 'Sous les seuils (repli CTR/CPC) : CTR lien 0,50 %', tendance: null },
       jours: [jour('2026-12-01', 10, 1000, 10, 1), jour('2026-12-02', 0, 0, 0, 0)],
     },
     {
@@ -75,17 +75,18 @@ test('pastilles d’Othman, garde-fous, filtre par campagne', async () => {
   await screen.findByText('Pub maman');
 
   const maman = screen.getByText('Pub maman').closest('tr');
-  expect(within(maman).getByText('🔴 Couper').getAttribute('title')).toMatch(/CTR lien 0,50/);
+  expect(within(maman).getByText('🔴 Sous les seuils').getAttribute('title')).toMatch(/CTR lien 0,50/);
   expect(within(screen.getByText('Pub papa').closest('tr')).getByText('⚪ Trop tôt (tendance 🟢)')).toBeInTheDocument();
   expect(screen.getByText(/jeu B \(suivi pas fiable/)).toBeInTheDocument();
-  expect(screen.getByRole('note').textContent).toMatch(/au plus 1 pub coupée/);
+  // règle de Min's : l'écran ne propose jamais de couper ni de mettre en pause une pub
+  expect(document.body.textContent).not.toMatch(/coupe|couper|mettre en pause|garde-fou/i);
 
-  // filtre : seulement la campagne d'interaction → 2 € dépensés, plus de garde-fou, coût par essai « — »
+  // filtre : seulement la campagne d'interaction → 2 € dépensés, coût par essai « — », essais base « toutes campagnes »
   fireEvent.change(screen.getByLabelText('Campagne'), { target: { value: '11' } });
   expect(screen.queryByText('Pub maman')).toBeNull();
   expect(screen.getByText('Pub interaction')).toBeInTheDocument();
   expect(within(document.querySelector('.reseaux__tuiles')).getByText(/^2,00\s€$/)).toBeInTheDocument();
-  expect(screen.queryByRole('note')).toBeNull();
+  expect(screen.getByText('comptés en base, toutes campagnes')).toBeInTheDocument();
 });
 
 test('Instagram : abonnés, publications, gain du jour au clic, « — » si non fourni, stories à part', async () => {

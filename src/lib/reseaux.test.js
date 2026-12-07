@@ -80,6 +80,7 @@ describe('Réseaux sociaux — cas figés du plan (§ 5)', () => {
     expect(libelleStatut('PENDING_REVIEW')).toBe('En examen');
     expect(libelleStatut('DISAPPROVED')).toBe('Refusée');
     expect(libelleStatut('ARCHIVED')).toBe('Terminée');
+    expect(libelleStatut('INCONNU')).toBe('Supprimée ou inconnue');
     expect(lienGestionnaire('act_123', '456')).toBe('https://adsmanager.facebook.com/adsmanager/manage/ads?act=123&selected_ad_ids=456');
     expect(lienGestionnaire(null, '456')).toBeNull();
     expect(entier(null)).toBe('—');
@@ -88,7 +89,7 @@ describe('Réseaux sociaux — cas figés du plan (§ 5)', () => {
 });
 
 describe('lot 2 : Instagram et pastilles', () => {
-  const { gainsDuJour, derniersTotaux, resumeAbonnes, textePastille, gardeFous } = require('./reseaux');
+  const { gainsDuJour, derniersTotaux, resumeAbonnes, textePastille, PASTILLES } = require('./reseaux');
 
   test('cas 12 : gain = total le jour de publication, différence ensuite, « 2 j » si un relevé manque, jamais négatif', () => {
     const g = gainsDuJour([
@@ -114,16 +115,11 @@ describe('lot 2 : Instagram et pastilles', () => {
     expect(resumeAbonnes([{ abonnes: 50 }, { abonnes: null }, { abonnes: 47 }])).toEqual({ actuel: 47, gagnes: -3 });
   });
 
-  test('cas 11 : textes de pastille et garde-fous (jamais de coupe de campagne proposée)', () => {
-    expect(textePastille({ code: 'vert' })).toBe('🟢 Garder');
+  test('cas 11 : textes de pastille neutres (jamais « couper » ni « pause »)', () => {
+    expect(textePastille({ code: 'vert' })).toBe('🟢 Dans les seuils');
+    expect(textePastille({ code: 'rouge' })).toBe('🔴 Sous les seuils');
     expect(textePastille({ code: 'trop_tot', tendance: 'rouge' })).toBe('⚪ Trop tôt (tendance 🔴)');
     expect(textePastille(null)).toBe('—');
-    const l = (code, statut = 'ACTIVE') => ({ statut, pastille: { code } });
-    expect(gardeFous([l('vert'), l('jaune')])).toBeNull();
-    expect(gardeFous([l('rouge'), l('vert'), l('vert')])).toMatch(/au plus 1 pub coupée/);
-    expect(gardeFous([l('rouge'), l('vert')])).toMatch(/au moins 2 pubs actives/);
-    const tout = gardeFous([l('rouge'), l('rouge')]);
-    expect(tout).toMatch(/règle de campagne/);
-    expect(tout).not.toMatch(/couper la campagne/i);
+    Object.values(PASTILLES).forEach((p) => expect(p.libelle).not.toMatch(/coup|pause|garder/i));
   });
 });
