@@ -740,3 +740,60 @@
   :root .page--enfants-illu .eleve-case .eleve-carte .eleve-carte__action.eleve-carte__action { font-size: 15px; }
   :root .page--enfants-illu .eleve-case.eleve-case.eleve-case > .eleve-bandeau.eleve-bandeau.eleve-bandeau.eleve-bandeau { font-size: 14px; }
 }
+
+/* ------------------------------------------------------------------ le bandeau pendant l'essai (reco 4, 07/12/2026)
+   Maquette validée par Min's : « Essai gratuit / 30 min offertes · sans engagement »
+   devant le chiffre, « Lancer le 1er cours » à la place de « Voir mon forfait »,
+   et la phrase rassurante dessous. Le bandeau n'est plus un lien : seul le bouton l'est. */
+.page--enfants-illu .reste-forfait.reste-forfait--essai { padding-bottom: 14px; }
+.page--enfants-illu .reste-forfait.reste-forfait--essai:hover { transform: none; }
+
+/* Le cadeau à la place de la famille, même éclairage orange. */
+.page--enfants-illu .reste-forfait__offre--essai::before {
+  width: 34px;
+  height: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cg stroke='%23e07b12' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M18 10c-2-5-8-7-9.5-4S12 10 18 10Zm0 0c2-5 8-7 9.5-4S24 10 18 10Z' fill='%23ffd34d'/%3E%3Crect x='4' y='10' width='28' height='7' rx='1.5' fill='%23ffc56e'/%3E%3Crect x='6' y='17' width='24' height='16' rx='1.5' fill='%23ffb347'/%3E%3Cpath d='M15.5 10h5v23h-5Z' fill='%23ff6d48'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.page--enfants-illu .reste-forfait__essai-titre { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+.page--enfants-illu .reste-forfait__essai-titre strong { font-size: 17px; font-weight: 800; color: #fff; }
+.page--enfants-illu .reste-forfait__essai-titre small { font-size: 14px; font-weight: 700; color: #ffd34d; }
+
+/* Le bouton : le même que « Voir mon forfait », avec le rond « lecture » au lieu de la couronne. */
+.page--enfants-illu .reste-forfait--essai .reste-forfait__lien { text-decoration: none; color: #fff; }
+.page--enfants-illu .reste-forfait--essai:hover .reste-forfait__lien:not(:hover) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--corail-btn) 62%, #ffc56e) 0%, var(--corail-btn) 58%, color-mix(in srgb, var(--corail-btn) 82%, #7a1504) 100%);
+}
+.page--enfants-illu .reste-forfait__lien--cours::before {
+  width: 20px;
+  height: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23ffd34d' stroke='%23c47f00' stroke-width='1.3'/%3E%3Cpath d='M8 6l6 4-6 4Z' fill='%23c93b1f'/%3E%3C/svg%3E");
+}
+.page--enfants-illu .reste-forfait__lien--cours:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.page--enfants-illu .reste-forfait__rassure {
+  flex-basis: 100%;
+  order: 9;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* La tuile « Ajouter un enfant » devient un bouton pendant l'essai : mêmes traits que le lien. */
+button.eleve-ajout { width: 100%; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Téléphone : titre, chiffre, bouton pleine largeur, et la phrase sur un fond
+   sombre pour rester lisible par-dessus les nuages (maquette). */
+@media (max-width: 720px) {
+  .page--enfants-illu .reste-forfait--essai .reste-forfait__offre,
+  .page--enfants-illu .reste-forfait--essai .reste-forfait__temps { flex-basis: 100%; }
+  .page--enfants-illu .reste-forfait--essai .reste-forfait__temps strong { font-size: 34px; }
+  .page--enfants-illu .reste-forfait--essai .reste-forfait__lien { flex-basis: 100%; justify-content: center; margin-left: 0; }
+  .page--enfants-illu .reste-forfait__rassure {
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(6, 14, 46, 0.72);
+    text-align: center;
+  }
+}

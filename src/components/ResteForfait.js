@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMonQuota } from '../lib/api/abonnementApi';
-import { heures } from './Quota';
+import { heures, destinationPremierCours } from './Quota';
 
 /**
  * LE TEMPS QUI RESTE, SUR LA PAGE « MES ENFANTS » — Camara, le 01/11/2026 :
@@ -21,8 +21,18 @@ import { heures } from './Quota';
  * compte qui n'y a pas droit. Un bandeau d'erreur sur la page d'accueil du
  * parent pour une information secondaire ferait plus de mal que son absence.
  */
-export default function ResteForfait() {
+/** Essai en cours avec du temps : le seul cas où le bandeau change (reco 4). */
+export const estEssaiActif = (etat) =>
+  etat?.estEssai === true && !etat.enPause && etat.minutesRestantes > 0;
+
+export default function ResteForfait({ onEtat }) {
   const [etat, setEtat] = useState(null);
+
+  // La page « Vos enfants » a besoin de savoir si le parent est en essai
+  // (reco 4 : encart de formule masqué). Une seule lecture de la route.
+  useEffect(() => {
+    if (etat && onEtat) onEtat(etat);
+  }, [etat, onEtat]);
 
   useEffect(() => {
     let actif = true;
@@ -50,6 +60,42 @@ export default function ResteForfait() {
     : etat.partConsommee >= 0.8
       ? 'bas'
       : 'normal';
+
+  /**
+   * L'ESSAI QUI A ENCORE DU TEMPS (reco 4, Min's 07/12/2026) : le bandeau
+   * parle d'essai gratuit et mène au 1er cours, pas au forfait. Même règle que
+   * la carte « Mon forfait » (`estEssai`, reco 3) et même destination
+   * (`destinationPremierCours`). Essai épuisé, abonné ou pause : inchangé.
+   */
+  if (estEssaiActif(etat)) {
+    return (
+      <div className="reste-forfait reste-forfait--normal reste-forfait--essai">
+        <span className="reste-forfait__offre reste-forfait__offre--essai">
+          <span className="reste-forfait__essai-titre">
+            <strong>Essai gratuit</strong>
+            <small>30 min offertes · sans engagement</small>
+          </span>
+        </span>
+
+        <span className="reste-forfait__temps">
+          <strong>{heures(etat.minutesRestantes)}</strong>
+          {' restantes'}
+        </span>
+
+        <Link
+          to={destinationPremierCours(etat.enfants)}
+          className="reste-forfait__lien reste-forfait__lien--cours"
+        >
+          Lancer le 1er cours
+          <span aria-hidden="true"> →</span>
+        </Link>
+
+        <p className="reste-forfait__rassure">
+          Vous choisirez une formule seulement si vous continuez.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <Link

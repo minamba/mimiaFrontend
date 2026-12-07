@@ -9,7 +9,7 @@ import QuotaEnfants from './QuotaEnfants';
 import CodeEnfant from './CodeEnfant';
 import BoutonAvis from './BoutonAvis';
 import DemandeAvis from './DemandeAvis';
-import ResteForfait from './ResteForfait';
+import ResteForfait, { estEssaiActif } from './ResteForfait';
 import { avatarEnfant } from '../lib/avatarEnfant';
 import Tutoriel from './tutoriel/Tutoriel';
 import { ETAPES_ENFANTS } from '../lib/tutoriel/etapes';
@@ -77,6 +77,26 @@ export default function ListeEleves() {
   }, [codeDe]);
 
   const complet = capacite !== null && !capacite.peutAjouter;
+
+  /**
+   * L'ENCART DE FORMULE SE TAIT PENDANT L'ESSAI (reco 4, Min's 07/12/2026).
+   * Un parent en essai avec son enfant (dans la limite de l'essai) n'a pas à
+   * lire « passez à une formule plus large » avant même son 1er cours. Il
+   * revient s'il clique « Ajouter un enfant » (`ajoutDemande`) ou s'il dépasse
+   * la formule ; il reste toujours affiché pour les formules payantes.
+   */
+  const [quota, setQuota] = useState(null);
+  const [ajoutDemande, setAjoutDemande] = useState(false);
+  const encartMasque = complet
+    && !ajoutDemande
+    && estEssaiActif(quota)
+    && !capacite.droitRetire
+    && capacite.actuels > 0
+    && capacite.actuels <= capacite.maximum;
+  const encartRef = useRef(null);
+  useEffect(() => {
+    if (ajoutDemande) encartRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [ajoutDemande]);
 
   // LE TUTORIEL DE « VOS ENFANTS » (17/11/2026) : une fois par compte parent, quand la page montre au moins un enfant
   // (un nouvel inscrit n'a encore aucune carte à expliquer : il le voit en revenant ici après son premier enfant).
@@ -195,9 +215,13 @@ export default function ListeEleves() {
       {error && <div className="alert">{error}</div>}
 
       {/* LE TEMPS QUI RESTE, VISIBLE DÈS L'ARRIVÉE — voir ResteForfait.js. */}
-      <ResteForfait />
+      <ResteForfait onEtat={setQuota} />
 
-      {complet && <QuotaEnfants capacite={capacite} enPage />}
+      {complet && !encartMasque && (
+        <div ref={encartRef}>
+          <QuotaEnfants capacite={capacite} enPage />
+        </div>
+      )}
 
       {/* LE COMPTE VIDE ET BLOQUÉ N’A RIEN À PROPOSER — Camara, le
           18/09/2026 : « j’ai créé un compte, je lui ai empêché de pouvoir
@@ -345,6 +369,19 @@ export default function ListeEleves() {
                 </span>
                 Ajouter un enfant
               </Link>
+            </li>
+          )}
+
+          {/* Essai, encart masqué (reco 4) : la tuile reste, mais elle ne mène
+              pas au formulaire voué au refus — elle montre l'encart. */}
+          {encartMasque && (
+            <li>
+              <button type="button" className="eleve-ajout" onClick={() => setAjoutDemande(true)}>
+                <span className="eleve-ajout__signe" aria-hidden="true">
+                  +
+                </span>
+                Ajouter un enfant
+              </button>
             </li>
           )}
         </ul>
