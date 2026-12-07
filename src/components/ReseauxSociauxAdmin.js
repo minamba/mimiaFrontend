@@ -273,7 +273,7 @@ function PubsMeta() {
 
       {lignes.length > 0 && (
         <p className="reseaux__info reseaux__legende">
-          Pastilles = seuils d’Othman sur tout l’historique de la pub (dépense × 1,20 = coût réel HT), simple indicateur,
+          Pastilles = seuils d’Othman sur tout l’historique de la pub (comparés à la dépense affichée par Meta), simple indicateur,
           aucune action sur les pubs. Survolez une pastille pour la raison.
         </p>
       )}
