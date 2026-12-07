@@ -63,9 +63,14 @@ function titrePeriode(vue, curseur) {
 
 const heure = (prevuLe) => (prevuLe ?? '').slice(11, 16);
 
+/** Cas figé 16 : « Publié » exige le lien de la publication (même règle côté API). */
+export const MESSAGE_PUBLIE_SANS_LIEN = 'Une publication « Publié » doit avoir son lien (https://…).';
+const EXPLICATION_PUBLIE = 'Pour passer en « Publié », ajoutez d’abord le lien de la publication (Modifier).';
+const estUrl = (t) => /^https?:\/\//i.test((t ?? '').trim());
+
 const vide = (jour) => ({
   titre: '', jour: jour ?? cleJour(new Date()), heure: '18:00', reseau: 'instagram', format: 'post', statut: 'prevu',
-  notes: '', lien: '', idExterne: '', code: '',
+  notes: '', lien: '', idExterne: '', code: '', legende: '', lienVisuel: '', responsable: '',
 });
 
 export default function CalendrierPublications() {
@@ -126,6 +131,7 @@ export default function CalendrierPublications() {
 
   const changerStatut = async (p, statut) => {
     if (p.statut === statut) return;
+    if (statut === 'publie' && !(p.lien ?? '').trim()) { setErreur(MESSAGE_PUBLIE_SANS_LIEN); return; }
     setErreur('');
     try {
       const { data } = await modifierPublication(p.id, { statut });
@@ -141,6 +147,7 @@ export default function CalendrierPublications() {
       id: p.id, titre: p.titre ?? '', jour: (p.prevuLe ?? '').slice(0, 10), heure: heure(p.prevuLe) || '18:00',
       reseau: p.reseau, format: p.format, statut: p.statut, notes: p.notes ?? '', lien: p.lien ?? '',
       idExterne: p.idExterne ?? '', code: p.code ?? '',
+      legende: p.legende ?? '', lienVisuel: p.lienVisuel ?? '', responsable: p.responsable ?? '',
     });
   };
 
@@ -149,12 +156,14 @@ export default function CalendrierPublications() {
     const f = formulaire;
     if (!f.titre.trim()) { setErreur('Le titre est obligatoire.'); return; }
     if (!f.jour) { setErreur('La date est obligatoire.'); return; }
-    if (f.lien.trim() && !/^https?:\/\//i.test(f.lien.trim())) { setErreur('Le lien doit commencer par https://'); return; }
+    if (f.lien.trim() && !estUrl(f.lien)) { setErreur('Le lien doit commencer par https://'); return; }
+    if (f.statut === 'publie' && !f.lien.trim()) { setErreur(MESSAGE_PUBLIE_SANS_LIEN); return; }
     setEnvoi(true);
     setErreur('');
     const corps = {
       titre: f.titre.trim(), prevuLe: `${f.jour}T${f.heure || '12:00'}`, reseau: f.reseau, format: f.format, statut: f.statut,
       notes: f.notes, lien: f.lien.trim(), idExterne: f.idExterne.trim(), code: f.code.trim(),
+      legende: f.legende, lienVisuel: f.lienVisuel.trim(), responsable: f.responsable.trim(),
     };
     try {
       const { data } = f.id ? await modifierPublication(f.id, corps) : await ajouterPublication(corps);
@@ -241,6 +250,12 @@ export default function CalendrierPublications() {
               <select value={formulaire.statut} onChange={(e) => setFormulaire({ ...formulaire, statut: e.target.value })}>
                 {STATUTS.map((s) => <option key={s.cle} value={s.cle}>{s.libelle}</option>)}
               </select>
+              {formulaire.statut === 'publie' && !formulaire.lien.trim() && (
+                <small className="cal__aide">« Publié » exige le lien de la publication ci-dessous.</small>
+              )}
+            </label>
+            <label className="champ"><span>Responsable</span>
+              <input value={formulaire.responsable} maxLength={100} placeholder="ex. Slimane" onChange={(e) => setFormulaire({ ...formulaire, responsable: e.target.value })} />
             </label>
             <label className="champ"><span>Repère (ex. IG-07)</span>
               <input value={formulaire.code} maxLength={40} onChange={(e) => setFormulaire({ ...formulaire, code: e.target.value })} />
@@ -251,7 +266,13 @@ export default function CalendrierPublications() {
             <label className="champ"><span>Id Instagram</span>
               <input value={formulaire.idExterne} maxLength={100} onChange={(e) => setFormulaire({ ...formulaire, idExterne: e.target.value })} />
             </label>
-            <label className="champ cal__champ--large"><span>Notes / légende</span>
+            <label className="champ cal__champ--large"><span>Lien du visuel</span>
+              <input value={formulaire.lienVisuel} maxLength={1000} placeholder="livraisons/… ou https://…" onChange={(e) => setFormulaire({ ...formulaire, lienVisuel: e.target.value })} />
+            </label>
+            <label className="champ cal__champ--large"><span>Légende</span>
+              <textarea rows={3} value={formulaire.legende} maxLength={4000} onChange={(e) => setFormulaire({ ...formulaire, legende: e.target.value })} />
+            </label>
+            <label className="champ cal__champ--large"><span>Notes</span>
               <textarea rows={3} value={formulaire.notes} maxLength={4000} onChange={(e) => setFormulaire({ ...formulaire, notes: e.target.value })} />
             </label>
           </div>
@@ -277,17 +298,35 @@ export default function CalendrierPublications() {
             {' '}à {heure(ouverte.prevuLe).replace(':', 'h')}
             {ouverte.code && <> · {ouverte.code}</>}
           </p>
-          {ouverte.notes && <p className="cal__notes">{ouverte.notes}</p>}
+          <dl className="cal__details">
+            <dt>Responsable</dt><dd>{ouverte.responsable || '—'}</dd>
+            <dt>Visuel</dt>
+            <dd className="cal__visuel">
+              {!ouverte.lienVisuel ? '—' : estUrl(ouverte.lienVisuel)
+                ? <a href={ouverte.lienVisuel.trim()} target="_blank" rel="noopener noreferrer">{ouverte.lienVisuel}</a>
+                : <code>{ouverte.lienVisuel}</code>}
+            </dd>
+            <dt>Légende</dt><dd className="cal__notes">{ouverte.legende || '—'}</dd>
+            {ouverte.notes && <><dt>Notes</dt><dd className="cal__notes">{ouverte.notes}</dd></>}
+          </dl>
           {ouverte.statut === 'publie' && ouverte.lien && (
             <p><a href={ouverte.lien} target="_blank" rel="noopener noreferrer">Voir la publication ↗</a></p>
           )}
           <div className="cal__nav" role="group" aria-label="Changer le statut">
-            {STATUTS.map((s) => (
-              <button key={s.cle} type="button" className={`btn-ghost cal__statut-btn${ouverte.statut === s.cle ? ' est-actif' : ''}`}
-                aria-pressed={ouverte.statut === s.cle} onClick={() => changerStatut(ouverte, s.cle)}>{s.libelle}</button>
-            ))}
+            {STATUTS.map((s) => {
+              const bloque = s.cle === 'publie' && ouverte.statut !== 'publie' && !(ouverte.lien ?? '').trim();
+              return (
+                <button key={s.cle} type="button" className={`btn-ghost cal__statut-btn${ouverte.statut === s.cle ? ' est-actif' : ''}`}
+                  aria-pressed={ouverte.statut === s.cle} disabled={bloque} title={bloque ? EXPLICATION_PUBLIE : undefined}
+                  aria-describedby={bloque ? 'cal-publie-sans-lien' : undefined}
+                  onClick={() => changerStatut(ouverte, s.cle)}>{s.libelle}</button>
+              );
+            })}
             <button type="button" className="btn-ghost" onClick={() => ouvrirModification(ouverte)}>Modifier</button>
           </div>
+          {ouverte.statut !== 'publie' && !(ouverte.lien ?? '').trim() && (
+            <p id="cal-publie-sans-lien" className="cal__aide">{EXPLICATION_PUBLIE}</p>
+          )}
         </section>
       )}
 
@@ -310,6 +349,7 @@ export default function CalendrierPublications() {
                 <button key={p.id} type="button" className={`cal__pastille cal__pastille--${p.statut}`}
                   title={`${LIBELLE_STATUT[p.statut] ?? p.statut} — ${p.titre}`}
                   onClick={() => { setFormulaire(null); setOuverte(p); }}>
+                  <span className="cal__statut-court">{LIBELLE_STATUT[p.statut] ?? p.statut}</span>
                   <span className="cal__reseau">{COURT_RESEAU[p.reseau] ?? p.reseau}</span>
                   <span className="cal__format">{LIBELLE_FORMAT[p.format] ?? p.format}</span>
                   {vue === 'semaine' && <span className="cal__heure">{heure(p.prevuLe)}</span>}

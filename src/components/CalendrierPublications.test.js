@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import CalendrierPublications, { joursAffiches, cleJour } from './CalendrierPublications';
+import CalendrierPublications, { joursAffiches, cleJour, MESSAGE_PUBLIE_SANS_LIEN } from './CalendrierPublications';
 import { ajouterPublication, getCalendrier, importerCalendrier, modifierPublication } from '../lib/api/reseauxApi';
 
 jest.mock('../lib/api/reseauxApi', () => ({
@@ -96,4 +96,76 @@ test('import CSV : envoie le texte et affiche le bilan', async () => {
   fireEvent.change(screen.getByTestId('import-csv'), { target: { files: [fichier] } });
   expect(await screen.findByText(/3 ajoutée\(s\), 0 mise\(s\) à jour, 1 écartée\(s\)/)).toBeInTheDocument();
   expect(importerCalendrier).toHaveBeenCalledWith('id;date;titre\nIG-01;2026-12-08;A');
+});
+
+// ------------------------------------------------------------ corrections Omar (v2, 07/12/2026)
+
+test('cas figé 16 : « Publié » grisé avec explication tant qu’il n’y a pas de lien', async () => {
+  getCalendrier.mockResolvedValue({ data: { publications: [
+    pub(1, '2026-12-08T18:00', 'pret', 'Sans lien'),
+    pub(2, '2026-12-09T12:30', 'pret', 'Avec lien', { lien: 'https://www.instagram.com/p/abc/' }),
+  ] } });
+  modifierPublication.mockImplementation((id, c) => Promise.resolve({ data: pub(2, '2026-12-09T12:30', c.statut, 'Avec lien', { lien: 'https://www.instagram.com/p/abc/' }) }));
+  render(<CalendrierPublications />);
+  fireEvent.click(await screen.findByText('Sans lien'));
+  const groupe = screen.getByRole('group', { name: 'Changer le statut' });
+  const publie = within(groupe).getByText('Publié');
+  expect(publie).toBeDisabled();
+  expect(publie.getAttribute('title')).toMatch(/ajoutez d’abord le lien/);
+  expect(screen.getByText(/Pour passer en « Publié », ajoutez d’abord le lien/)).toBeInTheDocument();
+  fireEvent.click(publie);
+  expect(modifierPublication).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText('Avec lien'));
+  const publie2 = within(screen.getByRole('group', { name: 'Changer le statut' })).getByText('Publié');
+  expect(publie2).not.toBeDisabled();
+  fireEvent.click(publie2);
+  await waitFor(() => expect(modifierPublication).toHaveBeenCalledWith(2, { statut: 'publie' }));
+});
+
+test('formulaire : « Publié » sans lien refusé avant l’envoi ; légende, lien du visuel et responsable envoyés', async () => {
+  getCalendrier.mockResolvedValue({ data: { publications: [] } });
+  ajouterPublication.mockImplementation((c) => Promise.resolve({ data: pub(9, c.prevuLe, c.statut, c.titre, {
+    legende: c.legende, lienVisuel: c.lienVisuel, responsable: c.responsable, lien: c.lien,
+  }) }));
+  render(<CalendrierPublications />);
+  await screen.findByText('Décembre 2026');
+  fireEvent.click(screen.getByText('+ Ajouter'));
+  const form = screen.getByRole('form', { name: 'Ajouter une publication' });
+  fireEvent.change(within(form).getByLabelText('Titre'), { target: { value: 'Reel publié' } });
+  fireEvent.change(within(form).getByLabelText('Date'), { target: { value: '2026-12-15' } });
+  fireEvent.change(within(form).getByLabelText(/^Statut/), { target: { value: 'publie' } });
+  expect(within(form).getByText(/« Publié » exige le lien/)).toBeInTheDocument();
+  fireEvent.change(within(form).getByLabelText('Légende'), { target: { value: 'Ma légende' } });
+  fireEvent.change(within(form).getByLabelText('Lien du visuel'), { target: { value: 'livraisons/x/reel.mp4' } });
+  fireEvent.change(within(form).getByLabelText('Responsable'), { target: { value: 'Slimane' } });
+  fireEvent.click(within(form).getByText('Enregistrer'));
+  expect(await screen.findByText(MESSAGE_PUBLIE_SANS_LIEN)).toBeInTheDocument();
+  expect(ajouterPublication).not.toHaveBeenCalled();
+
+  fireEvent.change(within(form).getByLabelText('Lien (une fois publié)'), { target: { value: 'https://www.instagram.com/p/xyz/' } });
+  fireEvent.click(within(form).getByText('Enregistrer'));
+  await waitFor(() => expect(ajouterPublication).toHaveBeenCalledWith(expect.objectContaining({
+    statut: 'publie', lien: 'https://www.instagram.com/p/xyz/', legende: 'Ma légende', lienVisuel: 'livraisons/x/reel.mp4', responsable: 'Slimane',
+  })));
+  const fiche = await screen.findByRole('region', { name: 'Fiche de la publication' });
+  expect(within(fiche).getByText('Slimane')).toBeInTheDocument();
+  expect(within(fiche).getByText('livraisons/x/reel.mp4').tagName).toBe('CODE');   // un chemin n'est jamais un lien
+  expect(within(fiche).getByText('Ma légende')).toBeInTheDocument();
+});
+
+test('modifier : les nouveaux champs sont pré-remplis ; pastille Idée lisible sans la couleur', async () => {
+  getCalendrier.mockResolvedValue({ data: { publications: [
+    pub(1, '2026-12-08T18:00', 'idee', 'Une idée', { legende: 'L', lienVisuel: 'https://drive.example/v', responsable: 'Zakariya' }),
+  ] } });
+  render(<CalendrierPublications />);
+  const pastille = (await screen.findByText('Une idée')).closest('button');
+  expect(within(pastille).getByText('Idée')).toHaveClass('cal__statut-court');
+  fireEvent.click(pastille);
+  expect(screen.getByText('https://drive.example/v').closest('a').getAttribute('href')).toBe('https://drive.example/v');
+  fireEvent.click(screen.getByText('Modifier'));
+  const form = screen.getByRole('form', { name: 'Modifier la publication' });
+  expect(within(form).getByLabelText('Légende')).toHaveValue('L');
+  expect(within(form).getByLabelText('Lien du visuel')).toHaveValue('https://drive.example/v');
+  expect(within(form).getByLabelText('Responsable')).toHaveValue('Zakariya');
 });

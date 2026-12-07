@@ -91,6 +91,19 @@
 .cal__pastille--pret { --pastille: #f59e0b; }
 .cal__pastille--publie { --pastille: #22a565; }
 .cal__pastille--annule { --pastille: #8a94a6; text-decoration: line-through; opacity: 0.7; }
+/* Idée / Prévu lisibles sans la couleur (remarque d'Omar) : l'idée est une pastille « en pointillés », vide et en
+   italique ; le prévu est plein. Le statut est aussi écrit pour les lecteurs d'écran (.cal__statut-court). */
+.cal__pastille--idee { background: transparent; outline: 1px dashed var(--pastille); outline-offset: -1px; border-left-style: dashed; font-style: italic; }
+.cal__pastille--prevu { background: color-mix(in srgb, var(--pastille) 34%, transparent); }
+.cal__grille .cal__statut-court {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.cal__aide { display: block; margin: 4px 0 0; font-size: 12px; color: var(--encre-douce); }
+.cal__statut-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cal__details { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.cal__details dt { font-weight: 700; font-size: 13px; }
+.cal__details dd { margin: 0; min-width: 0; }
+.cal__visuel code { word-break: break-all; font-size: 12px; }
 .cal__fiche-titre .cal__pastille { display: inline-flex; width: auto; font-size: 13px; cursor: default; }
 .cal__reseau { font-weight: 800; }
 .cal__format { font-weight: 600; color: var(--encre-douce); }
