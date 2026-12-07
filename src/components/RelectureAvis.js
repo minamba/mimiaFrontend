@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getAvisARelire, publierAvis, supprimerAvis } from '../lib/api/avisApi';
+import { crediterCadeauAvis, getAvisARelire, publierAvis, supprimerAvis } from '../lib/api/avisApi';
 import Etoiles from './Etoiles';
+import './avisCadeau.css';
 
 /**
  * La relecture des avis, dans l'administration.
@@ -73,6 +74,20 @@ export default function RelectureAvis() {
     }
   };
 
+  // L'HEURE OFFERTE RESTÉE EN ATTENTE (Min's, 07/12/2026) : le compte n'avait pas d'abonnement en cours à l'avis.
+  const crediter = async (a) => {
+    setEnCours(a.id);
+
+    try {
+      await crediterCadeauAvis(a.id);
+      await charger();
+    } catch (e) {
+      setErreur(e?.response?.data?.message ?? "L'heure offerte n'a pas pu être créditée.");
+    } finally {
+      setEnCours(null);
+    }
+  };
+
   const attente = avis.filter((a) => !a.publie).length;
 
   if (chargement) return <div className="vide">Chargement…</div>;
@@ -99,6 +114,23 @@ export default function RelectureAvis() {
                 {a.publie ? 'En ligne' : 'En attente'}
               </span>
             </div>
+
+            {a.cadeau === 'Credite' && (
+              <span className="relecture__cadeau relecture__cadeau--credite">🎁 1 h offerte créditée</span>
+            )}
+            {a.cadeau === 'EnAttente' && (
+              <span className="relecture__cadeau relecture__cadeau--attente">
+                🎁 1 h offerte en attente : aucun abonnement en cours au moment de l'avis
+                <button
+                  type="button"
+                  className="btn-ghost btn-ghost--mini btn-ghost--accent"
+                  disabled={enCours === a.id}
+                  onClick={() => crediter(a)}
+                >
+                  Créditer l'heure
+                </button>
+              </span>
+            )}
 
             {a.titre && <h4 className="relecture__titre">{a.titre}</h4>}
 

@@ -46,7 +46,8 @@ export default function MonAvis({ surEnvoi }) {
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState(null);
 
-  const [note, setNote] = useState(5);
+  // AUCUNE NOTE PRÉREMPLIE (Min's, 07/12/2026) : un avis récompensé ne doit pas être orienté ; le parent choisit.
+  const [note, setNote] = useState(0);
   const [titre, setTitre] = useState('');
   const [commentaire, setCommentaire] = useState('');
 
@@ -80,7 +81,7 @@ export default function MonAvis({ surEnvoi }) {
         setMien(sien);
 
         if (sien) {
-          setNote(sien.note ?? 5);
+          setNote(sien.note ?? 0);
           setTitre(sien.titre ?? '');
           setCommentaire(sien.commentaire ?? '');
         }
@@ -92,6 +93,12 @@ export default function MonAvis({ surEnvoi }) {
 
   const envoyer = async (evenement) => {
     evenement.preventDefault();
+
+    if (!(note >= 1 && note <= 5)) {
+      setErreur('Choisissez une note de 1 à 5 étoiles.');
+      return;
+    }
+
     setEnvoi(true);
     setErreur(null);
 
@@ -116,7 +123,7 @@ export default function MonAvis({ surEnvoi }) {
     try {
       await retirerMonAvis();
       setMien(null);
-      setNote(5);
+      setNote(0);
       setTitre('');
       setCommentaire('');
       setOuvert(false);
@@ -235,7 +242,7 @@ export default function MonAvis({ surEnvoi }) {
       </p>
 
       <div className="avis__actions">
-        <button type="submit" className="btn btn--principal" disabled={envoi}>
+        <button type="submit" className="btn btn--principal" disabled={envoi || !note}>
           {envoi ? 'Envoi…' : 'Envoyer mon avis'}
         </button>
         <button type="button" className="btn-ghost" onClick={() => setOuvert(false)}>

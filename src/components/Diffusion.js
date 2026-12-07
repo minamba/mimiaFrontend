@@ -24,7 +24,7 @@ import CarteExpediteur from './CarteExpediteur';
 import SectionMail from './SectionMail';
 
 /** Les courriels automatiques qui acceptent le HTML complet (composés par le serveur, `{{…}}` remplis). */
-const CODES_HTML_AUTOMATIQUE = ['PRELEVEMENT_REFUSE', 'ESSAI_NON_COMMENCE', 'ESSAI_NON_COMMENCE_SANS_ENFANT'];
+const CODES_HTML_AUTOMATIQUE = ['PRELEVEMENT_REFUSE', 'ESSAI_NON_COMMENCE', 'ESSAI_NON_COMMENCE_SANS_ENFANT', 'AVIS_CADEAU'];
 
 /**
  * Écrire à tous les parents — et régler les courriels automatiques.

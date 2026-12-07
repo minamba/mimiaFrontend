@@ -1,4 +1,5 @@
 import Etoiles from './Etoiles';
+import './avisCadeau.css';
 
 /**
  * Un avis, tel qu'un visiteur le lit.
@@ -38,6 +39,11 @@ export default function CarteAvis({ avis }) {
           </span>
         )}
       </footer>
+
+      {/* MENTION LÉGALE (Min's, 07/12/2026) : l'auteur a reçu 1 h offerte pour cet avis (Code conso. L.111-7-2). */}
+      {avis.recompense && (
+        <p className="avis__contrepartie">1 h de cours offerte en remerciement de cet avis</p>
+      )}
     </article>
   );
 }

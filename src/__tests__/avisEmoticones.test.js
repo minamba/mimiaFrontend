@@ -34,6 +34,8 @@ test('le bouton des émoticônes insère au curseur, sans bouton « G »', async
 
   expect(zone.value).toBe('Super😍');
 
+  // Aucune note préremplie depuis le 07/12/2026 : le parent la choisit.
+  fireEvent.click(screen.getByRole('radio', { name: '5 étoiles' }));
   fireEvent.click(screen.getByRole('button', { name: /Envoyer mon avis/ }));
   expect(avisApi.deposerAvis).toHaveBeenCalledWith(5, '', 'Super😍');
 });

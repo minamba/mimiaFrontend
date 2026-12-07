@@ -4,6 +4,7 @@ import { getAvisPublics } from '../lib/api/avisApi';
 import CarteAvis from './CarteAvis';
 import Etoiles from './Etoiles';
 import RepartitionAvis from './RepartitionAvis';
+import './avisCadeau.css';
 
 const PAR_PAGE = 24;
 
@@ -69,6 +70,17 @@ export default function TousLesAvis() {
           </>
         )}
       </header>
+
+      {/* COMMENT LES AVIS SONT RECUEILLIS — obligation d'information (Code conso. L.111-7-2, D.111-17), Min's 07/12/2026. */}
+      <section className="avis__methode" aria-labelledby="avis-methode-titre">
+        <h2 id="avis-methode-titre">Comment nous recueillons les avis</h2>
+        <ul>
+          <li>Seuls les parents inscrits sur Mimia, connectés à leur compte, peuvent laisser un avis.</li>
+          <li>Chaque avis est relu avant publication. Les avis négatifs sont publiés comme les autres.</li>
+          <li>Un avis n'est refusé que s'il est injurieux ou illicite (insulte, coordonnées ou nom d’un enfant, par exemple).</li>
+          <li>Chaque avis est daté. Pour remercier les familles, 1 h de cours est offerte pour tout avis, positif ou négatif : la mention apparaît sous l'avis concerné.</li>
+        </ul>
+      </section>
 
       {erreur && <div className="alert">Les avis n'ont pas pu être chargés.</div>}
 

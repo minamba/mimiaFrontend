@@ -39,6 +39,9 @@ export const publierAvis = (id, publie) =>
 /** Supprime définitivement un avis. */
 export const supprimerAvis = (id) => httpClient.delete(`/avis/${id}`);
 
+/** Admin › Avis : crédite l'heure offerte restée en attente (compte sans abonnement au moment de l'avis). */
+export const crediterCadeauAvis = (id) => httpClient.post(`/avis/${id}/cadeau`);
+
 // ------------------------------------------------- la fenêtre d'avis d'elle-même
 
 /**
