@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   getMonQuota,
   getOffres,
@@ -125,7 +125,16 @@ export function Confirmation({ titre, resume, consequences, note, libelle, enCou
   );
 }
 
+/**
+ * Où mène le 1er cours de l'essai (reco 3, 07/12/2026) : la même destination
+ * que « Commencer » côté élève. Un seul enfant → ses cours ; sinon (plusieurs
+ * enfants, ou aucun encore) → « Mes enfants », où le parent choisit ou ajoute.
+ */
+export const destinationPremierCours = (enfants) =>
+  enfants?.length === 1 ? `/eleves/${enfants[0].eleveId}/matieres` : '/eleves';
+
 export default function Quota({ compact = false }) {
+  const navigate = useNavigate();
   const [etat, setEtat] = useState(null);
   const [packs, setPacks] = useState([]);
   const [chargement, setChargement] = useState(true);
@@ -257,8 +266,35 @@ export default function Quota({ compact = false }) {
     ?? formules.find((f) => f.code === etat.offreCode)?.estEssai
     ?? false;
 
+  /**
+   * LA CARTE D'ESSAI MÈNE AU 1ER COURS (reco 3, 07/12/2026).
+   * Seulement pendant un essai qui a encore du temps : essai épuisé ou formule
+   * payante, la carte reste ce qu'elle était (rien de cliquable, pas d'encadré).
+   * Les boutons et liens de la carte (« Changer de formule »…) gardent leur
+   * propre destination : le clic de la carte les ignore.
+   */
+  const essaiActif = !compact && enEssai && etat.minutesRestantes > 0;
+  const versPremierCours = destinationPremierCours(etat.enfants);
+  const ouvrirPremierCours = (e) => {
+    if (e.target.closest('a, button, .modale')) return;
+    navigate(versPremierCours);
+  };
+
   return (
-    <div className="quota">
+    <div
+      className={`quota${essaiActif ? ' quota--essai-cliquable' : ''}`}
+      onClick={essaiActif ? ouvrirPremierCours : undefined}
+    >
+      {essaiActif && (
+        <Link
+          to={versPremierCours}
+          className="quota__fleche-essai"
+          aria-label="Lancer le 1er cours"
+        >
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+
       {aAcheter && (
         <Confirmation
           titre={`Ajouter ${heures(aAcheter.minutes)} à votre forfait ?`}
@@ -411,6 +447,20 @@ export default function Quota({ compact = false }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {/* LA PHRASE QUI RASSURE (reco 3) : sous la barre de l'enfant, essai
+          en cours seulement. */}
+      {essaiActif && (
+        <div className="quota-essai">
+          <p>
+            <strong>Essai en cours&nbsp;:</strong> 30 min offertes, sans engagement,
+            vous choisirez une formule seulement si vous continuez.
+          </p>
+          <Link to={versPremierCours} className="quota-essai__lien">
+            Lancer le 1er cours <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       )}
 
       {/* Plus d'enfants que la formule n'en couvre. Le dire franchement : sans

@@ -10970,6 +10970,62 @@ html.defilement-bloque body {
   margin-top: 20px;
 }
 
+/* LA CARTE D'ESSAI CLIQUABLE (reco 3, 07/12/2026) : toute la carte mène au
+   1er cours ; la flèche en haut à droite le signale (et sert au clavier). */
+.quota--essai-cliquable {
+  position: relative;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.quota--essai-cliquable:hover {
+  border-color: color-mix(in srgb, var(--sarcelle) 55%, var(--trait));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--sarcelle) 14%, transparent);
+}
+
+.quota--essai-cliquable .quota__entete { padding-right: 40px; }
+
+.quota__fleche-essai {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sarcelle) 12%, transparent);
+  color: var(--sarcelle);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.quota--essai-cliquable:hover .quota__fleche-essai {
+  background: var(--sarcelle);
+  color: #fff;
+}
+
+.quota-essai {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--sarcelle) 40%, var(--trait));
+  border-radius: var(--rayon-l);
+  background: color-mix(in srgb, var(--sarcelle) 6%, transparent);
+}
+
+.quota-essai p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.55; }
+
+.quota-essai__lien {
+  font-weight: 700;
+  color: var(--sarcelle);
+  text-decoration: none;
+}
+
+.quota-essai__lien:hover { text-decoration: underline; }
+
 .quota--vide {
   display: flex;
   align-items: center;
