@@ -707,6 +707,8 @@ export const ETAPES = [
     ouverte: true,
     titre: 'Son premier cours',
     texte: 'Tout est prêt : 30 minutes offertes avec son professeur. Cliquez sur « Lancer mon 1er cours » pour le commencer maintenant.',
+    // Toujours la dernière : la bulle dit déjà « Terminer » (`finale`), le libellé reste déclaré ici comme avant.
+    suivant: 'Terminer',
   },
 ];
 
