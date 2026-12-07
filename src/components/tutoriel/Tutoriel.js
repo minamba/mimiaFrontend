@@ -88,9 +88,11 @@ const memeRectangle = (a, b) => a && b
  *                  l'étape retrouvée éclaire. Sans elle, une étape qui attend la fenêtre
  *                  suivante, ou sa fermeture, repartirait toute seule en avant.
  * @param onFin     appelé à la fin comme à « Passer ».
+ * @param onLancer  le bouton principal de la dernière bulle quand elle a un `lancement` (le 1er cours) :
+ *                  même action que le bouton éclairé. « Plus tard », dessous, appelle onFin.
  */
 export default function Tutoriel({
-  etapes = ETAPES, onScene, onFenetre, onFin,
+  etapes = ETAPES, onScene, onFenetre, onFin, onLancer,
 }) {
   const [{ index, vues }, setParcours] = useState({ index: 0, vues: [] });
   const [trou, setTrou] = useState(null);
@@ -308,6 +310,9 @@ export default function Tutoriel({
   const part = finale ? 100 : avancement(index, etapes.length);
   const attendClic = Boolean(etape.action);
 
+  // LA DERNIÈRE BULLE DU 1ER COURS LANCE LE COURS (Min's, le 07/12/2026) au lieu de « Terminer ».
+  const lance = finale && Boolean(etape.lancement && onLancer);
+
   return createPortal(
     // PAS D'`aria-modal`, ET C'EST ESSENTIEL — Camara, le 03/11/2026 : en 3e, le
     // tutoriel finissait juste après le cours. `verrouDefilement.js` fige la page dès
@@ -413,12 +418,18 @@ export default function Tutoriel({
                 <button
                   type="button"
                   className="tuto-bouton tuto__suite"
-                  onClick={finale ? onFin : avancer}
+                  onClick={lance ? onLancer : (finale ? onFin : avancer)}
                 >
-                  {finale ? 'Terminer' : (etape.suivant ?? 'Suivant')}
+                  {lance ? etape.lancement : (finale ? 'Terminer' : (etape.suivant ?? 'Suivant'))}
                 </button>
               )}
             </div>
+          )}
+
+          {lance && !attendClic && (
+            <button type="button" className="tuto__plus-tard" onClick={onFin}>
+              Plus tard
+            </button>
           )}
         </div>
       )}

@@ -763,6 +763,7 @@ export default function GrilleMatieres() {
           onScene={(nom, vue) => setScene(nom ? { nom, vue } : null)}
           onFenetre={fenetreDuTutoriel}
           onFin={finirTutoriel}
+          onLancer={lancerPremierCours}
         />
       )}
 

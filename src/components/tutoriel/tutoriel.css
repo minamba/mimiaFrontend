@@ -179,6 +179,22 @@
 .tuto__actions .tuto__precedent { background: #ffc46b; }
 .tuto__actions .tuto__precedent:hover { background: #ffd48e; }
 
+/* « Plus tard », sous « Lancer le 1er cours » : un petit lien, qui referme seulement le tuto. */
+.tuto__plus-tard {
+  display: block;
+  margin: 10px auto 0;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: #dbe6ff;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tuto__plus-tard:hover { color: #ffffff; }
+
 .tuto__action {
   margin: 14px 0 0;
   font-weight: 700;

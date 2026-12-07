@@ -709,6 +709,9 @@ export const ETAPES = [
     texte: 'Tout est prêt : 30 minutes offertes avec son professeur. Cliquez sur « Lancer mon 1er cours » pour le commencer maintenant.',
     // Toujours la dernière : la bulle dit déjà « Terminer » (`finale`), le libellé reste déclaré ici comme avant.
     suivant: 'Terminer',
+    // LA BULLE LANCE LE COURS (Min's, le 07/12/2026) : « Terminer » fermait le tuto sans cours, le parent croyait
+    // avoir fini. Le bouton principal fait ce que fait le bouton orange (`onLancer`) ; « Plus tard » ferme le tuto.
+    lancement: 'Lancer le 1er cours',
   },
 ];
 
