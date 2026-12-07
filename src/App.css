@@ -10995,32 +10995,46 @@ html.defilement-bloque body {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--sarcelle) 12%, transparent);
-  color: var(--sarcelle);
+  /* Anneau fin d'après la maquette (corrections Omar, 07/12/2026). */
+  background: transparent;
+  border: 1.5px solid #5a9fdc;
+  color: #fff;
   font-size: 18px;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
+  transition: background .15s ease, border-color .15s ease;
 }
 
-.quota--essai-cliquable:hover .quota__fleche-essai {
+.quota--essai-cliquable:hover .quota__fleche-essai,
+.quota__fleche-essai:focus-visible {
   background: var(--sarcelle);
+  border-color: var(--sarcelle);
   color: #fff;
+}
+
+.quota__fleche-essai:focus-visible {
+  outline: 2px solid var(--corail);
+  outline-offset: 3px;
 }
 
 .quota-essai {
   margin-top: 16px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--sarcelle) 40%, var(--trait));
+  /* Couleurs de la maquette (corrections Omar, 07/12/2026) : bordure dorée,
+     fond bleu-gris neutre légèrement éclairci, sans teinte sarcelle. */
+  border: 1px solid color-mix(in srgb, var(--or, #ffc83d) 40%, var(--trait));
   border-radius: var(--rayon-l);
-  background: color-mix(in srgb, var(--sarcelle) 6%, transparent);
+  background: #25374d;
 }
 
 .quota-essai p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.55; }
 
+.quota-essai strong { color: var(--or, #ffc83d); }
+
 .quota-essai__lien {
   font-weight: 700;
-  color: var(--sarcelle);
+  color: var(--corail);
   text-decoration: none;
 }
 
