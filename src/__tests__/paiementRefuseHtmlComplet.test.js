@@ -15,6 +15,8 @@ const HTML = '<!DOCTYPE html><html><body><a href="{{lienReglement}}">Régler mai
 const AUTOMATIQUES = [
   { id: 13, nature: 'Automatique', code: 'PRELEVEMENT_REFUSE', nom: 'Paiement refusé', actif: true, supprimable: false },
   { id: 2, nature: 'Automatique', code: 'RELANCE', nom: 'Relance', actif: false, supprimable: true },
+  { id: 40, nature: 'Automatique', code: 'ESSAI_NON_COMMENCE', nom: 'Essai non commencé A', actif: true, supprimable: false },
+  { id: 41, nature: 'Automatique', code: 'ESSAI_NON_COMMENCE_SANS_ENFANT', nom: 'Essai non commencé B', actif: true, supprimable: false },
 ];
 
 const detail = (resume) => ({
@@ -59,4 +61,14 @@ test('« Paiement refusé » propose « HTML complet » et enregistre le HTML av
 test('les autres courriels automatiques restent sans « HTML complet »', async () => {
   await ouvrir('Relance');
   expect(screen.queryByRole('checkbox', { name: 'HTML complet' })).not.toBeInTheDocument();
+});
+
+test.each(['Essai non commencé A', 'Essai non commencé B'])('« %s » (07/12/2026) garde le HTML complet de son template', async (nom) => {
+  api.getModeleMail.mockImplementation((i) => Promise.resolve({
+    data: { ...detail(AUTOMATIQUES.find((m) => m.id === i)), texte: `${HTML}
+${MARQUEUR_HTML_COMPLET}` },
+  }));
+  await ouvrir(nom);
+  expect(screen.getByRole('checkbox', { name: 'HTML complet' })).toBeChecked();
+  expect(screen.getByLabelText('HTML du courriel')).toHaveValue(HTML);
 });

@@ -23,6 +23,9 @@ import ApercuCourriel from './ApercuCourriel';
 import CarteExpediteur from './CarteExpediteur';
 import SectionMail from './SectionMail';
 
+/** Les courriels automatiques qui acceptent le HTML complet (composés par le serveur, `{{…}}` remplis). */
+const CODES_HTML_AUTOMATIQUE = ['PRELEVEMENT_REFUSE', 'ESSAI_NON_COMMENCE', 'ESSAI_NON_COMMENCE_SANS_ENFANT'];
+
 /**
  * Écrire à tous les parents — et régler les courriels automatiques.
  *
@@ -194,7 +197,8 @@ export default function Diffusion({ nombreParents }) {
   // Réservé au message de diffusion : ni courriel automatique, ni mot d'introduction des bilans.
   // SAUF « Paiement refusé » (Min's, 04/12/2026 : maquette de Slimane) : un seul courriel, composé par le serveur avec
   // le même composeur que la diffusion, qui respecte le marqueur et remplit les `{{…}}` (dans les href compris).
-  const htmlPossible = (!cadreAutomatique || modele?.code === 'PRELEVEMENT_REFUSE') && !bilans;
+  // ET « Essai pas encore commencé » A / B (Min's, 07/12/2026) : les templates HTML de Mins, passés en automatique.
+  const htmlPossible = (!cadreAutomatique || CODES_HTML_AUTOMATIQUE.includes(modele?.code)) && !bilans;
   const htmlComplet = htmlPossible && estHtmlComplet(texte);
   const texteAffiche = htmlComplet ? sansMarqueur(texte) : texte;
 
