@@ -11034,7 +11034,9 @@ html.defilement-bloque body {
 
 .quota-essai__lien {
   font-weight: 700;
-  color: var(--corail);
+  /* L'orange de la maquette (#ff8a1e) : le --corail des thèmes actuels
+     (#ff7d5e / #ff7a5c) tire sur le saumon. */
+  color: #ff8a1e;
   text-decoration: none;
 }
 
