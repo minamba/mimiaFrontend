@@ -696,7 +696,17 @@ export const ETAPES = [
     optionnelle: true,
     titre: 'Revoir le tutoriel',
     texte: 'Ce bouton relance ces explications quand vous voulez. Vous savez tout : choisissez un professeur, et bon cours !',
-    suivant: 'Terminer',
+  },
+  // LE BOUTON DU 1ER COURS TERMINE LE TUTO (Reco 2, Min's, le 07/12/2026) : en essai, tant qu'aucun cours n'a été fait.
+  // Absent (abonné, essai épuisé, un cours déjà fait) : l'étape se saute et « Revoir le tutoriel » reste la dernière.
+  // `ouverte` : le clic sur le bouton passe, il ferme le tuto et lance le cours (GrilleMatieres) ; « Terminer » aussi.
+  {
+    id: 'premier-cours',
+    si: '[data-tuto="premier-cours"]',
+    cible: '[data-tuto="premier-cours"]',
+    ouverte: true,
+    titre: 'Son premier cours',
+    texte: 'Tout est prêt : 30 minutes offertes avec son professeur. Cliquez sur « Lancer mon 1er cours » pour le commencer maintenant.',
   },
 ];
 

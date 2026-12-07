@@ -1,0 +1,67 @@
+/* « TON PREMIER COURS T'ATTEND » — Reco 2, oui de Min's (Telegram 5168, 07/12/2026). En essai, tant qu'aucun cours
+   n'a été fait : un bloc sous « Voir le tuto », avant les tuiles. Téléphone d'abord (390 px) : tout centré, le bouton
+   sur toute la largeur ; sur ordinateur, le bouton garde une largeur de pilule. Le bouton est un `.btn` : l'orange
+   du site, qui suit la saison. Aucune animation en boucle. */
+.premier-cours {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 22px;
+  padding: 18px 16px 16px;
+  border: 2px solid color-mix(in srgb, var(--corail-btn) 45%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--corail-btn) 9%, transparent);
+  text-align: center;
+}
+
+.premier-cours__titre {
+  margin: 0;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--corail);
+}
+
+.premier-cours__bouton.btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-width: 420px;
+  padding: 14px 22px 16px;
+  line-height: 1.15;
+}
+
+.premier-cours__libelle {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.premier-cours__offert {
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.premier-cours__prof {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.premier-cours__autre {
+  font-size: 14px;
+  color: inherit;
+  opacity: 0.85;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.premier-cours__autre:hover { opacity: 1; }
+
+@media (min-width: 768px) {
+  .premier-cours { padding: 22px 24px 18px; }
+  .premier-cours__libelle { font-size: 23px; }
+}

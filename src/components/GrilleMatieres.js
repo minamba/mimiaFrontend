@@ -29,6 +29,7 @@ import PreparationExamen from './PreparationExamen';
 import ControleForm from './ControleForm';
 import { ChoixCasque, ChoixDuree } from './OuvertureSeance';
 import Tutoriel from './tutoriel/Tutoriel';
+import './premierCours.css';
 import AvisMobile from './AvisMobile';
 import CoursDemonstration from './tutoriel/CoursDemonstration';
 import VisiteDemonstration from './tutoriel/VisiteDemonstration';
@@ -478,7 +479,7 @@ export default function GrilleMatieres() {
   // (Camara, le 16/10/2026) et dit pourquoi. `false` seulement quand on sait.
   // SAUF EN ESSAI (18/10/2026) : une fiche offerte, la carte mène à la page.
   const {
-    ouvert: forfaitOuvert, motif: motifForfait, conseillere: conseillereIncluse, podcasts: podcastsInclus,
+    ouvert: forfaitOuvert, motif: motifForfait, conseillere: conseillereIncluse, podcasts: podcastsInclus, premierCours,
   } = useAccesForfait(identite?.id);
   // À PARTIR DE SOLO (Camara, le 15/11/2026) : podcasts et conseillère fermés en essai et avec Starter. « Le bouton
   // est visible mais l'utilisateur est bloqué avec un message » : la carte reste, le clic ouvre la fenêtre.
@@ -690,6 +691,22 @@ export default function GrilleMatieres() {
     // « Passer » peut tomber sur l'une des deux fenêtres ouvertes.
     setEnAttente(null);
     setDureeChoisie(null);
+  };
+
+  // LE BOUTON DU 1ER COURS (Reco 2, 07/12/2026) : ferme le tuto s'il est ouvert (c'en est la dernière étape), puis
+  // ouvre la même fenêtre de durée que « Commencer ». Après `finirTutoriel` : son `setEnAttente(null)` est remplacé.
+  const lancerPremierCours = () => {
+    if (tutoriel) finirTutoriel();
+    if (!matiereTuto) return;
+    setDureeChoisie(null);
+    setControleEnAttente(null);
+    setEpreuveEnAttente(null);
+    setEnAttente(matiereTuto);
+  };
+
+  const versLesMatieres = (e) => {
+    e.preventDefault();
+    document.getElementById('matieres')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   // « PRÉCÉDENT » REMET LA FENÊTRE DE L'ÉTAPE RETROUVÉE. En sortant de la démonstration,
@@ -987,6 +1004,26 @@ export default function GrilleMatieres() {
         </div>
       </div>
 
+      {/* « TON PREMIER COURS T'ATTEND » — Reco 2, oui de Min's (Telegram 5168, 07/12/2026) : en essai, tant que
+          l'enfant n'a jamais fait de cours (le serveur le dit : `premierCours`), un gros bouton sous « Voir le tuto »,
+          avant les tuiles. Même action que « Commencer » du professeur du tuto (les maths d'abord). Il termine aussi
+          le tuto (dernière étape, `data-tuto="premier-cours"`). Abonné, essai épuisé ou un cours déjà fait : absent. */}
+      {premierCours && matiereTuto && (
+        <div className="premier-cours" data-tuto="premier-cours">
+          <p className="premier-cours__titre">Ton premier cours t’attend</p>
+          <button type="button" className="btn premier-cours__bouton" onClick={lancerPremierCours}>
+            <span className="premier-cours__libelle">Lancer mon 1er cours</span>
+            <span className="premier-cours__offert">(30&nbsp;min offertes)</span>
+          </button>
+          <p className="premier-cours__prof">
+            Avec {matiereTuto.profPrenom}, en {matiereTuto.libelle}
+          </p>
+          <a href="#matieres" className="premier-cours__autre" onClick={versLesMatieres}>
+            ou choisis une autre matière plus bas <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      )}
+
       {/* LA GRANDE CARTE, POUR L ENFANT — APRÈS L ACCUEIL, PAS AVANT.
           Elle se tenait au-dessus, avant même « Bonjour {prénom} » : la
           première chose lue sur SA page était une invitation à en repartir,
@@ -1158,7 +1195,7 @@ export default function GrilleMatieres() {
         </div>
       )}
 
-      <ul className="matieres-grille">
+      <ul className="matieres-grille" id="matieres">
         {ouvertes.map((matiere) => (
           <li key={matiere.id}>
             <CarteMatiere

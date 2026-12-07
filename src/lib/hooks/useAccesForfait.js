@@ -20,7 +20,11 @@ export default function useAccesForfait(eleveId) {
   // `conseillere` (14/11/2026) : faux seulement quand le serveur dit que la formule n'en a pas (Starter) ; null tant
   // qu'on ne sait pas, et en cas d'erreur — la carte reste ouverte, le serveur garde la porte des séances.
   // `podcasts` (15/11/2026) : pareil — faux seulement quand la formule n'en a pas (Starter).
-  const [acces, setAcces] = useState({ ouvert: null, motif: null, essaiFiches: null, conseillere: null, podcasts: null });
+  // `premierCours` (Reco 2, 07/12/2026) : vrai seulement quand le serveur le dit (essai avec des minutes, aucun cours
+  // encore fait) — le bouton « Lancer mon 1er cours ». Faux tant qu'on ne sait pas et en cas d'erreur : jamais affiché à tort.
+  const [acces, setAcces] = useState({
+    ouvert: null, motif: null, essaiFiches: null, conseillere: null, podcasts: null, premierCours: false,
+  });
 
   useEffect(() => {
     if (!eleveId) return undefined;
@@ -46,6 +50,7 @@ export default function useAccesForfait(eleveId) {
               essaiFiches: data?.essaiFiches ?? null,
               conseillere: data?.conseillere !== false,
               podcasts: data?.podcasts !== false,
+              premierCours: data?.premierCours === true,
             });
           }
         })
@@ -55,7 +60,9 @@ export default function useAccesForfait(eleveId) {
             minuteur = setTimeout(() => lire(rang + 1), ESSAIS[rang]);
             return;
           }
-          setAcces({ ouvert: true, motif: null, essaiFiches: null, conseillere: true, podcasts: true });
+          setAcces({
+            ouvert: true, motif: null, essaiFiches: null, conseillere: true, podcasts: true, premierCours: false,
+          });
         });
     };
     lire(0);
