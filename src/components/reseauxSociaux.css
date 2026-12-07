@@ -68,3 +68,77 @@
 .reseaux__publication { display: inline-flex; gap: 8px; align-items: center; }
 .reseaux__vignette--mini { width: 40px; height: 40px; border-radius: 6px; }
 .reseaux__sous-titre { margin: 0; font-size: 16px; }
+
+/* LE CALENDRIER DES PUBLICATIONS (lot 3). Idée gris, Prévu bleu, Prêt orange, Publié vert, Annulé barré. */
+.cal { display: grid; gap: 12px; }
+.cal__barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.cal__nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cal__nav .btn-ghost.est-actif { outline: 2px solid var(--corail, #ff7a59); }
+.cal__titre { margin: 0; flex: 1 1 auto; font-size: 18px; }
+.cal__legende { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cal__legende .cal__pastille { width: auto; cursor: default; }
+
+.cal__pastille {
+  --pastille: #8a94a6;
+  display: flex; align-items: baseline; gap: 4px; width: 100%; min-width: 0;
+  padding: 3px 6px; border: 0; border-left: 4px solid var(--pastille); border-radius: 6px;
+  background: color-mix(in srgb, var(--pastille) 22%, transparent);
+  color: inherit; font: inherit; font-size: 12px; line-height: 1.3; text-align: left; cursor: pointer;
+}
+.cal__pastille:hover { background: color-mix(in srgb, var(--pastille) 36%, transparent); }
+.cal__pastille--idee { --pastille: #8a94a6; }
+.cal__pastille--prevu { --pastille: #3b82f6; }
+.cal__pastille--pret { --pastille: #f59e0b; }
+.cal__pastille--publie { --pastille: #22a565; }
+.cal__pastille--annule { --pastille: #8a94a6; text-decoration: line-through; opacity: 0.7; }
+.cal__fiche-titre .cal__pastille { display: inline-flex; width: auto; font-size: 13px; cursor: default; }
+.cal__reseau { font-weight: 800; }
+.cal__format { font-weight: 600; color: var(--encre-douce); }
+.cal__heure { font-variant-numeric: tabular-nums; }
+.cal__titre-pub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+.cal__grille {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--trait, #223d63); border-radius: 14px; overflow: hidden;
+  background: var(--surface, #102546);
+}
+.cal__entete-jour {
+  padding: 6px 8px; background: var(--surface-2, #132b4c);
+  font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.cal__jour {
+  display: flex; flex-direction: column; gap: 3px; min-height: 96px; min-width: 0; padding: 6px;
+  border-top: 1px solid var(--trait, #223d63); border-left: 1px solid var(--trait, #223d63);
+}
+.cal__jour:nth-child(7n + 1) { border-left: 0; }
+.cal__grille--semaine .cal__jour { min-height: 220px; }
+.cal__jour.est-hors-mois { opacity: 0.45; }
+.cal__jour.est-aujourdhui .cal__date { color: var(--corail, #ff7a59); font-weight: 800; }
+.cal__date { font-size: 13px; font-weight: 600; }
+.cal__date-mobile { display: none; }
+
+.cal__fiche {
+  display: grid; gap: 10px; padding: 16px;
+  border: 1px solid var(--trait, #223d63); border-radius: 14px; background: var(--surface-2, #132b4c);
+}
+.cal__fiche-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cal__fiche-titre { margin: 0; font-size: 16px; }
+.cal__notes { margin: 0; white-space: pre-wrap; }
+.cal__champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.cal__champs .champ { margin: 0; }
+.cal__champs .champ > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.cal__champs input, .cal__champs select, .cal__champs textarea { width: 100%; box-sizing: border-box; }
+.cal__champ--large { grid-column: 1 / -1; }
+.cal__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Téléphone : la grille du mois devient la liste des jours qui ont une publication. */
+@media (max-width: 640px) {
+  .cal__grille { grid-template-columns: 1fr; }
+  .cal__entete-jour { display: none; }
+  .cal__jour { min-height: 0; border-left: 0; }
+  .cal__jour.est-vide:not(.est-aujourdhui) { display: none; }
+  .cal__grille--semaine .cal__jour { min-height: 0; }
+  .cal__date-mobile { display: inline; text-transform: capitalize; }
+  .cal__jour.est-hors-mois { opacity: 1; }
+  .cal__pastille { font-size: 13px; padding: 6px 8px; }
+}

@@ -8,3 +8,10 @@ export const getPubsMeta = (du, au) =>
 
 /** Lot 2 : le compte Instagram (abonnés jour par jour) et ses publications (totaux jour par jour). */
 export const getInstagram = () => httpClient.get('/admin/reseaux/instagram');
+
+/** Lot 3 : le calendrier des publications. `du`, `au` : 'AAAA-MM-JJ' (jours de Paris). */
+export const getCalendrier = (du, au) =>
+  httpClient.get('/admin/reseaux/calendrier', { params: { du: du || undefined, au: au || undefined } });
+export const ajouterPublication = (publication) => httpClient.post('/admin/reseaux/calendrier', publication);
+export const modifierPublication = (id, changements) => httpClient.put(`/admin/reseaux/calendrier/${id}`, changements);
+export const importerCalendrier = (csv) => httpClient.post('/admin/reseaux/calendrier/import', { csv });

@@ -1,8 +1,12 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import ReseauxSociauxAdmin from './ReseauxSociauxAdmin';
-import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
+import { getCalendrier, getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 
-jest.mock('../lib/api/reseauxApi', () => ({ getPubsMeta: jest.fn(), getInstagram: jest.fn() }));
+jest.mock('../lib/api/reseauxApi', () => ({
+  getPubsMeta: jest.fn(), getInstagram: jest.fn(),
+  getCalendrier: jest.fn(),
+  ajouterPublication: jest.fn(), modifierPublication: jest.fn(), importerCalendrier: jest.fn(),
+}));
 
 const jour = (j, depense, impressions, clicsLien, essaisMeta) => ({
   jour: j, depense, impressions, clicsLien, vues3s: 0, essaisMeta, abonnementsMeta: 0, portee: 0, mesure: true,
@@ -129,7 +133,8 @@ test('Instagram : abonnés, publications, gain du jour au clic, « — » si non
   expect(within(detail).getByText('+150 (2 j)')).toBeInTheDocument(); // relevé du 06 manquant
 });
 
-test('sous-onglets : Calendrier vide « lot suivant », X grisé « Bientôt »', async () => {
+test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt »', async () => {
+  getCalendrier.mockResolvedValue({ data: { publications: [] } });
   getPubsMeta.mockResolvedValue({ data: { dernierReleve: null, essaisBase: 0, pubs: [] } });
   render(<ReseauxSociauxAdmin />);
   await screen.findByText('Aucune pub relevée pour l’instant.');
@@ -139,5 +144,5 @@ test('sous-onglets : Calendrier vide « lot suivant », X grisé « Bientôt »'
   fireEvent.click(screen.getAllByText('X (bientôt)').find((b) => b.getAttribute('role') === 'tab'));
   expect(screen.getByText(/Bientôt : le suivi de X/).className).toMatch(/grise/);
   fireEvent.click(screen.getAllByText('Calendrier').find((b) => b.getAttribute('role') === 'tab'));
-  expect(screen.getByText(/arrive dans un prochain lot/)).toBeInTheDocument();
+  expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
 });

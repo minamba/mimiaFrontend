@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Onglets from './Onglets';
 import Graphique from './Graphique';
+import CalendrierPublications from './CalendrierPublications';
 import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
   MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
@@ -12,7 +13,7 @@ import './reseauxSociaux.css';
 /**
  * L'ONGLET « RÉSEAUX SOCIAUX » — demande de Min's (Telegram 5082), plan validé le 07/12/2026 (5087).
  * Lot 1 : Pubs Meta (5 tuiles, tableau par pub, courbe par pub). Lot 2 : pastilles d'Othman, filtre par campagne,
- * Instagram (publications, gain du jour, abonnés). Calendrier : lot suivant.
+ * Instagram (publications, gain du jour, abonnés). Calendrier des publications (lot 3).
  * X : grisé « Bientôt ». Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) :
  * l'écran ne lit que la base, il n'appelle jamais Meta.
  */
@@ -35,7 +36,7 @@ export default function ReseauxSociauxAdmin() {
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
       {sousOnglet === 'instagram' && <Instagram />}
-      {sousOnglet === 'calendrier' && <Bientot texte="Le calendrier des publications arrive dans un prochain lot." />}
+      {sousOnglet === 'calendrier' && <CalendrierPublications />}
       {sousOnglet === 'x' && <Bientot grise texte="Bientôt : le suivi de X viendra plus tard." />}
     </section>
   );
