@@ -742,8 +742,12 @@ export default function GrilleMatieres() {
     // LA VUE DE L'ENFANT, D'APRÈS LA MAQUETTE DE CAMARA (15/11/2026) : « pour la vue des enfants, je veux que ce soit
     // comme ça » — cartes illustrées (`cartes-mienne--illustrees`), en-tête et boutons brillants (`grille--enfant`).
     <section className={`page page--large${illustre ? ' grille--enfant' : ''}`}>
-      {/* SUR TÉLÉPHONE, UN MOT À L'ARRIVÉE (12/11/2026) — voir AvisMobile. Jamais par-dessus le tutoriel. */}
-      <AvisMobile masque={tutoriel} />
+      {/* SUR TÉLÉPHONE, UN MOT À L'ARRIVÉE (12/11/2026) — voir AvisMobile. Jamais par-dessus le tutoriel.
+          NI PAR-DESSUS UNE SÉANCE QU'ON OUVRE (bouton « Lancer mon 1er cours », 07/12/2026) : ce bouton est la
+          dernière étape du tuto ; son clic fermait le tuto, ce qui démasquait l'astuce (z-index 80) DEVANT la fenêtre
+          de durée (50). Sur Android, le parent voyait « Sur ton téléphone » et croyait la page rechargée : aucun cours.
+          Masquée tant que la durée ou le casque sont à l'écran ; elle revient si on annule, comme à l'arrivée. */}
+      <AvisMobile masque={tutoriel || Boolean(enAttente)} />
 
       {reserveSolo && (
         <PodcastsNonInclus enfant={Boolean(enfant)} quoi={reserveSolo} onFermer={() => setReserveSolo(null)} />
