@@ -70,6 +70,10 @@
 
 .premier-cours__autre:hover { text-decoration-thickness: 2px; }
 
+/* Blue Sky : --sarcelle n'y vaut #9fd0ff (bleu ciel de la maquette) qu'en « back-to-school » ; sans saison il est vert
+   (#7ee2a1), ailleurs or ou menthe. Le fond du bloc étant fixe, le lien garde le bleu ciel dans toutes les saisons. */
+:root[data-da='blue-sky'] .premier-cours__autre { color: #9fd0ff; }
+
 /* Thème clair hors Blue Sky : --sarcelle y est un vert foncé (#0e7c7b), illisible sur le fond bleu nuit du bloc. */
 :root[data-theme='light']:not([data-da='blue-sky']) .premier-cours__autre {
   color: color-mix(in srgb, var(--sarcelle) 40%, #ffffff);
