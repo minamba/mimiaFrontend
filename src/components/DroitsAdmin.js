@@ -41,6 +41,7 @@ export const LIBELLES = {
   jeux_tests: 'Jeux de tests',
   signalements_admin: 'Signalements Admin',
   fournisseurs: 'Anthropic / OpenAI / Gemini',
+  reseaux: 'Réseaux sociaux',
   cout: 'Ce que le produit me coûte',
   revenu: 'Ce que le produit me rapporte',
   creation_enfant: 'Création d’enfant',

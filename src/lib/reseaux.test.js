@@ -1,0 +1,88 @@
+import {
+  bornesPeriode, entier, etatReleve, euros, lienGestionnaire, libelleStatut, pointsCourbe, pourcent, ratios,
+  totaliserPub, totaliserPubs,
+} from './reseaux';
+
+const jour = (j, depense, impressions, clicsLien, essaisMeta = 0, vues3s = 0) => ({
+  jour: j, depense, impressions, clicsLien, essaisMeta, vues3s, abonnementsMeta: 0,
+});
+
+describe('Réseaux sociaux — cas figés du plan (§ 5)', () => {
+  test('cas 6 : coût par essai = dépense ÷ essais ; 0 essai → « — » (jamais ∞ ni 0 €)', () => {
+    const t = totaliserPub([jour('2026-12-01', 12.5, 1000, 10, 0)]);
+    const r = ratios(t);
+    expect(r.coutParEssai).toBeNull();
+    expect(euros(r.coutParEssai)).toBe('—');
+    expect(euros(r.coutParEssai)).not.toMatch(/∞|0,00/);
+    const t2 = totaliserPub([jour('2026-12-01', 12.5, 1000, 10, 2)]);
+    expect(euros(ratios(t2).coutParEssai)).toMatch(/^6,25\s€$/);
+  });
+
+  test('cas 7 : CTR lien = clics ÷ impressions, CPC lien = dépense ÷ clics, 2 décimales, € en fr-FR', () => {
+    const r = ratios(totaliserPub([jour('2026-12-01', 10, 1234, 7)]));
+    expect(pourcent(r.ctrLien)).toMatch(/^0,57\s%$/);
+    expect(euros(r.cpcLien)).toMatch(/^1,43\s€$/);
+    expect(euros(1234.5)).toMatch(/^1\s234,50\s€$/);
+    // sans impression ni clic : « — »
+    const vide = ratios(totaliserPub([jour('2026-12-01', 0, 0, 0)]));
+    expect(pourcent(vide.ctrLien)).toBe('—');
+    expect(euros(vide.cpcLien)).toBe('—');
+  });
+
+  test('cas 8 : les totaux du haut = la somme des lignes (ratios recalculés sur les sommes)', () => {
+    const lignes = [
+      { totaux: totaliserPub([jour('2026-12-01', 10.1, 1000, 10, 1), jour('2026-12-02', 5.2, 500, 5, 0)]) },
+      { totaux: totaliserPub([jour('2026-12-01', 4.7, 2000, 5, 1)]) },
+    ];
+    const t = totaliserPubs(lignes, 3);
+    expect(t.depense).toBe(20);
+    expect(t.impressions).toBe(3500);
+    expect(t.clicsLien).toBe(20);
+    expect(t.essaisMeta).toBe(2);
+    expect(t.ctrLien).toBeCloseTo((20 / 3500) * 100, 10);
+    expect(t.cpcLien).toBeCloseTo(1, 10);
+    // cas 9 : le coût par essai des tuiles utilise les essais EN BASE (3), pas ceux de Meta (2)
+    expect(t.essaisBase).toBe(3);
+    expect(t.coutParEssai).toBeCloseTo(20 / 3, 10);
+    expect(euros(totaliserPubs(lignes, 0).coutParEssai)).toBe('—');
+  });
+
+  test('cas 4 : un jour comblé à 0 par le serveur reste un point à 0 sur la courbe', () => {
+    const points = pointsCourbe([jour('2026-12-01', 5, 100, 2, 1), jour('2026-12-02', 0, 0, 0, 0), jour('2026-12-03', 3, 100, 1, 0)]);
+    expect(points).toHaveLength(3);
+    expect(points[1]).toMatchObject({ depense: 0, clicsLien: 0, ctrLien: 0, cpcLien: 0, coutParEssai: 0 });
+    expect(points[0].coutParEssai).toBe(5);
+  });
+
+  test('cas 19 : relevé de plus de 13 h → bandeau rouge « le relevé automatique ne passe plus »', () => {
+    const maintenant = new Date('2026-12-07T22:00:00');
+    const vieux = etatReleve(new Date('2026-12-07T08:30:00').toISOString(), maintenant);
+    expect(vieux.rouge).toBe(true);
+    expect(vieux.texte).toMatch(/^Dernier relevé : 07\/12 08h30 .*le relevé automatique ne passe plus\.$/);
+    const frais = etatReleve(new Date('2026-12-07T19:00:00').toISOString(), maintenant);
+    expect(frais.rouge).toBe(false);
+    expect(frais.texte).toBe('Dernier relevé : 07/12 19h00 (il y a 3 h).');
+    expect(etatReleve(new Date('2026-12-07T09:00:00').toISOString(), maintenant).rouge).toBe(false); // 13 h pile
+    expect(etatReleve(null, maintenant).rouge).toBe(true);
+  });
+
+  test('période : 7 j et 30 j aujourd’hui inclus, tout = sans borne, dates libres', () => {
+    const auj = new Date('2026-12-07T10:00:00');
+    expect(bornesPeriode('7j', {}, auj)).toEqual({ du: '2026-12-01', au: '2026-12-07' });
+    expect(bornesPeriode('30j', {}, auj)).toEqual({ du: '2026-11-08', au: '2026-12-07' });
+    expect(bornesPeriode('tout', {}, auj)).toEqual({ du: '', au: '' });
+    expect(bornesPeriode('libre', { du: '2026-12-02' }, auj)).toEqual({ du: '2026-12-02', au: '' });
+  });
+
+  test('statuts Meta en français, lien du Gestionnaire de pubs, nombres', () => {
+    expect(libelleStatut('ACTIVE')).toBe('Active');
+    expect(libelleStatut('PAUSED')).toBe('En pause');
+    expect(libelleStatut('PENDING_REVIEW')).toBe('En examen');
+    expect(libelleStatut('DISAPPROVED')).toBe('Refusée');
+    expect(libelleStatut('ARCHIVED')).toBe('Terminée');
+    expect(lienGestionnaire('act_123', '456')).toBe('https://adsmanager.facebook.com/adsmanager/manage/ads?act=123&selected_ad_ids=456');
+    expect(lienGestionnaire(null, '456')).toBeNull();
+    expect(entier(null)).toBe('—');
+    expect(entier(1500)).toMatch(/^1\s500$/);
+  });
+});

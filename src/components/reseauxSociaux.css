@@ -1,0 +1,59 @@
+/* L'ONGLET « RÉSEAUX SOCIAUX » (07/12/2026). Mêmes surfaces et traits que l'historique des mails. */
+.reseaux { display: grid; gap: 16px; }
+.reseaux__pubs { display: grid; gap: 16px; }
+.reseaux__periode { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.reseaux__periode .btn-ghost.est-actif { outline: 2px solid var(--corail, #ff7a59); }
+.reseaux__periode .champ { margin: 0; }
+.reseaux__periode .champ > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.reseaux__info { margin: 0; color: var(--encre-douce); }
+.reseaux__bientot {
+  margin: 0; padding: 24px; border: 1px dashed var(--trait, #223d63); border-radius: 14px;
+  color: var(--encre-douce); text-align: center;
+}
+.reseaux__bientot--grise { opacity: 0.6; }
+
+.reseaux__tableau {
+  overflow-x: auto;
+  border: 1px solid var(--trait, #223d63);
+  border-radius: 14px;
+  background: var(--surface, #102546);
+}
+.reseaux__tableau table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.reseaux__tableau th {
+  padding: 10px 12px;
+  background: var(--surface-2, #132b4c);
+  text-align: left;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.reseaux__tableau td { padding: 10px 12px; border-top: 1px solid var(--trait, #223d63); white-space: nowrap; }
+.reseaux__tableau tfoot td { font-weight: 800; background: var(--surface-2, #132b4c); }
+.reseaux__tri { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; }
+.reseaux__nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.reseaux__campagne td { font-weight: 700; background: color-mix(in srgb, var(--surface-2, #132b4c) 70%, transparent); }
+.reseaux__statut { font-weight: 400; color: var(--encre-douce); }
+.reseaux__ligne { cursor: pointer; }
+.reseaux__ligne:hover td, .reseaux__ligne.est-ouverte td { background: var(--surface-2, #132b4c); }
+.reseaux__lien-pub {
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  text-decoration: underline dotted; cursor: pointer; max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+}
+/* CAS FIGÉ 22 : sur téléphone, le tableau défile et la 1re colonne (le nom) reste visible. */
+.reseaux__tableau th:first-child,
+.reseaux__tableau td.reseaux__nom {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--surface-2, #132b4c);
+}
+
+.reseaux__courbe {
+  display: grid; gap: 12px; padding: 16px;
+  border: 1px solid var(--trait-bouton, #5b7bab); border-radius: 14px; background: var(--surface, #102546);
+}
+.reseaux__courbe-entete { display: flex; gap: 12px; align-items: center; }
+.reseaux__courbe-entete h3 { margin: 0 0 4px; }
+.reseaux__vignette { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+.reseaux__mesures { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.reseaux__mesure { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+
+.reseaux__releve { margin: 0; font-size: 14px; color: var(--encre-douce); }
+.reseaux__releve--rouge { color: #fff; background: #b3261e; padding: 8px 12px; border-radius: 10px; font-weight: 700; }

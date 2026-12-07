@@ -85,6 +85,7 @@ import SignalementsAdmin from './SignalementsAdmin';
 import IdeesAdmin from './IdeesAdmin';
 import JeuxTestsAdmin from './JeuxTestsAdmin';
 import FournisseursIA from './FournisseursIA';
+import ReseauxSociauxAdmin from './ReseauxSociauxAdmin';
 import Onglets from './Onglets';
 import Bannis from './Bannis';
 import Planches from './Planches';
@@ -1192,6 +1193,11 @@ export default function Admin() {
     if (jeuId > 0) setCibleJeu({ jeuId, ligneId: ligneId > 0 ? ligneId : null, cle: cleNavigation });
   }, [search, cleNavigation]);
 
+  // L'ADRESSE DIRECTE `/admin?onglet=reseaux` (07/12/2026), comme `onglet=jeux_tests`.
+  useEffect(() => {
+    if (new URLSearchParams(search).get('onglet') === 'reseaux') setOnglet('reseaux');
+  }, [search, cleNavigation]);
+
   useEffect(() => {
     const parametres = new URLSearchParams(search);
     if (parametres.get('onglet') !== 'mails') return;
@@ -1495,6 +1501,8 @@ export default function Admin() {
       { cle: 'idees', libelle: 'Idées' },
       { cle: 'jeux_tests', libelle: 'Jeux de tests' },
       { cle: 'fournisseurs', libelle: 'Anthropic / OpenAI / Gemini' },
+      // L'ONGLET « RÉSEAUX SOCIAUX » (07/12/2026) : pubs Meta, puis Instagram, calendrier, X.
+      { cle: 'reseaux', libelle: 'Réseaux sociaux' },
     ];
 
     // LE SUPER-ADMINISTRATEUR VOIT TOUT, ET SANS PASSER PAR LA LISTE DES
@@ -3457,6 +3465,8 @@ export default function Admin() {
       {onglet === 'jeux_tests' && <JeuxTestsAdmin cible={cibleJeu} onCibleVue={() => setCibleJeu(null)} />}
 
       {onglet === 'fournisseurs' && <FournisseursIA />}
+
+      {onglet === 'reseaux' && <ReseauxSociauxAdmin />}
     </section>
   );
 }
