@@ -1016,7 +1016,10 @@ export default function GrilleMatieres() {
             <span className="premier-cours__offert">(30&nbsp;min offertes)</span>
           </button>
           <p className="premier-cours__prof">
-            Avec {matiereTuto.profPrenom}, en {matiereTuto.libelle}
+            <span className="premier-cours__avatar" aria-hidden="true">
+              <Avatar nom={matiereTuto.profAvatar} couleur={matiereTuto.profCouleur} taille={28} />
+            </span>
+            <span>Avec {matiereTuto.profPrenom}, en {matiereTuto.libelle?.toLocaleLowerCase('fr-FR')}</span>
           </p>
           <a href="#matieres" className="premier-cours__autre" onClick={versLesMatieres}>
             ou choisis une autre matière plus bas <span aria-hidden="true">↓</span>

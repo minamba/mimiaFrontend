@@ -71,7 +71,7 @@ test('en essai, sans cours fait : le bloc, le bouton et la ligne du professeur d
   const bouton = await screen.findByRole('button', { name: /Lancer mon 1er cours/ });
   expect(bouton).toHaveTextContent('(30 min offertes)');
   expect(screen.getByText(/Ton premier cours t’attend/)).toBeInTheDocument();
-  expect(screen.getByText('Avec Nora, en Mathématiques')).toBeInTheDocument();
+  expect(screen.getByText('Avec Nora, en mathématiques')).toBeInTheDocument();
   expect(screen.getByText(/ou choisis une autre matière plus bas/)).toBeInTheDocument();
 
   // Même action que « Commencer » : la fenêtre de durée de la matière s'ouvre.

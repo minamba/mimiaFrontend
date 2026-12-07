@@ -9,9 +9,13 @@
   gap: 10px;
   margin: 4px 0 22px;
   padding: 18px 16px 16px;
-  border: 2px solid color-mix(in srgb, var(--corail-btn) 45%, transparent);
+  /* Cadre bleu clair à lueur douce sur bleu nuit OPAQUE, plus sombre que la page (maquette, contrôle d'Omar) :
+     aucun orange sur le cadre, seul le bouton l'est. Fond fixe : le texte reste clair dans tous les thèmes. */
+  border: 2px solid #5ba0df;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--corail-btn) 9%, transparent);
+  background: #091a51;
+  box-shadow: 0 0 18px rgba(91, 160, 223, 0.35), inset 0 0 12px rgba(91, 160, 223, 0.12);
+  color: #eaf2ff;
   text-align: center;
 }
 
@@ -46,20 +50,30 @@
 }
 
 .premier-cours__prof {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin: 2px 0 0;
   font-size: 15px;
   font-weight: 600;
 }
 
+.premier-cours__avatar { display: inline-flex; flex: none; }
+
 .premier-cours__autre {
   font-size: 14px;
-  color: inherit;
-  opacity: 0.85;
+  color: var(--sarcelle);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.premier-cours__autre:hover { opacity: 1; }
+.premier-cours__autre:hover { text-decoration-thickness: 2px; }
+
+/* Thème clair hors Blue Sky : --sarcelle y est un vert foncé (#0e7c7b), illisible sur le fond bleu nuit du bloc. */
+:root[data-theme='light']:not([data-da='blue-sky']) .premier-cours__autre {
+  color: color-mix(in srgb, var(--sarcelle) 40%, #ffffff);
+}
 
 @media (min-width: 768px) {
   .premier-cours { padding: 22px 24px 18px; }
