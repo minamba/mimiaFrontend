@@ -45,10 +45,10 @@ const COLONNES = [
   { cle: 'source', libelle: 'Source principale', n2: true, valeur: (l) => l.n2.principale, rendu: (l) => (l.n2.principale ? libelleSource(l.n2.principale) : '–') },
 ];
 
-function Tuile({ libelle, valeur, precision }) {
+function Tuile({ libelle, valeur, precision, classe, titre }) {
   return (
-    <div className="stat">
-      <span className="stat__valeur">{valeur}</span>
+    <div className={`stat${classe ? ` ${classe}` : ''}`}>
+      <span className="stat__valeur" title={titre}>{valeur}</span>
       <span className="stat__libelle">{libelle}</span>
       {precision && <span className="stat__precision">{precision}</span>}
     </div>
@@ -135,8 +135,9 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
         <p className="reseaux__niveau2" role="note">Statistiques détaillées YouTube pas encore autorisées : minutes regardées, % moyen vu, abonnés par vidéo et sources de vues s’afficheront dès qu’elles le seront.</p>
       )}
 
-      <div className="stats reseaux__tuiles">
-        <Tuile libelle="Chaîne" valeur={compte?.nom ?? '–'} />
+      {/* Défauts connus Omar 08/12 : 6 tuiles (niveau 2) = grille 3 × 2 (plus de 6e tuile seule) ; nom de chaîne sur une ligne */}
+      <div className={`stats reseaux__tuiles${niveau2 ? ' reseaux__tuiles--6' : ''}`}>
+        <Tuile libelle="Chaîne" valeur={compte?.nom ?? '–'} classe="stat--chaine-yt" titre={compte?.nom} />
         <Tuile
           libelle="Abonnés"
           valeur={entier(abonnes.actuel)}
