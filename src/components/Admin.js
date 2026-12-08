@@ -1047,6 +1047,9 @@ function HistoriqueHeures({ parentId }) {
  * LES ÉTATS D'UN COMPTE — Camara, le 16/10/2026. Les clés viennent du serveur
  * (`EtatsCompte`), qui les calcule ; l'écran ne fait que les nommer.
  */
+// La valeur du filtre « Forfait » pour un parent sans abonnement (aucune formule ne s'appelle ainsi).
+const SANS_FORFAIT = '__sans_forfait__';
+
 const ETATS_COMPTE = [
   { cle: 'actif', libelle: 'Actif', aide: 'Tout est en ordre : formule payée, ou compte exempté.' },
   { cle: 'offert', libelle: 'Offert', aide: 'Abonnement offert par l’administration, en cours.' },
@@ -1336,6 +1339,7 @@ export default function Admin() {
 
   // LE FILTRE PAR ÉTAT DU COMPTE (16/10/2026) : '' = tous.
   const [etatFiltre, setEtatFiltre] = useState('');
+  const [formuleFiltre, setFormuleFiltre] = useState('');
   const [versionBannis, setVersionBannis] = useState(0);
 
   // Son propre message d'erreur, et non celui de l'écran : `error` vient du
@@ -1628,17 +1632,34 @@ export default function Admin() {
     cout: (p) => p.coutDollars,
     tempsReel: (p) => p.secondesReellesPeriode,
     echanges: (p) => p.toursPeriode,
+    // PRÉNOM ET NOM (Camara, 08/12/2026) : texte comparé en français ; un parent sans nom va en bas.
+    prenom: (p) => p.prenom?.trim() || null,
+    nom: (p) => p.nom?.trim() || null,
   };
 
+  // LE FILTRE PAR FORMULE (Camara, 08/12/2026) : '' = toutes, SANS_FORFAIT = aucun abonnement.
+  const formuleDe = (p) => p.formule || SANS_FORFAIT;
   const parentsTries = useMemo(
     () => trier(
-      etatFiltre ? parents.filter((p) => (p.etatCompte ?? 'inactif') === etatFiltre) : parents,
+      parents.filter((p) => (!etatFiltre || (p.etatCompte ?? 'inactif') === etatFiltre)
+        && (!formuleFiltre || formuleDe(p) === formuleFiltre)),
       VALEUR_TRI[triParents.cle] ?? VALEUR_TRI.inscription,
       triParents.sens,
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- VALEUR_TRI est une table de fonctions pures, recréée à chaque rendu mais toujours identique ; la citer relancerait le tri à chaque frappe dans la recherche.
-    [parents, triParents, etatFiltre],
+    [parents, triParents, etatFiltre, formuleFiltre],
   );
+
+  // Les formules présentes dans la liste reçue, avec leur nombre de parents.
+  const nombreParFormule = useMemo(() => {
+    const compte = {};
+    parents.forEach((p) => { compte[formuleDe(p)] = (compte[formuleDe(p)] ?? 0) + 1; });
+    return compte;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- formuleDe est pure.
+  }, [parents]);
+  const formulesPresentes = Object.keys(nombreParFormule)
+    .filter((f) => f !== SANS_FORFAIT)
+    .sort((a, b) => a.localeCompare(b, 'fr'));
 
   // L'ADRESSE CONFIRMÉE (29/11/2026) : lue sur le serveur d'identité pour les parents affichés, `{ [sub]: vrai/faux }`.
   // Avant la réponse (ou si le serveur d'identité ne répond pas), la colonne affiche « — » : jamais un « Non » inventé.
@@ -2210,9 +2231,15 @@ export default function Admin() {
               <span>Trier par</span>
               <select
                 value={triParents.cle}
-                onChange={(e) => setTriParents({ cle: e.target.value, sens: 'desc' })}
+                onChange={(e) => setTriParents({
+                  cle: e.target.value,
+                  // Les noms se lisent de A à Z ; le reste, du plus grand au plus petit.
+                  sens: ['prenom', 'nom'].includes(e.target.value) ? 'asc' : 'desc',
+                })}
               >
                 <option value="inscription">Date d’inscription</option>
+                <option value="prenom">Prénom</option>
+                <option value="nom">Nom</option>
                 <option value="role">Type d’utilisateur</option>
                 <option value="connexion">Dernière connexion</option>
                 <option value="activite">Dernière activité</option>
@@ -2235,8 +2262,20 @@ export default function Admin() {
                 ))}
               </select>
             </label>
-            {etatFiltre && (
-              <span className={`filtres__compteur etat-compte etat-compte--${etatFiltre}`} role="status">
+            <label className="filtres__tri">
+              <span>Forfait</span>
+              <select value={formuleFiltre} onChange={(e) => setFormuleFiltre(e.target.value)} aria-label="Forfait">
+                <option value="">Tous les forfaits ({parents.length})</option>
+                {formulesPresentes.map((f) => (
+                  <option key={f} value={f}>{f} ({nombreParFormule[f]})</option>
+                ))}
+                {nombreParFormule[SANS_FORFAIT] > 0 && (
+                  <option value={SANS_FORFAIT}>Sans forfait ({nombreParFormule[SANS_FORFAIT]})</option>
+                )}
+              </select>
+            </label>
+            {(etatFiltre || formuleFiltre) && (
+              <span className={`filtres__compteur etat-compte etat-compte--${etatFiltre || 'actif'}`} role="status">
                 {parentsTries.length} parent{parentsTries.length > 1 ? 's' : ''}
               </span>
             )}
@@ -2645,9 +2684,9 @@ export default function Admin() {
                     </td>
                   </tr>
                 ))}
-                {etatFiltre && parentsTries.length === 0 && (
+                {(etatFiltre || formuleFiltre) && parentsTries.length === 0 && (
                   <tr>
-                    <td colSpan={99} className="conso__vide">Aucun parent dans cet état.</td>
+                    <td colSpan={99} className="conso__vide">Aucun parent ne correspond à ces filtres.</td>
                   </tr>
                 )}
               </tbody>
