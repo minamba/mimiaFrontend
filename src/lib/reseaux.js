@@ -275,3 +275,30 @@ export function secondes(ms) {
 export function libelleType(type) {
   return { reel: 'Reel', post: 'Post', carrousel: 'Carrousel', story: 'Story' }[type] ?? type ?? '—';
 }
+
+/**
+ * EN DIRECT (08/12/2026, Min's 5706) : la ligne sous le titre d'un onglet après le clic.
+ * direct / cache → « En direct · il y a X s » ; repli → « Relevé du JJ/MM HHhMM » (heure de Paris) + la raison.
+ */
+export function texteLive(live, maintenant = new Date()) {
+  if (!live) return { etat: 'chargement', texte: 'Lecture en direct…' };
+  if (live.etat === 'erreur') return { etat: 'repli', texte: 'Lecture en direct impossible pour l’instant · chiffres du dernier relevé.' };
+  const d = live.dernierReleve ? new Date(live.dernierReleve) : null;
+  const valide = d && !Number.isNaN(d.getTime());
+  if ((live.etat === 'direct' || live.etat === 'cache') && valide) {
+    const s = Math.max(0, Math.round((maintenant.getTime() - d.getTime()) / 1000));
+    const ilYa = s < 60 ? `il y a ${s} s` : `il y a ${Math.floor(s / 60)} min`;
+    return { etat: 'direct', texte: `En direct · ${ilYa}` };
+  }
+  let quand = '';
+  if (valide) {
+    const p = partiesParis(d);
+    quand = `Relevé du ${p.j}/${p.m} ${p.h}h${p.mi}`;
+  }
+  const raison = live.raison ? ` (${live.raison.replace(/\.$/, '')})` : '';
+  return { etat: 'repli', texte: `${quand || 'Aucun relevé'} · direct indisponible${raison}.` };
+}
+
+/** Le survol d'un « – » qui vient d'une permission non accordée (et non d'une mesure vraiment nulle). */
+export const PERMISSION_INSIGHTS_IG = 'Permission manquante : instagram_manage_insights (statistiques Instagram non autorisées)';
+export const PERMISSION_YT_N2 = 'Permission manquante : YouTube Analytics (statistiques détaillées, niveau 2)';

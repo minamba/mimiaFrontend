@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Graphique from './Graphique';
 import { getYoutube } from '../lib/api/reseauxApi';
-import { entier as entierReseaux, etatReleve, gainsDuJour } from '../lib/reseaux';
+import { entier as entierReseaux, etatReleve, gainsDuJour, PERMISSION_YT_N2 } from '../lib/reseaux';
+import { BandeauLive, useLive } from './ReseauxLive';
 import {
   abonnesYoutube, analytiquePeriode, decimal, dureeVideo, jjmm, jourParis, libelleSource, resumeAnalytiqueVideo, serieAbonnes,
   gainsVideos, joursDeReleve, serieReleves, serieVuesChaine, vuesPeriode,
@@ -9,8 +10,8 @@ import {
 
 /**
  * L'ONGLET « YOUTUBE » d'Admin › Réseaux sociaux (08/12/2026, demande de Min's 5335-5336, niveaux 1 et 2 validés).
- * Même style que l'onglet Instagram. Les chiffres viennent du relevé automatique (VPS des agents) : l'écran ne lit que
- * la base, il n'appelle jamais YouTube. Niveau 2 (YouTube Analytics) absent → « – » et un bandeau discret, jamais d'erreur.
+ * Même style que l'onglet Instagram. Les chiffres viennent du relevé automatique (VPS des agents) et, depuis le 08/12
+ * (Min's 5706), d'une lecture EN DIRECT faite par le site à l'ouverture de l'onglet (useLive). Niveau 2 (YouTube Analytics) absent → « – » et un bandeau discret, jamais d'erreur.
  */
 
 const FILTRES = [
@@ -69,13 +70,11 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
   const [tri, setTri] = useState({ cle: 'publieLe', sens: -1 });
   const [ouverte, setOuverte] = useState(null);
 
-  useEffect(() => {
-    let actif = true;
-    getYoutube()
-      .then(({ data }) => { if (actif) setDonnees(data); })
-      .catch((e) => { if (actif) setErreur(e?.response?.data?.message ?? 'Les chiffres YouTube n’ont pas pu être chargés.'); });
-    return () => { actif = false; };
-  }, []);
+  const charger = useCallback(() => getYoutube()
+    .then(({ data }) => { setDonnees(data); setErreur(''); })
+    .catch((e) => setErreur(e?.response?.data?.message ?? 'Les chiffres YouTube n’ont pas pu être chargés.')), []);
+  useEffect(() => { charger(); }, [charger]);
+  const live = useLive('youtube', charger);
 
   const niveau2 = Boolean(donnees?.niveau2);
   const lignes = useMemo(() => (donnees?.videos ?? []).map((v) => {
@@ -130,6 +129,7 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
 
   return (
     <div className="reseaux__pubs reseaux__youtube">
+      <BandeauLive {...live} />
       {erreur && <div className="alert">{erreur}</div>}
       {donnees && !niveau2 && (
         <p className="reseaux__niveau2" role="note">Statistiques détaillées YouTube pas encore autorisées : minutes regardées, % moyen vu, abonnés par vidéo et sources de vues s’afficheront dès qu’elles le seront.</p>
@@ -223,7 +223,9 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
                       <td key={c.cle} data-col={`yt-${c.cle}`} className="reseaux__nombre">
                         {c.cle === 'type'
                           ? <span className={`reseaux__type reseaux__type--yt-${l.type}`}>{c.rendu(l)}</span>
-                          : c.rendu(l)}
+                          : c.n2 && !niveau2
+                            ? <span className="reseaux__permission" title={PERMISSION_YT_N2} aria-label={`${c.rendu(l)} — ${PERMISSION_YT_N2}`}>{c.rendu(l)}</span>
+                            : c.rendu(l)}
                       </td>
                     ))}
                   </tr>

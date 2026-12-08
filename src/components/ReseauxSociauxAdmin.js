@@ -3,10 +3,11 @@ import Onglets from './Onglets';
 import Graphique from './Graphique';
 import CalendrierPublications from './CalendrierPublications';
 import ReseauxYoutube from './ReseauxYoutube';
+import { BandeauLive, useLive } from './ReseauxLive';
 import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
   MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
-  libelleStatut, libelleType, lienGestionnaire, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
+  libelleStatut, libelleType, lienGestionnaire, PERMISSION_INSIGHTS_IG, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
   textePastille, texteReleveDuJour, totaliserPub, totaliserPubs,
 } from '../lib/reseaux';
 import './reseauxSociaux.css';
@@ -15,8 +16,8 @@ import './reseauxSociaux.css';
  * L'ONGLET « RÉSEAUX SOCIAUX » — demande de Min's (Telegram 5082), plan validé le 07/12/2026 (5087).
  * Lot 1 : Pubs Meta (5 tuiles, tableau par pub, courbe par pub). Lot 2 : pastilles d'Othman, filtre par campagne,
  * Instagram (publications, gain du jour, abonnés). Calendrier des publications (lot 3).
- * X : grisé « Bientôt ». Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) :
- * l'écran ne lit que la base, il n'appelle jamais Meta.
+ * X : grisé « Bientôt ». Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) ET, depuis le
+ * 08/12 (Min's 5706), d'une lecture EN DIRECT faite par le site à l'ouverture de l'onglet (useLive, ReseauxLive.js).
  */
 export default function ReseauxSociauxAdmin() {
   const [sousOnglet, setSousOnglet] = useState('pubs_meta');
@@ -171,6 +172,7 @@ function PubsMeta() {
   }, [du, au]);
 
   useEffect(() => { charger(); }, [charger]);
+  const live = useLive('meta_ads', charger);
 
   // Une ligne par pub ; une pub sans aucun jour sur la période reste listée (à 0) si elle est active,
   // pour qu'on la voie, mais n'entre dans les totaux qu'avec ses jours (cas 8 : totaux = somme des lignes).
@@ -219,6 +221,7 @@ function PubsMeta() {
 
   return (
     <div className="reseaux__pubs">
+      <BandeauLive {...live} />
       <div className="reseaux__periode" role="group" aria-label="Période">
         {PERIODES.map((p) => (
           <button
@@ -435,19 +438,24 @@ const COLONNES_INSTA = [
   { cle: 'tauxPassage', libelle: 'Taux de passage', valeur: (l) => l.totaux.tauxPassage, rendu: (l) => pourcent(l.totaux.tauxPassage) },
 ];
 
+/** Mesures qu'Instagram ne donne qu'avec le droit insights (j'aime et commentaires sont publics). */
+const MESURES_INSIGHTS_IG = ['vues', 'portee', 'enregistrements', 'partages', 'dureeMoyenneVueMs', 'tauxPassage'];
+
+/** « – » dû au droit instagram_manage_insights manquant (et non à une mesure vide) → survol explicatif. */
+export const permissionManquanteIg = (l, cle) => l.insights === 'droit_manquant'
+  && MESURES_INSIGHTS_IG.includes(cle) && (l.totaux?.[cle] === null || l.totaux?.[cle] === undefined);
+
 function Instagram() {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState('');
   const [tri, setTri] = useState({ cle: 'publieLe', sens: -1 });
   const [ouverte, setOuverte] = useState(null);
 
-  useEffect(() => {
-    let actif = true;
-    getInstagram()
-      .then(({ data }) => { if (actif) setDonnees(data); })
-      .catch((e) => { if (actif) setErreur(e?.response?.data?.message ?? 'Les chiffres Instagram n’ont pas pu être chargés.'); });
-    return () => { actif = false; };
-  }, []);
+  const charger = useCallback(() => getInstagram()
+    .then(({ data }) => { setDonnees(data); setErreur(''); })
+    .catch((e) => setErreur(e?.response?.data?.message ?? 'Les chiffres Instagram n’ont pas pu être chargés.')), []);
+  useEffect(() => { charger(); }, [charger]);
+  const live = useLive('instagram', charger);
 
   const lignes = useMemo(() => (donnees?.publications ?? []).map((p) => ({ ...p, totaux: derniersTotaux(p.jours) })), [donnees]);
   const trier = (cle) => setTri((t) => (t.cle === cle ? { cle, sens: -t.sens } : { cle, sens: cle === 'type' ? 1 : -1 }));
@@ -500,7 +508,9 @@ function Instagram() {
                 <td key={c.cle} data-col={c.cle} className="reseaux__nombre">
                   {c.cle === 'type'
                     ? <span className={`reseaux__type reseaux__type--${l.type}`}>{c.rendu(l)}</span>
-                    : c.rendu(l)}
+                    : permissionManquanteIg(l, c.cle)
+                      ? <span className="reseaux__permission" title={PERMISSION_INSIGHTS_IG} aria-label={`${c.rendu(l)} — ${PERMISSION_INSIGHTS_IG}`}>{c.rendu(l)}</span>
+                      : c.rendu(l)}
                 </td>
               ))}
               <td>
@@ -515,6 +525,7 @@ function Instagram() {
 
   return (
     <div className="reseaux__pubs">
+      <BandeauLive {...live} />
       {erreur && <div className="alert">{erreur}</div>}
       <div className="stats reseaux__tuiles">
         <TuileTexte libelle="Compte" valeur={compte?.nom ?? '—'} />

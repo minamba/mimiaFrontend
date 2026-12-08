@@ -18,3 +18,10 @@ export const importerCalendrier = (csv) => httpClient.post('/admin/reseaux/calen
 
 /** YouTube (08/12/2026) : la chaîne, ses vidéos (totaux cumulés) et, si autorisé, les statistiques détaillées (niveau 2). */
 export const getYoutube = () => httpClient.get('/admin/reseaux/youtube');
+
+/**
+ * EN DIRECT (08/12/2026, Min's 5706) : demande au site de lire tout de suite la plateforme (instagram | youtube | meta_ads).
+ * Réponse { etat: direct|cache|repli, raison, dernierReleve }. `forcer` = bouton « Actualiser » (passe le cache de 90 s).
+ */
+export const actualiserLive = (reseau, forcer = false) =>
+  httpClient.post(`/admin/reseaux/${reseau}/live`, null, { params: { forcer: forcer || undefined }, timeout: 15000 });

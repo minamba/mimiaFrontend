@@ -396,3 +396,13 @@
   .reseaux__tuiles--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reseaux__tuiles--6 .stat--chaine-yt .stat__valeur { font-size: 17px; } /* « @mimiafr-y1w » entier à 390 px */
 }
+
+/* EN DIRECT AU CLIC (08/12/2026, Min's 5706) */
+.reseaux__live { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--encre-douce); }
+.reseaux__live-point { width: 9px; height: 9px; border-radius: 50%; background: #9aa0a6; flex: none; }
+.reseaux__live--direct .reseaux__live-point { background: #1e8e3e; box-shadow: 0 0 0 3px rgba(30, 142, 62, .18); }
+.reseaux__live--direct .reseaux__live-texte { color: #1e7a37; font-weight: 600; }
+.reseaux__live--repli .reseaux__live-point { background: #e37400; }
+.reseaux__live-texte { flex: 1 1 auto; min-width: 0; }
+.reseaux__live-bouton { margin-left: auto; }
+.reseaux__permission { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
