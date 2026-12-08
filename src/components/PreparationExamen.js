@@ -123,7 +123,10 @@ function IconeCalendrier() {
  * la prochaine épreuve, et le compte à rebours jusqu'à elle. Rien tant qu'aucune date n'est validée.
  */
 export function BandeauSession({ epreuves }) {
-  const datees = (epreuves ?? []).filter((e) => jourLocal(e.dateOfficielle?.dateEpreuve));
+  // LES ÉPREUVES PONCTUELLES N'ENTRENT PAS DANS LA SESSION — tâche 2150 (08/12/2026) : leurs dates (bac pro : maths,
+  // physique-chimie, LVA, 24 mai – 4 juin) ne valent que pour les candidats libres, Cned… ; les scolaires sont en CCF.
+  // Sinon le début de session, la prochaine épreuve et le J-x changeaient pour tous.
+  const datees = (epreuves ?? []).filter((e) => !e.ponctuelle && jourLocal(e.dateOfficielle?.dateEpreuve));
   const etendue = etendueSession(datees.map((e) => e.dateOfficielle));
   if (!etendue) return null;
 
@@ -193,6 +196,13 @@ export function EpreuveCarte({ epreuve, eleveId, onPreparer, illustre = false })
       </Link>
 
       {epreuve.dateOfficielle && <DateOfficielle date={epreuve.dateOfficielle} />}
+
+      {/* Tâche 2150 : sur la carte même, à qui s'adressent ces dates (Min's : oui aux cartes AVEC une mention claire). */}
+      {epreuve.ponctuelle && (
+        <p className="epreuve-carte__ponctuelle">
+          Candidats en épreuve ponctuelle seulement — au lycée : contrôle en cours de formation
+        </p>
+      )}
 
       <BarrePreparation pourcent={epreuve.pourcent} compact />
 
@@ -269,7 +279,7 @@ export default function PreparationExamen({ eleveId, examen, onPreparer }) {
             {/* LES DATES OFFICIELLES QUAND ON LES A (25/11/2026) : elles vont dans le bandeau de la session, et la phrase
                 se simplifie (maquette de Camara). Sans date validée, le mois de la session, comme avant. */}
             <p>
-              {etendueSession((examen.epreuves ?? []).map((e) => e.dateOfficielle))
+              {etendueSession((examen.epreuves ?? []).filter((e) => !e.ponctuelle).map((e) => e.dateOfficielle))
                 ? 'Tes épreuves écrites et ton avancement matière par matière.'
                 : `Juin ${examen.session} : les épreuves écrites, et où tu en es dans chacune.`}
             </p>

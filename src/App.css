@@ -25040,6 +25040,15 @@ html.defilement-bloque body {
   .session-bandeau__centre { flex-basis: 100%; order: -1; }
 }
 
+/* Tâche 2150 : épreuve ponctuelle (bac pro) — à qui s'adressent les dates, sur la carte même. */
+.epreuve-carte__ponctuelle {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #8a5a00;
+  font-weight: 600;
+}
+
 .epreuve-carte__matieres {
   list-style: none;
   margin: 10px 0 0;
