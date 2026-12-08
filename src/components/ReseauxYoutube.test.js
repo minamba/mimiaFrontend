@@ -2,7 +2,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import ReseauxYoutube from './ReseauxYoutube';
 import { getYoutube } from '../lib/api/reseauxApi';
 import {
-  abonnesYoutube, analytiquePeriode, dureeVideo, libelleSource, reculer, resumeAnalytiqueVideo, serieAbonnes, serieVuesChaine, vuesPeriode,
+  abonnesYoutube, analytiquePeriode, dureeVideo, libelleSource, reculer, resumeAnalytiqueVideo, serieAbonnes, serieReleves, serieVuesChaine, vuesPeriode,
 } from '../lib/youtube';
 
 jest.mock('../lib/api/reseauxApi', () => ({ getYoutube: jest.fn() }));
@@ -100,19 +100,20 @@ test('#7 sans niveau 2 : vues 7/30 j = écart du TOTAL de la chaîne (vieilles v
   // un seul total connu → repli sur le calcul par vidéo
   const un = { ...d, comptes: [{ ...d.comptes[0], jours: [{ jour: '2026-12-08', abonnes: 15, vuesTotales: 1600 }] }] };
   expect(vuesPeriode(un, 7, AUJ)).toMatchObject({ valeur: 80, source: 'videos' });
-  // la courbe suit le même total : barres aux jours de relevé, axe du 21/11 au 08/12 (un point par jour)
-  const s = serieVuesChaine(d, null, AUJ);
-  expect(s).toMatchObject({ mode: 'releves', du: '2026-11-21', au: '2026-12-08', releves: 2 });
-  expect(s.points).toHaveLength(18);
+  // la courbe suit le même total : barres aux jours de relevé, axe du 20/11 (1er relevé, point de départ) au 08/12
+  const s = serieVuesChaine(d, AUJ);
+  expect(s).toMatchObject({ mode: 'releves', du: '2026-11-20', au: '2026-12-08', releves: 5 });
+  expect(s.points).toHaveLength(19);
+  expect(s.points[0]).toEqual({ jour: '2026-11-20', vues: 0 });
   expect(s.points.find((p) => p.jour === '2026-12-01').vues).toBe(400);
   expect(s.points.reduce((t, p) => t + p.vues, 0)).toBe(600);
 });
 
 test('#3 courbes sans niveau 2 : axe proportionnel au temps, une barre = écart depuis le relevé précédent', () => {
   const gains = { '2026-12-01': 50, '2026-12-07': 10, '2026-12-08': 70 };
-  const s = serieVuesChaine(sansNiveau2, { gains, premier: '2026-11-25' }, AUJ);
-  expect(s).toMatchObject({ mode: 'releves', du: '2026-11-26', au: '2026-12-08', releves: 3 });
-  expect(s.points).toHaveLength(13); // 13 jours calendaires, pas 3 barres serrées
+  const s = serieReleves({ gains, premier: '2026-11-25' });
+  expect(s).toMatchObject({ mode: 'releves', du: '2026-11-25', au: '2026-12-08', releves: 4 });
+  expect(s.points).toHaveLength(14); // 14 jours calendaires, pas 4 barres serrées
   expect(s.points.find((p) => p.jour === '2026-12-03').vues).toBe(0);
   const a = serieAbonnes(sansNiveau2.comptes[0].jours);
   expect(a).toMatchObject({ du: '2026-11-20', au: '2026-12-08', releves: 3 });
@@ -120,7 +121,7 @@ test('#3 courbes sans niveau 2 : axe proportionnel au temps, une barre = écart 
   expect(a.points.find((p) => p.jour === '2026-11-30').abonnes).toBe(10); // dernier nombre connu
   expect(a.points.find((p) => p.jour === '2026-12-01').abonnes).toBe(12);
   // niveau 2 : jour par jour jusqu'au dernier jour publié
-  expect(serieVuesChaine(avecNiveau2, null, AUJ)).toMatchObject({ mode: 'jour', au: '2026-12-07' });
+  expect(serieVuesChaine(avecNiveau2, AUJ)).toMatchObject({ mode: 'jour', au: '2026-12-07' });
 });
 
 test('sans niveau 2 : tuiles, tableau, « – » et bandeau discret (pas d’erreur rouge)', async () => {
@@ -140,7 +141,7 @@ test('sans niveau 2 : tuiles, tableau, « – » et bandeau discret (pas d’err
   // #3 : pas de « jour par jour » sans niveau 2, la période des relevés est dite
   expect(screen.queryByText('Vues de la chaîne jour par jour')).toBeNull();
   expect(screen.getByText('Vues de la chaîne entre deux relevés')).toBeInTheDocument();
-  expect(screen.getByText(/3 relevés du 26\/11 au 08\/12/)).toBeInTheDocument();
+  expect(screen.getByText(/4 relevés du 25\/11 au 08\/12/)).toBeInTheDocument();
   expect(screen.getByText(/3 relevés du 20\/11 au 08\/12/)).toBeInTheDocument();
   // #8 : aucun tiret long ni signe moins dans l'onglet
   expect(document.body.textContent).not.toMatch(/[—−]/);

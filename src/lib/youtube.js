@@ -42,15 +42,89 @@ export function dernierJourAnalytique(donnees, aujourdhui = jourParis()) {
 /** Les relevés de la chaîne qui portent le total de ses vues (`vuesTotales`, niveau 1), du plus ancien au plus récent. */
 const totauxChaine = (donnees) => (donnees?.comptes?.[0]?.jours ?? []).filter((j) => estNombre(j.vuesTotales)).sort((a, b) => (a.jour < b.jour ? -1 : 1));
 
+/** Les jours de relevé (niveau 1) de la chaîne et des vidéos, triés, sans doublon. */
+export function joursDeReleve(donnees) {
+  const jours = new Set((donnees?.comptes?.[0]?.jours ?? []).map((j) => j.jour));
+  for (const v of donnees?.videos ?? []) for (const j of v.jours ?? []) if (estNombre(j.vues)) jours.add(j.jour);
+  return [...jours].filter(Boolean).sort();
+}
+
+/**
+ * Vues gagnées par les vidéos, par jour de relevé : écart depuis le relevé précédent de la vidéo. À son 1er relevé, une
+ * vidéo publiée depuis le passage précédent (ou le jour même du 1er passage) compte en entier ; une vidéo plus ancienne
+ * sert seulement de point de départ. `joursReleves` = tous les passages (pour savoir si la vidéo existait au précédent).
+ * Renvoie { gains: { jour: vues }, premier, anciennes } (anciennes = une vidéo dont les vues d'avant le 1er relevé
+ * ne sont pas comptées).
+ */
+export function gainsVideos(videos, joursReleves = []) {
+  const gains = {};
+  let premier = null;
+  let anciennes = false;
+  for (const v of videos ?? []) {
+    const jours = (v.jours ?? []).filter((j) => estNombre(j.vues)).sort((a, b) => (a.jour < b.jour ? -1 : 1));
+    let precedent = null;
+    for (const j of jours) {
+      const total = Number(j.vues);
+      if (!premier || j.jour < premier) premier = j.jour;
+      let gain = null;
+      if (precedent !== null) gain = Math.max(0, total - precedent);
+      else {
+        const passageAvant = [...joursReleves].reverse().find((x) => x < j.jour) ?? null;
+        if (v.jourPublication && v.jourPublication >= (passageAvant ?? j.jour)) gain = total;
+        else anciennes = true;
+      }
+      if (gain !== null) gains[j.jour] = (gains[j.jour] ?? 0) + gain;
+      precedent = total;
+    }
+  }
+  return { gains, premier, anciennes };
+}
+
+/**
+ * RÈGLE DU MAXIMUM (contrôle Omar du 08/12, v2) : deux mesures, qui sous-estiment toutes deux les vraies vues, des vues
+ * gagnées depuis le 1er relevé :
+ * - l'écart du TOTAL de la chaîne (`vuesTotales`, vieilles vidéos comprises, mais YouTube y compte les Shorts en retard
+ *   ou pas du tout : 0 alors que le Short en a 48) ;
+ * - la somme des vues gagnées par les vidéos relevées.
+ * À chaque relevé, le cumul retenu = max(cumul chaîne, cumul vidéos) ; la barre du jour = cumul retenu − cumul retenu au
+ * relevé précédent. Rien n'est compté deux fois (le retard de la chaîne rattrapé ensuite ne se rajoute pas aux vidéos).
+ * Renvoie { gains: { jour: vues }, premier, source ('chaine' | 'videos' | 'mixte' | null), anciennes }.
+ */
+export function gainsParReleve(donnees) {
+  const joursReleves = joursDeReleve(donnees);
+  const gv = gainsVideos(donnees?.videos, joursReleves);
+  const totaux = totauxChaine(donnees);
+  const chaine = totaux.length >= 2 ? Object.fromEntries(totaux.map((t) => [t.jour, Number(t.vuesTotales)])) : {};
+  const base = totaux.length >= 2 ? Number(totaux[0].vuesTotales) : 0;
+  const premier = [gv.premier, totaux.length >= 2 ? totaux[0].jour : null].filter(Boolean).sort()[0] ?? null;
+  const jours = [...new Set([...Object.keys(gv.gains), ...Object.keys(chaine)])].sort();
+  const gains = {};
+  let cumulVideos = 0;
+  let cumulChaine = 0;
+  let retenu = 0;
+  const sources = new Set();
+  for (const jour of jours) {
+    cumulVideos += gv.gains[jour] ?? 0;
+    if (chaine[jour] !== undefined) cumulChaine = Math.max(cumulChaine, chaine[jour] - base);
+    const nouveau = Math.max(retenu, cumulChaine, cumulVideos);
+    gains[jour] = nouveau - retenu;
+    if (gains[jour] > 0) sources.add(cumulChaine > cumulVideos ? 'chaine' : 'videos');
+    retenu = nouveau;
+  }
+  // la chaîne avait déjà des vues au 1er relevé que les vidéos relevées n'expliquent pas → vieilles vues non comptées
+  const anciennesChaine = totaux.length >= 2 && base > (gv.gains[totaux[0].jour] ?? 0);
+  const source = sources.size === 0 ? (totaux.length >= 2 ? 'chaine' : 'videos') : sources.size === 2 ? 'mixte' : [...sources][0];
+  return { gains, premier, source, anciennes: gv.anciennes || anciennesChaine };
+}
+
 /**
  * Vues d'une période de n jours.
  * - Niveau 2 : somme des vues du jour de la chaîne sur les n derniers jours DISPONIBLES (fin = `jusquAu`, 2-3 j avant
  *   aujourd'hui).
- * - Sans niveau 2, avec le total de la chaîne (`vuesTotales`, contrôle Omar #7) : dernier total − total du dernier relevé fait
- *   au plus tard il y a n jours (vieilles vidéos comprises) ; sans relevé assez vieux, depuis le 1er relevé (« depuis le »).
- * - Repli (pas 2 relevés du total) : pour chaque vidéo, dernier total − total du dernier relevé fait au plus tard il y a
- *   n jours. Une vidéo publiée dans la période compte en entier ; une vidéo plus ancienne sans relevé assez vieux part de
- *   son 1er relevé, et la tuile dit alors « depuis le JJ/MM ».
+ * - Sans niveau 2 : somme des barres de `gainsParReleve` (règle du maximum chaîne / vidéos) des relevés faits APRÈS le
+ *   relevé de départ (dernier relevé fait au plus tard il y a n jours). Sans relevé assez vieux, on part du 1er relevé :
+ *   une vidéo publiée depuis compte en entier, et s'il reste des vues d'avant le 1er relevé non comptées, la tuile dit
+ *   « depuis le JJ/MM ».
  * Renvoie { valeur, depuis, analytique, jusquAu, source } ; valeur null s'il n'y a rien à compter.
  */
 export function vuesPeriode(donnees, n, aujourdhui = jourParis()) {
@@ -60,69 +134,45 @@ export function vuesPeriode(donnees, n, aujourdhui = jourParis()) {
     const jours = donnees.comptes[0].analytique.filter((j) => j.jour >= debutN2 && j.jour <= fin && estNombre(j.vues));
     return { valeur: jours.reduce((s, j) => s + Number(j.vues), 0), depuis: null, analytique: true, jusquAu: fin, source: 'analytique' };
   }
-  const debut = reculer(aujourdhui, n - 1); // 1er jour compté
-  const reference = reculer(aujourdhui, n); // relevé de départ (fin de journée la veille du 1er jour)
-  const totaux = totauxChaine(donnees);
-  if (totaux.length >= 2) {
-    const dernier = Number(totaux[totaux.length - 1].vuesTotales);
-    const avant = [...totaux].reverse().find((j) => j.jour <= reference);
-    const depart = avant ?? totaux[0];
-    return {
-      valeur: Math.max(0, dernier - Number(depart.vuesTotales)), depuis: avant ? null : depart.jour, analytique: false, jusquAu: null, source: 'chaine',
-    };
-  }
-  let total = null;
-  let depuis = null;
-  for (const v of donnees?.videos ?? []) {
-    const jours = (v.jours ?? []).filter((j) => estNombre(j.vues));
-    if (jours.length === 0) continue;
-    const dernier = Number(jours[jours.length - 1].vues);
-    const avant = [...jours].reverse().find((j) => j.jour <= reference);
-    let gain;
-    if (avant) gain = dernier - Number(avant.vues);
-    else if (v.jourPublication && v.jourPublication >= debut) gain = dernier;
-    else {
-      gain = dernier - Number(jours[0].vues);
-      if (!depuis || jours[0].jour < depuis) depuis = jours[0].jour;
-    }
-    total = (total ?? 0) + Math.max(0, gain);
-  }
-  return { valeur: total, depuis, analytique: false, jusquAu: null, source: 'videos' };
+  const reference = reculer(aujourdhui, n); // relevé de départ (fin de journée la veille du 1er jour compté)
+  const { gains, premier, source, anciennes } = gainsParReleve(donnees);
+  if (!premier) return { valeur: null, depuis: null, analytique: false, jusquAu: null, source };
+  const valeur = Object.entries(gains).filter(([jour]) => jour > reference && jour <= aujourdhui).reduce((s, [, g]) => s + g, 0);
+  const depuis = premier > reference && anciennes ? premier : null;
+  return { valeur, depuis, analytique: false, jusquAu: null, source };
 }
 
 /**
- * La courbe « vues de la chaîne » (contrôle Omar #3). Axe des dates PROPORTIONNEL au temps : un point par jour calendaire.
- * - Niveau 2 : les vues de chaque jour (YouTube Analytics) → mode 'jour'.
- * - Sinon : une barre au jour de chaque relevé = vues gagnées DEPUIS LE RELEVÉ PRÉCÉDENT (total de la chaîne, sinon somme
- *   des vidéos) ; les jours sans relevé valent 0 → mode 'releves'. L'axe part du lendemain du 1er relevé : le total de la
- *   courbe couvre exactement les jours affichés.
- * Renvoie { mode, points: [{ jour, vues }], du, au, releves } (points vide s'il n'y a rien à tracer).
+ * Une série « vues gagnées entre deux relevés » sur un axe PROPORTIONNEL au temps (contrôle Omar #3) : un point par jour
+ * calendaire, du jour du 1er relevé (sa barre = vues des vidéos publiées depuis le passage précédent, souvent 0) au
+ * dernier ; 0 les jours sans relevé. Dès le 2e relevé, il y a donc 2 points (contrôle Omar du 08/12, défaut 1).
+ * Renvoie { mode: 'releves', points: [{ jour, vues }], du, au, releves } (points vide s'il n'y a aucun relevé).
  */
-export function serieVuesChaine(donnees, gainsVideos, aujourdhui = jourParis()) {
+export function serieReleves({ gains = {}, premier = null } = {}, joursReleves = null) {
+  const jours = Object.keys(gains).sort();
+  const du = [premier, jours[0]].filter(Boolean).sort()[0] ?? null;
+  if (!du) return { mode: 'releves', points: [], du: null, au: null, releves: 0 };
+  const au = jours.length > 0 && jours[jours.length - 1] > du ? jours[jours.length - 1] : du;
+  const points = [];
+  for (let j = du; j <= au; j = reculer(j, -1)) points.push({ jour: j, vues: gains[j] ?? 0 });
+  const releves = new Set([du, ...jours, ...(joursReleves ?? []).filter((j) => j >= du && j <= au)]).size;
+  return { mode: 'releves', points, du, au, releves };
+}
+
+/**
+ * La courbe « vues de la chaîne » (contrôle Omar #3).
+ * - Niveau 2 : les vues de chaque jour (YouTube Analytics) → mode 'jour'.
+ * - Sinon : une barre au jour de chaque relevé = vues gagnées depuis le relevé précédent, règle du maximum
+ *   (`gainsParReleve`) → mode 'releves'.
+ */
+export function serieVuesChaine(donnees, aujourdhui = jourParis()) {
   const fin = dernierJourAnalytique(donnees, aujourdhui);
   if (fin) {
     const points = donnees.comptes[0].analytique.filter((j) => estNombre(j.vues) && j.jour <= fin)
       .map((j) => ({ jour: j.jour, vues: Number(j.vues) })).sort((a, b) => (a.jour < b.jour ? -1 : 1));
     return { mode: 'jour', points, du: points[0]?.jour ?? null, au: fin, releves: null };
   }
-  // gains par jour de relevé + jour du relevé de départ
-  let gains = {};
-  let premier = null;
-  const totaux = totauxChaine(donnees);
-  if (totaux.length >= 2) {
-    premier = totaux[0].jour;
-    for (let i = 1; i < totaux.length; i += 1) gains[totaux[i].jour] = Math.max(0, Number(totaux[i].vuesTotales) - Number(totaux[i - 1].vuesTotales));
-  } else {
-    gains = { ...(gainsVideos?.gains ?? {}) };
-    premier = gainsVideos?.premier ?? null;
-  }
-  const jours = Object.keys(gains).sort();
-  if (jours.length === 0) return { mode: 'releves', points: [], du: null, au: null, releves: 0 };
-  const du = premier && premier < jours[0] ? reculer(premier, -1) : jours[0];
-  const au = jours[jours.length - 1];
-  const points = [];
-  for (let j = du; j <= au; j = reculer(j, -1)) points.push({ jour: j, vues: gains[j] ?? 0 });
-  return { mode: 'releves', points, du, au, releves: jours.length };
+  return serieReleves(gainsParReleve(donnees), joursDeReleve(donnees));
 }
 
 /**

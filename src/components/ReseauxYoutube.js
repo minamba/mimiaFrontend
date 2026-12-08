@@ -4,7 +4,7 @@ import { getYoutube } from '../lib/api/reseauxApi';
 import { entier as entierReseaux, etatReleve, gainsDuJour } from '../lib/reseaux';
 import {
   abonnesYoutube, analytiquePeriode, decimal, dureeVideo, jjmm, jourParis, libelleSource, resumeAnalytiqueVideo, serieAbonnes,
-  serieVuesChaine, vuesPeriode,
+  gainsVideos, joursDeReleve, serieReleves, serieVuesChaine, vuesPeriode,
 } from '../lib/youtube';
 
 /**
@@ -109,18 +109,9 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
   const video = lignes.find((l) => l.id === ouverte) ?? null;
 
   // #3 : courbe des vues de la chaîne. Niveau 2 = vues de chaque jour ; sinon une barre par relevé = vues gagnées depuis
-  // le relevé précédent (total de la chaîne, repli : somme des vidéos), sur un axe d'un point par jour calendaire.
-  const serieVues = useMemo(() => {
-    const gains = {};
-    let premier = null;
-    for (const l of lignes) {
-      for (const g of gainsDuJour(l.jours, 'vues', l.jourPublication)) {
-        if (g.total !== null && (!premier || g.jour < premier)) premier = g.jour;
-        if (g.gain !== null) gains[g.jour] = (gains[g.jour] ?? 0) + g.gain;
-      }
-    }
-    return serieVuesChaine(donnees, { gains, premier }, aujourdhui);
-  }, [donnees, lignes, aujourdhui]);
+  // le relevé précédent (règle du maximum chaîne / vidéos, v2 du 08/12), sur un axe d'un point par jour calendaire.
+  const serieVues = useMemo(() => serieVuesChaine(donnees, aujourdhui), [donnees, aujourdhui]);
+  const joursReleves = useMemo(() => joursDeReleve(donnees), [donnees]);
   const vuesParJour = serieVues.points.map((p) => ({ periode: `${p.jour}T12:00:00`, vues: p.vues }));
   const serieAbo = serieAbonnes(compte?.jours);
   const abonnesParJour = serieAbo.points.map((p) => ({ periode: `${p.jour}T12:00:00`, abonnes: p.abonnes }));
@@ -174,7 +165,7 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
       ) : (
         <Graphique
           titre="Vues de la chaîne entre deux relevés"
-          description={`${serieVues.releves} relevé${serieVues.releves > 1 ? 's' : ''} du ${jjmm(serieVues.du)} au ${jjmm(serieVues.au)} : chaque barre = vues gagnées depuis le relevé précédent ; 0 les jours sans relevé.`}
+          description={`${serieVues.releves} relevé${serieVues.releves > 1 ? 's' : ''} du ${jjmm(serieVues.du)} au ${jjmm(serieVues.au)} : chaque barre = vues gagnées depuis le relevé précédent (au 1er relevé, seules les vidéos nouvelles comptent) ; 0 les jours sans relevé.`}
           granularite="jour" type="barres" agregat="somme" series={[{ cle: 'vues', nom: 'Vues' }]} donnees={vuesParJour}
         />
       ))}
@@ -243,7 +234,7 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
         </>
       )}
 
-      {video && <DetailVideo video={video} niveau2={niveau2} />}
+      {video && <DetailVideo video={video} niveau2={niveau2} joursReleves={joursReleves} />}
 
       <p className={`reseaux__releve${releve.rouge ? ' reseaux__releve--rouge' : ''}`} role="status">{releve.texte}</p>
     </div>
@@ -251,19 +242,15 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
 }
 
 /** Clic sur une vidéo : ses vues jour par jour et la répartition de ses sources de vues (niveau 2). */
-function DetailVideo({ video, niveau2 }) {
+function DetailVideo({ video, niveau2, joursReleves }) {
   const avecN2 = (video.analytique ?? []).length > 0;
   // #3 : sans niveau 2, une barre par relevé (vues gagnées depuis le précédent) sur un axe d'un point par jour calendaire
   const serie = useMemo(() => {
     if (avecN2) return null;
-    const gains = {};
-    let premier = null;
-    for (const g of gainsDuJour(video.jours, 'vues', video.jourPublication)) {
-      if (g.total !== null && !premier) premier = g.jour;
-      if (g.gain !== null) gains[g.jour] = g.gain;
-    }
-    return serieVuesChaine(null, { gains, premier });
-  }, [video, avecN2]);
+    // du jour de son 1er relevé (point de départ) au dernier : 2 points dès le 2e relevé, même pour une vidéo ancienne
+    const mesJours = (video.jours ?? []).map((j) => j.jour);
+    return serieReleves(gainsVideos([video], joursReleves), mesJours);
+  }, [video, avecN2, joursReleves]);
   const points = useMemo(() => {
     if (avecN2) {
       return video.analytique.filter((j) => j.vues !== null && j.vues !== undefined).map((j) => ({ periode: `${j.jour}T12:00:00`, vues: Number(j.vues) }));
@@ -293,7 +280,7 @@ function DetailVideo({ video, niveau2 }) {
       ) : (
         <Graphique
           titre={avecN2 ? 'Vues jour par jour (YouTube Analytics)' : 'Vues gagnées entre deux relevés'}
-          description={avecN2 ? undefined : `${serie.releves} relevé${serie.releves > 1 ? 's' : ''} du ${jjmm(serie.du)} au ${jjmm(serie.au)} : chaque barre = vues gagnées depuis le relevé précédent ; 0 les jours sans relevé.`}
+          description={avecN2 ? undefined : `${serie.releves} relevé${serie.releves > 1 ? 's' : ''} du ${jjmm(serie.du)} au ${jjmm(serie.au)} : chaque barre = vues gagnées depuis le relevé précédent (au 1er relevé, seules les vidéos nouvelles comptent) ; 0 les jours sans relevé.`}
           granularite="jour"
           type="barres"
           agregat="somme"
