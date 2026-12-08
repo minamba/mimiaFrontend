@@ -23,21 +23,53 @@ export function reculer(jour, n) {
 /** 'AAAA-MM-JJ' → 'JJ/MM'. */
 export const jjmm = (jour) => (jour ? `${jour.slice(8, 10)}/${jour.slice(5, 7)}` : '');
 
+/** Nombre de jours calendaires de a à b ('AAAA-MM-JJ', b après a). */
+export function ecartJours(a, b) {
+  return Math.round((new Date(`${b}T12:00:00Z`) - new Date(`${a}T12:00:00Z`)) / 86400000);
+}
+
 /**
- * Vues d'une période de n jours (aujourd'hui inclus).
- * - Niveau 2 : somme des vues du jour de la chaîne sur les n derniers jours.
- * - Sinon : pour chaque vidéo, dernier total − total du dernier relevé fait au plus tard il y a n jours. Une vidéo publiée
- *   dans la période compte en entier ; une vidéo plus ancienne sans relevé assez vieux part de son 1er relevé, et la tuile
- *   dit alors « depuis le JJ/MM ».
- * Renvoie { valeur, depuis } (depuis = 'AAAA-MM-JJ' ou null) ; valeur null s'il n'y a rien à compter.
+ * Le dernier jour publié par YouTube Analytics pour la chaîne (YouTube a 2-3 j de retard) ; null sans niveau 2.
+ * Contrôle Omar #2 : les tuiles niveau 2 comptent les n derniers jours DISPONIBLES jusqu'à ce jour, jamais « jusqu'à
+ * aujourd'hui » (qui ne contiendrait que n − 3 jours de données).
+ */
+export function dernierJourAnalytique(donnees, aujourdhui = jourParis()) {
+  if (!donnees?.niveau2) return null;
+  const jours = (donnees.comptes?.[0]?.analytique ?? []).filter((j) => estNombre(j.vues) && j.jour <= aujourdhui).map((j) => j.jour).sort();
+  return jours.length > 0 ? jours[jours.length - 1] : null;
+}
+
+/** Les relevés de la chaîne qui portent le total de ses vues (`vuesTotales`, niveau 1), du plus ancien au plus récent. */
+const totauxChaine = (donnees) => (donnees?.comptes?.[0]?.jours ?? []).filter((j) => estNombre(j.vuesTotales)).sort((a, b) => (a.jour < b.jour ? -1 : 1));
+
+/**
+ * Vues d'une période de n jours.
+ * - Niveau 2 : somme des vues du jour de la chaîne sur les n derniers jours DISPONIBLES (fin = `jusquAu`, 2-3 j avant
+ *   aujourd'hui).
+ * - Sans niveau 2, avec le total de la chaîne (`vuesTotales`, contrôle Omar #7) : dernier total − total du dernier relevé fait
+ *   au plus tard il y a n jours (vieilles vidéos comprises) ; sans relevé assez vieux, depuis le 1er relevé (« depuis le »).
+ * - Repli (pas 2 relevés du total) : pour chaque vidéo, dernier total − total du dernier relevé fait au plus tard il y a
+ *   n jours. Une vidéo publiée dans la période compte en entier ; une vidéo plus ancienne sans relevé assez vieux part de
+ *   son 1er relevé, et la tuile dit alors « depuis le JJ/MM ».
+ * Renvoie { valeur, depuis, analytique, jusquAu, source } ; valeur null s'il n'y a rien à compter.
  */
 export function vuesPeriode(donnees, n, aujourdhui = jourParis()) {
+  const fin = dernierJourAnalytique(donnees, aujourdhui);
+  if (fin) {
+    const debutN2 = reculer(fin, n - 1);
+    const jours = donnees.comptes[0].analytique.filter((j) => j.jour >= debutN2 && j.jour <= fin && estNombre(j.vues));
+    return { valeur: jours.reduce((s, j) => s + Number(j.vues), 0), depuis: null, analytique: true, jusquAu: fin, source: 'analytique' };
+  }
   const debut = reculer(aujourdhui, n - 1); // 1er jour compté
   const reference = reculer(aujourdhui, n); // relevé de départ (fin de journée la veille du 1er jour)
-  const chaine = donnees?.comptes?.[0]?.analytique ?? [];
-  if (donnees?.niveau2 && chaine.length > 0) {
-    const jours = chaine.filter((j) => j.jour >= debut && j.jour <= aujourdhui && estNombre(j.vues));
-    return { valeur: jours.reduce((s, j) => s + Number(j.vues), 0), depuis: null, analytique: true };
+  const totaux = totauxChaine(donnees);
+  if (totaux.length >= 2) {
+    const dernier = Number(totaux[totaux.length - 1].vuesTotales);
+    const avant = [...totaux].reverse().find((j) => j.jour <= reference);
+    const depart = avant ?? totaux[0];
+    return {
+      valeur: Math.max(0, dernier - Number(depart.vuesTotales)), depuis: avant ? null : depart.jour, analytique: false, jusquAu: null, source: 'chaine',
+    };
   }
   let total = null;
   let depuis = null;
@@ -55,7 +87,61 @@ export function vuesPeriode(donnees, n, aujourdhui = jourParis()) {
     }
     total = (total ?? 0) + Math.max(0, gain);
   }
-  return { valeur: total, depuis, analytique: false };
+  return { valeur: total, depuis, analytique: false, jusquAu: null, source: 'videos' };
+}
+
+/**
+ * La courbe « vues de la chaîne » (contrôle Omar #3). Axe des dates PROPORTIONNEL au temps : un point par jour calendaire.
+ * - Niveau 2 : les vues de chaque jour (YouTube Analytics) → mode 'jour'.
+ * - Sinon : une barre au jour de chaque relevé = vues gagnées DEPUIS LE RELEVÉ PRÉCÉDENT (total de la chaîne, sinon somme
+ *   des vidéos) ; les jours sans relevé valent 0 → mode 'releves'. L'axe part du lendemain du 1er relevé : le total de la
+ *   courbe couvre exactement les jours affichés.
+ * Renvoie { mode, points: [{ jour, vues }], du, au, releves } (points vide s'il n'y a rien à tracer).
+ */
+export function serieVuesChaine(donnees, gainsVideos, aujourdhui = jourParis()) {
+  const fin = dernierJourAnalytique(donnees, aujourdhui);
+  if (fin) {
+    const points = donnees.comptes[0].analytique.filter((j) => estNombre(j.vues) && j.jour <= fin)
+      .map((j) => ({ jour: j.jour, vues: Number(j.vues) })).sort((a, b) => (a.jour < b.jour ? -1 : 1));
+    return { mode: 'jour', points, du: points[0]?.jour ?? null, au: fin, releves: null };
+  }
+  // gains par jour de relevé + jour du relevé de départ
+  let gains = {};
+  let premier = null;
+  const totaux = totauxChaine(donnees);
+  if (totaux.length >= 2) {
+    premier = totaux[0].jour;
+    for (let i = 1; i < totaux.length; i += 1) gains[totaux[i].jour] = Math.max(0, Number(totaux[i].vuesTotales) - Number(totaux[i - 1].vuesTotales));
+  } else {
+    gains = { ...(gainsVideos?.gains ?? {}) };
+    premier = gainsVideos?.premier ?? null;
+  }
+  const jours = Object.keys(gains).sort();
+  if (jours.length === 0) return { mode: 'releves', points: [], du: null, au: null, releves: 0 };
+  const du = premier && premier < jours[0] ? reculer(premier, -1) : jours[0];
+  const au = jours[jours.length - 1];
+  const points = [];
+  for (let j = du; j <= au; j = reculer(j, -1)) points.push({ jour: j, vues: gains[j] ?? 0 });
+  return { mode: 'releves', points, du, au, releves: jours.length };
+}
+
+/**
+ * Les abonnés sur un axe proportionnel au temps (contrôle Omar #3) : un point par jour calendaire du 1er au dernier
+ * relevé ; un jour sans relevé reprend le dernier nombre connu. Renvoie { points, du, au, releves }.
+ */
+export function serieAbonnes(jours) {
+  const avec = (jours ?? []).filter((j) => estNombre(j.abonnes)).sort((a, b) => (a.jour < b.jour ? -1 : 1));
+  if (avec.length === 0) return { points: [], du: null, au: null, releves: 0 };
+  const parJour = Object.fromEntries(avec.map((j) => [j.jour, Number(j.abonnes)]));
+  const du = avec[0].jour;
+  const au = avec[avec.length - 1].jour;
+  const points = [];
+  let courant = parJour[du];
+  for (let j = du; j <= au; j = reculer(j, -1)) {
+    if (parJour[j] !== undefined) courant = parJour[j];
+    points.push({ jour: j, abonnes: courant });
+  }
+  return { points, du, au, releves: avec.length };
 }
 
 /** Abonnés : dernier nombre connu et gain sur 7 j (ou depuis le 1er relevé, avec sa date). */
@@ -70,11 +156,15 @@ export function abonnesYoutube(jours, aujourdhui = jourParis()) {
   return { actuel, gain: actuel - Number(avec[0].abonnes), depuis: avec[0].jour };
 }
 
-/** Minutes regardées (somme) et % moyen regardé (pondéré par les vues) sur n jours, niveau 2 seulement. */
+/**
+ * Minutes regardées (somme) et % moyen regardé (pondéré par les vues) sur les n derniers jours DISPONIBLES (fin =
+ * dernier jour publié par YouTube Analytics, contrôle Omar #2), niveau 2 seulement.
+ */
 export function analytiquePeriode(donnees, n, aujourdhui = jourParis()) {
-  if (!donnees?.niveau2) return { minutes: null, pourcentage: null };
-  const debut = reculer(aujourdhui, n - 1);
-  const dans = (j) => j.jour >= debut && j.jour <= aujourdhui;
+  const fin = dernierJourAnalytique(donnees, aujourdhui);
+  if (!fin) return { minutes: null, pourcentage: null, jusquAu: null };
+  const debut = reculer(fin, n - 1);
+  const dans = (j) => j.jour >= debut && j.jour <= fin;
   const chaine = (donnees.comptes?.[0]?.analytique ?? []).filter(dans);
   const minutes = chaine.some((j) => estNombre(j.minutesRegardees))
     ? chaine.reduce((s, j) => s + (estNombre(j.minutesRegardees) ? Number(j.minutesRegardees) : 0), 0)
@@ -89,7 +179,7 @@ export function analytiquePeriode(donnees, n, aujourdhui = jourParis()) {
       }
     }
   }
-  return { minutes, pourcentage: poids > 0 ? somme / poids : null };
+  return { minutes, pourcentage: poids > 0 ? somme / poids : null, jusquAu: fin };
 }
 
 /**

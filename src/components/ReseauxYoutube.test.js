@@ -1,7 +1,9 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import ReseauxYoutube from './ReseauxYoutube';
 import { getYoutube } from '../lib/api/reseauxApi';
-import { abonnesYoutube, analytiquePeriode, dureeVideo, libelleSource, resumeAnalytiqueVideo, vuesPeriode } from '../lib/youtube';
+import {
+  abonnesYoutube, analytiquePeriode, dureeVideo, libelleSource, reculer, resumeAnalytiqueVideo, serieAbonnes, serieVuesChaine, vuesPeriode,
+} from '../lib/youtube';
 
 jest.mock('../lib/api/reseauxApi', () => ({ getYoutube: jest.fn() }));
 
@@ -36,6 +38,7 @@ const avecNiveau2 = {
     { jour: '2026-11-01', vues: 100, minutesRegardees: 50 },
     { jour: '2026-12-05', vues: 40, minutesRegardees: 20 },
     { jour: '2026-12-06', vues: 60, minutesRegardees: 30.4 },
+    { jour: '2026-12-07', vues: 2, minutesRegardees: 1 },
   ] }],
   videos: [
     { ...sansNiveau2.videos[0], analytique: [
@@ -48,17 +51,18 @@ const avecNiveau2 = {
 
 test('calculs : vues 7/30 j par différence des relevés cumulés, « depuis le » quand il manque un relevé assez vieux', () => {
   // 7 j : A publiée dans la période = 30 en entier ; B = 500 − 450 (relevé du 01/12)
-  expect(vuesPeriode(sansNiveau2, 7, AUJ)).toEqual({ valeur: 80, depuis: null, analytique: false });
+  expect(vuesPeriode(sansNiveau2, 7, AUJ)).toMatchObject({ valeur: 80, depuis: null, analytique: false, source: 'videos' });
   // 30 j : B n'a pas de relevé du 08/11 ou avant → depuis son 1er relevé (25/11)
-  expect(vuesPeriode(sansNiveau2, 30, AUJ)).toEqual({ valeur: 130, depuis: '2026-11-25', analytique: false });
-  // niveau 2 : somme des vues du jour de la chaîne
-  expect(vuesPeriode(avecNiveau2, 7, AUJ)).toEqual({ valeur: 100, depuis: null, analytique: true });
+  expect(vuesPeriode(sansNiveau2, 30, AUJ)).toMatchObject({ valeur: 130, depuis: '2026-11-25', analytique: false });
+  // niveau 2 : somme des vues du jour de la chaîne sur les 7 jours DISPONIBLES (fin = 07/12, dernier jour publié)
+  expect(vuesPeriode(avecNiveau2, 7, AUJ)).toEqual({ valeur: 102, depuis: null, analytique: true, jusquAu: '2026-12-07', source: 'analytique' });
   expect(abonnesYoutube(sansNiveau2.comptes[0].jours, AUJ)).toEqual({ actuel: 15, gain: 3, depuis: null });
   expect(abonnesYoutube([{ jour: '2026-12-05', abonnes: 4 }, { jour: '2026-12-08', abonnes: 6 }], AUJ)).toEqual({ actuel: 6, gain: 2, depuis: '2026-12-05' });
   const a = analytiquePeriode(avecNiveau2, 30, AUJ);
-  expect(a.minutes).toBeCloseTo(50.4);
+  expect(a.minutes).toBeCloseTo(51.4);
   expect(a.pourcentage).toBeCloseTo((66.5 * 8 + 50 * 2) / 10);
-  expect(analytiquePeriode(sansNiveau2, 30, AUJ)).toEqual({ minutes: null, pourcentage: null });
+  expect(a.jusquAu).toBe('2026-12-07');
+  expect(analytiquePeriode(sansNiveau2, 30, AUJ)).toEqual({ minutes: null, pourcentage: null, jusquAu: null });
   const r = resumeAnalytiqueVideo(avecNiveau2.videos[0].analytique);
   expect(r).toMatchObject({ minutes: 3, gagnes: 1, perdus: 1, principale: 'fil_shorts', sources: { fil_shorts: 8, recherche: 1, nouvelle_source: 1 } });
   expect(r.dureeMoyenneS).toBeCloseTo(28);
@@ -68,6 +72,55 @@ test('calculs : vues 7/30 j par différence des relevés cumulés, « depuis le 
   expect(dureeVideo(null)).toBe('–');
   expect(libelleSource('fil_shorts')).toBe('Fil Shorts');
   expect(libelleSource('nouvelle_source')).toBe('nouvelle source');
+});
+
+test('#2 niveau 2 : une série qui s’arrête à J-3 compte 7 jours DISPONIBLES (pas 4), fin annoncée', () => {
+  // 10 vues par jour de J-40 à J-3 (YouTube n'a pas encore publié J-2, J-1, aujourd'hui)
+  const analytique = [];
+  for (let r = 40; r >= 3; r -= 1) analytique.push({ jour: reculer(AUJ, r), vues: 10, minutesRegardees: 1 });
+  const d = { niveau2: true, comptes: [{ jours: [], analytique }], videos: [] };
+  expect(vuesPeriode(d, 7, AUJ)).toMatchObject({ valeur: 70, jusquAu: '2026-12-05' }); // et non 40 (fenêtre calendaire)
+  expect(vuesPeriode(d, 30, AUJ).valeur).toBe(300);
+  expect(analytiquePeriode(d, 30, AUJ).minutes).toBe(30);
+  // une ligne de chaîne sans vues (vues_totales seule) ne compte pas comme jour disponible
+  const d2 = { ...d, comptes: [{ jours: [], analytique: [...analytique, { jour: reculer(AUJ, 1), vues: null }] }] };
+  expect(vuesPeriode(d2, 7, AUJ).jusquAu).toBe('2026-12-05');
+});
+
+test('#7 sans niveau 2 : vues 7/30 j = écart du TOTAL de la chaîne (vieilles vidéos comprises), repli sur les vidéos sinon', () => {
+  const d = {
+    ...sansNiveau2,
+    comptes: [{ ...sansNiveau2.comptes[0], jours: [
+      { jour: '2026-11-20', abonnes: 10, vuesTotales: 1000 }, { jour: '2026-12-01', abonnes: 12, vuesTotales: 1400 },
+      { jour: '2026-12-08', abonnes: 15, vuesTotales: 1600 },
+    ] }],
+  };
+  expect(vuesPeriode(d, 7, AUJ)).toMatchObject({ valeur: 200, depuis: null, source: 'chaine' }); // 1600 − 1400 (01/12)
+  expect(vuesPeriode(d, 30, AUJ)).toMatchObject({ valeur: 600, depuis: '2026-11-20', source: 'chaine' }); // pas de relevé du 08/11
+  // un seul total connu → repli sur le calcul par vidéo
+  const un = { ...d, comptes: [{ ...d.comptes[0], jours: [{ jour: '2026-12-08', abonnes: 15, vuesTotales: 1600 }] }] };
+  expect(vuesPeriode(un, 7, AUJ)).toMatchObject({ valeur: 80, source: 'videos' });
+  // la courbe suit le même total : barres aux jours de relevé, axe du 21/11 au 08/12 (un point par jour)
+  const s = serieVuesChaine(d, null, AUJ);
+  expect(s).toMatchObject({ mode: 'releves', du: '2026-11-21', au: '2026-12-08', releves: 2 });
+  expect(s.points).toHaveLength(18);
+  expect(s.points.find((p) => p.jour === '2026-12-01').vues).toBe(400);
+  expect(s.points.reduce((t, p) => t + p.vues, 0)).toBe(600);
+});
+
+test('#3 courbes sans niveau 2 : axe proportionnel au temps, une barre = écart depuis le relevé précédent', () => {
+  const gains = { '2026-12-01': 50, '2026-12-07': 10, '2026-12-08': 70 };
+  const s = serieVuesChaine(sansNiveau2, { gains, premier: '2026-11-25' }, AUJ);
+  expect(s).toMatchObject({ mode: 'releves', du: '2026-11-26', au: '2026-12-08', releves: 3 });
+  expect(s.points).toHaveLength(13); // 13 jours calendaires, pas 3 barres serrées
+  expect(s.points.find((p) => p.jour === '2026-12-03').vues).toBe(0);
+  const a = serieAbonnes(sansNiveau2.comptes[0].jours);
+  expect(a).toMatchObject({ du: '2026-11-20', au: '2026-12-08', releves: 3 });
+  expect(a.points).toHaveLength(19);
+  expect(a.points.find((p) => p.jour === '2026-11-30').abonnes).toBe(10); // dernier nombre connu
+  expect(a.points.find((p) => p.jour === '2026-12-01').abonnes).toBe(12);
+  // niveau 2 : jour par jour jusqu'au dernier jour publié
+  expect(serieVuesChaine(avecNiveau2, null, AUJ)).toMatchObject({ mode: 'jour', au: '2026-12-07' });
 });
 
 test('sans niveau 2 : tuiles, tableau, « – » et bandeau discret (pas d’erreur rouge)', async () => {
@@ -84,6 +137,13 @@ test('sans niveau 2 : tuiles, tableau, « – » et bandeau discret (pas d’err
   expect(within(ligneA).getByText('0:45')).toBeInTheDocument();
   expect(within(ligneA).getByText('+20')).toBeInTheDocument(); // gain du jour : 30 − 10
   expect(within(ligneA).getAllByText('–').length).toBe(5); // les 5 colonnes du niveau 2
+  // #3 : pas de « jour par jour » sans niveau 2, la période des relevés est dite
+  expect(screen.queryByText('Vues de la chaîne jour par jour')).toBeNull();
+  expect(screen.getByText('Vues de la chaîne entre deux relevés')).toBeInTheDocument();
+  expect(screen.getByText(/3 relevés du 26\/11 au 08\/12/)).toBeInTheDocument();
+  expect(screen.getByText(/3 relevés du 20\/11 au 08\/12/)).toBeInTheDocument();
+  // #8 : aucun tiret long ni signe moins dans l'onglet
+  expect(document.body.textContent).not.toMatch(/[—−]/);
   expect(within(tableau).getByText('Short maths').closest('a')).toHaveAttribute('href', 'https://www.youtube.com/shorts/A');
 
   // filtre Short / Vidéo
@@ -99,14 +159,19 @@ test('avec niveau 2 : tuiles détaillées, colonnes remplies, détail d’une vi
   expect(screen.queryByRole('note')).toBeNull();
   expect(screen.getByText('Minutes regardées 30 j')).toBeInTheDocument();
   expect(screen.getByText('% moyen regardé').closest('.stat')).toHaveTextContent('63,2 %');
+  // #2 : fin de la fenêtre annoncée (dernier jour publié par YouTube)
+  expect(screen.getByText('Vues 7 j').closest('.stat')).toHaveTextContent('7 jours jusqu’au 07/12 (YouTube publie avec 2-3 j de retard)');
+  expect(screen.getByText('Vues de la chaîne jour par jour')).toBeInTheDocument();
   const ligneA = within(tableau).getByText('Short maths').closest('tr');
   expect(within(ligneA).getByText('Fil Shorts')).toBeInTheDocument();
-  expect(within(ligneA).getByText('+1 / −1')).toBeInTheDocument();
+  expect(within(ligneA).getByText('+1 / –1')).toBeInTheDocument();
 
   fireEvent.click(ligneA);
   const sources = await screen.findByRole('list', { name: 'Sources de vues' });
   expect(within(sources).getByText('Fil Shorts')).toBeInTheDocument();
-  expect(within(sources).getByText('8 · 80 %')).toBeInTheDocument();
+  expect(within(sources).getByText('8 vues (80 %)')).toBeInTheDocument(); // #4 : plus de « 8 · 80 % » lu comme une fourchette
+  expect(within(sources).getAllByText('1 vue (10 %)')).toHaveLength(2); // recherche + nouvelle source
+  expect(document.body.textContent).not.toMatch(/[—−]/); // #8
   expect(within(sources).getByText('nouvelle source')).toBeInTheDocument();
 });
 

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Graphique from './Graphique';
 import { getYoutube } from '../lib/api/reseauxApi';
 import { entier as entierReseaux, etatReleve, gainsDuJour } from '../lib/reseaux';
 import {
-  abonnesYoutube, analytiquePeriode, decimal, dureeVideo, jjmm, jourParis, libelleSource, resumeAnalytiqueVideo, vuesPeriode,
+  abonnesYoutube, analytiquePeriode, decimal, dureeVideo, jjmm, jourParis, libelleSource, resumeAnalytiqueVideo, serieAbonnes,
+  serieVuesChaine, vuesPeriode,
 } from '../lib/youtube';
 
 /**
@@ -22,7 +23,8 @@ const FILTRES = [
 const entier = (v) => { const t = entierReseaux(v); return t === '—' ? '–' : t; };
 
 const libelleTypeYt = (t) => ({ short: 'Short', video: 'Vidéo' }[t] ?? t ?? '–');
-const signe = (v) => (v === null || v === undefined ? '–' : `${v >= 0 ? '+' : ''}${entier(v)}`);
+// un nombre négatif s'écrit lui aussi avec « – » (toLocaleString rend « -3 »)
+const signe = (v) => (v === null || v === undefined ? '–' : `${v >= 0 ? '+' : '–'}${entier(Math.abs(v))}`);
 
 const COLONNES = [
   { cle: 'publieLe', libelle: 'Date', valeur: (l) => l.publieLe ?? '', rendu: (l) => (l.publieLe ? new Date(l.publieLe).toLocaleDateString('fr-FR') : '–') },
@@ -36,9 +38,9 @@ const COLONNES = [
   { cle: 'dureeMoyenne', libelle: 'Durée moy. vue', n2: true, valeur: (l) => l.n2.dureeMoyenneS, rendu: (l) => dureeVideo(l.n2.dureeMoyenneS) },
   { cle: 'pourcentage', libelle: '% moyen vu', n2: true, valeur: (l) => l.n2.pourcentage, rendu: (l) => decimal(l.n2.pourcentage, ' %') },
   {
-    cle: 'abonnes', libelle: 'Abonnés +/−', n2: true,
+    cle: 'abonnes', libelle: 'Abonnés +/–', n2: true,
     valeur: (l) => (l.n2.gagnes === null && l.n2.perdus === null ? null : (l.n2.gagnes ?? 0) - (l.n2.perdus ?? 0)),
-    rendu: (l) => (l.n2.gagnes === null && l.n2.perdus === null ? '–' : `+${entier(l.n2.gagnes ?? 0)} / −${entier(l.n2.perdus ?? 0)}`),
+    rendu: (l) => (l.n2.gagnes === null && l.n2.perdus === null ? '–' : `+${entier(l.n2.gagnes ?? 0)} / –${entier(l.n2.perdus ?? 0)}`),
   },
   { cle: 'source', libelle: 'Source principale', n2: true, valeur: (l) => l.n2.principale, rendu: (l) => (l.n2.principale ? libelleSource(l.n2.principale) : '–') },
 ];
@@ -53,8 +55,9 @@ function Tuile({ libelle, valeur, precision }) {
   );
 }
 
+// #2 : le niveau 2 s'arrête au dernier jour publié par YouTube (2-3 j de retard) et le dit.
 const precisionVues = (r, n) => {
-  if (r.analytique) return `${n} derniers jours (YouTube Analytics)`;
+  if (r.analytique) return `${n} jours jusqu’au ${jjmm(r.jusquAu)} (YouTube publie avec 2-3 j de retard)`;
   if (r.depuis) return `depuis le ${jjmm(r.depuis)}`;
   return `${n} derniers jours`;
 };
@@ -101,27 +104,38 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
   const vues7 = vuesPeriode(donnees, 7, aujourdhui);
   const vues30 = vuesPeriode(donnees, 30, aujourdhui);
   const anal30 = analytiquePeriode(donnees, 30, aujourdhui);
+  const precisionN2 = anal30.jusquAu ? `30 jours jusqu’au ${jjmm(anal30.jusquAu)}` : undefined;
   const releve = etatReleve(donnees?.dernierReleve);
   const video = lignes.find((l) => l.id === ouverte) ?? null;
 
-  // Vues par jour de la chaîne : niveau 2 = chiffres de YouTube Analytics ; sinon somme des gains du jour des vidéos.
-  const vuesParJour = useMemo(() => {
-    const chaine = compte?.analytique ?? [];
-    if (niveau2 && chaine.length > 0) {
-      return chaine.filter((j) => j.vues !== null && j.vues !== undefined).map((j) => ({ periode: `${j.jour}T12:00:00`, vues: Number(j.vues) }));
-    }
-    const parJour = {};
+  // #3 : courbe des vues de la chaîne. Niveau 2 = vues de chaque jour ; sinon une barre par relevé = vues gagnées depuis
+  // le relevé précédent (total de la chaîne, repli : somme des vidéos), sur un axe d'un point par jour calendaire.
+  const serieVues = useMemo(() => {
+    const gains = {};
+    let premier = null;
     for (const l of lignes) {
       for (const g of gainsDuJour(l.jours, 'vues', l.jourPublication)) {
-        if (g.gain !== null) parJour[g.jour] = (parJour[g.jour] ?? 0) + g.gain;
+        if (g.total !== null && (!premier || g.jour < premier)) premier = g.jour;
+        if (g.gain !== null) gains[g.jour] = (gains[g.jour] ?? 0) + g.gain;
       }
     }
-    return Object.keys(parJour).sort().map((j) => ({ periode: `${j}T12:00:00`, vues: parJour[j] }));
-  }, [compte, lignes, niveau2]);
+    return serieVuesChaine(donnees, { gains, premier }, aujourdhui);
+  }, [donnees, lignes, aujourdhui]);
+  const vuesParJour = serieVues.points.map((p) => ({ periode: `${p.jour}T12:00:00`, vues: p.vues }));
+  const serieAbo = serieAbonnes(compte?.jours);
+  const abonnesParJour = serieAbo.points.map((p) => ({ periode: `${p.jour}T12:00:00`, abonnes: p.abonnes }));
 
-  const abonnesParJour = (compte?.jours ?? [])
-    .filter((j) => j.abonnes !== null && j.abonnes !== undefined)
-    .map((j) => ({ periode: `${j.jour}T12:00:00`, abonnes: Number(j.abonnes) }));
+  // #5 : le tableau reste dans la colonne et défile ; on le dit quand il déborde.
+  const cadreTableau = useRef(null);
+  const [deborde, setDeborde] = useState(false);
+  useEffect(() => {
+    const el = cadreTableau.current;
+    if (!el) return undefined;
+    const mesurer = () => setDeborde(el.scrollWidth > el.clientWidth + 1);
+    mesurer();
+    window.addEventListener('resize', mesurer);
+    return () => window.removeEventListener('resize', mesurer);
+  }, [visibles, niveau2]);
 
   return (
     <div className="reseaux__pubs reseaux__youtube">
@@ -139,15 +153,29 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
         />
         <Tuile libelle="Vues 7 j" valeur={entier(vues7.valeur)} precision={precisionVues(vues7, 7)} />
         <Tuile libelle="Vues 30 j" valeur={entier(vues30.valeur)} precision={precisionVues(vues30, 30)} />
-        {niveau2 && <Tuile libelle="Minutes regardées 30 j" valeur={entier(anal30.minutes === null ? null : Math.round(anal30.minutes))} />}
-        {niveau2 && <Tuile libelle="% moyen regardé" valeur={decimal(anal30.pourcentage, ' %')} precision="30 derniers jours" />}
+        {niveau2 && <Tuile libelle="Minutes regardées 30 j" valeur={entier(anal30.minutes === null ? null : Math.round(anal30.minutes))} precision={precisionN2} />}
+        {niveau2 && <Tuile libelle="% moyen regardé" valeur={decimal(anal30.pourcentage, ' %')} precision={precisionN2} />}
       </div>
 
-      {vuesParJour.length > 0 && (
-        <Graphique titre="Vues de la chaîne jour par jour" granularite="jour" type="barres" agregat="somme" series={[{ cle: 'vues', nom: 'Vues' }]} donnees={vuesParJour} />
-      )}
+      {vuesParJour.length > 0 && (serieVues.mode === 'jour' ? (
+        <Graphique
+          titre="Vues de la chaîne jour par jour"
+          description={`YouTube Analytics, jusqu’au ${jjmm(serieVues.au)} (YouTube publie avec 2-3 j de retard).`}
+          granularite="jour" type="barres" agregat="somme" series={[{ cle: 'vues', nom: 'Vues' }]} donnees={vuesParJour}
+        />
+      ) : (
+        <Graphique
+          titre="Vues de la chaîne entre deux relevés"
+          description={`${serieVues.releves} relevé${serieVues.releves > 1 ? 's' : ''} du ${jjmm(serieVues.du)} au ${jjmm(serieVues.au)} : chaque barre = vues gagnées depuis le relevé précédent ; 0 les jours sans relevé.`}
+          granularite="jour" type="barres" agregat="somme" series={[{ cle: 'vues', nom: 'Vues' }]} donnees={vuesParJour}
+        />
+      ))}
       {abonnesParJour.length > 0 && (
-        <Graphique titre="Abonnés jour par jour" granularite="jour" type="lignes" agregat="dernier" series={[{ cle: 'abonnes', nom: 'Abonnés' }]} donnees={abonnesParJour} />
+        <Graphique
+          titre="Abonnés de la chaîne"
+          description={`${serieAbo.releves} relevé${serieAbo.releves > 1 ? 's' : ''} du ${jjmm(serieAbo.du)} au ${jjmm(serieAbo.au)} ; un jour sans relevé reprend le dernier nombre connu.`}
+          granularite="jour" type="lignes" agregat="dernier" series={[{ cle: 'abonnes', nom: 'Abonnés' }]} donnees={abonnesParJour}
+        />
       )}
 
       {!donnees && !erreur && <p className="reseaux__info">Chargement…</p>}
@@ -162,7 +190,8 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
               </button>
             ))}
           </div>
-          <div className="reseaux__tableau reseaux__tableau--large">
+          {deborde && <p className="reseaux__defiler" aria-hidden="true">Faites défiler le tableau vers la droite pour voir toutes les colonnes →</p>}
+          <div className="reseaux__tableau reseaux__tableau--yt" ref={cadreTableau}>
             <table aria-label="Vidéos YouTube">
               <thead>
                 <tr>
@@ -215,14 +244,24 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
 
 /** Clic sur une vidéo : ses vues jour par jour et la répartition de ses sources de vues (niveau 2). */
 function DetailVideo({ video, niveau2 }) {
+  const avecN2 = (video.analytique ?? []).length > 0;
+  // #3 : sans niveau 2, une barre par relevé (vues gagnées depuis le précédent) sur un axe d'un point par jour calendaire
+  const serie = useMemo(() => {
+    if (avecN2) return null;
+    const gains = {};
+    let premier = null;
+    for (const g of gainsDuJour(video.jours, 'vues', video.jourPublication)) {
+      if (g.total !== null && !premier) premier = g.jour;
+      if (g.gain !== null) gains[g.jour] = g.gain;
+    }
+    return serieVuesChaine(null, { gains, premier });
+  }, [video, avecN2]);
   const points = useMemo(() => {
-    if ((video.analytique ?? []).length > 0) {
+    if (avecN2) {
       return video.analytique.filter((j) => j.vues !== null && j.vues !== undefined).map((j) => ({ periode: `${j.jour}T12:00:00`, vues: Number(j.vues) }));
     }
-    return gainsDuJour(video.jours, 'vues', video.jourPublication)
-      .filter((g) => g.gain !== null)
-      .map((g) => ({ periode: `${g.jour}T12:00:00`, vues: g.gain }));
-  }, [video]);
+    return serie.points.map((p) => ({ periode: `${p.jour}T12:00:00`, vues: p.vues }));
+  }, [video, avecN2, serie]);
   const sources = Object.entries(video.n2.sources).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const max = sources.length > 0 ? sources[0][1] : 0;
   const total = sources.reduce((s, [, v]) => s + v, 0);
@@ -245,7 +284,8 @@ function DetailVideo({ video, niveau2 }) {
         <p className="reseaux__info">Pas encore assez de relevés pour les vues jour par jour.</p>
       ) : (
         <Graphique
-          titre={(video.analytique ?? []).length > 0 ? 'Vues jour par jour (YouTube Analytics)' : 'Vues gagnées entre deux relevés'}
+          titre={avecN2 ? 'Vues jour par jour (YouTube Analytics)' : 'Vues gagnées entre deux relevés'}
+          description={avecN2 ? undefined : `${serie.releves} relevé${serie.releves > 1 ? 's' : ''} du ${jjmm(serie.du)} au ${jjmm(serie.au)} : chaque barre = vues gagnées depuis le relevé précédent ; 0 les jours sans relevé.`}
           granularite="jour"
           type="barres"
           agregat="somme"
@@ -262,7 +302,7 @@ function DetailVideo({ video, niveau2 }) {
             <li key={cle}>
               <span className="reseaux__source-nom">{libelleSource(cle)}</span>
               <span className="reseaux__source-barre"><span style={{ width: `${Math.max(2, (vues / max) * 100)}%` }} /></span>
-              <span className="reseaux__source-chiffre">{entier(vues)} · {decimal((vues / total) * 100, ' %')}</span>
+              <span className="reseaux__source-chiffre">{`${entier(vues)} vue${vues > 1 ? 's' : ''} (${decimal((vues / total) * 100, ' %')})`}</span>
             </li>
           ))}
         </ul>
