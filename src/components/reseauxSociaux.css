@@ -388,8 +388,9 @@
    5 colonnes + une 6e tuile seule ; le nom de la chaîne (« @mimiafr-y1w ») reste sur une ligne, plus petit, ellipse
    si la tuile est trop étroite (nom complet au survol). */
 .reseaux__tuiles--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat--chaine-yt { min-width: 0; }
+.reseaux__tuiles .stat--chaine-yt .stat__valeur { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 640px) {
   .reseaux__tuiles--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reseaux__tuiles--6 .stat--chaine-yt .stat__valeur { font-size: 17px; } /* « @mimiafr-y1w » entier à 390 px */
 }
-.stat--chaine-yt { min-width: 0; }
-.stat--chaine-yt .stat__valeur { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
