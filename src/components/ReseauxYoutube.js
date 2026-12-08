@@ -157,7 +157,15 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
         {niveau2 && <Tuile libelle="% moyen regardé" valeur={decimal(anal30.pourcentage, ' %')} precision={precisionN2} />}
       </div>
 
-      {vuesParJour.length > 0 && (serieVues.mode === 'jour' ? (
+      {/* 08/12 02h23 (« ça plante » au 1er vrai relevé) : avec UN seul point, la barre unique prenait toute la largeur et
+          la courbe des abonnés restait vide (une ligne d'un point ne se dessine pas). Courbe dès 2 points ; avant, une phrase. */}
+      {vuesParJour.length === 1 && (
+        <p className="reseaux__info">Vues de la chaîne : pas encore assez de relevés pour tracer une courbe (elle apparaîtra dès 2 jours de relevés).</p>
+      )}
+      {abonnesParJour.length === 1 && (
+        <p className="reseaux__info">Abonnés de la chaîne : pas encore assez de relevés pour tracer une courbe (elle apparaîtra dès 2 jours de relevés).</p>
+      )}
+      {vuesParJour.length > 1 && (serieVues.mode === 'jour' ? (
         <Graphique
           titre="Vues de la chaîne jour par jour"
           description={`YouTube Analytics, jusqu’au ${jjmm(serieVues.au)} (YouTube publie avec 2-3 j de retard).`}
@@ -170,7 +178,7 @@ export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
           granularite="jour" type="barres" agregat="somme" series={[{ cle: 'vues', nom: 'Vues' }]} donnees={vuesParJour}
         />
       ))}
-      {abonnesParJour.length > 0 && (
+      {abonnesParJour.length > 1 && (
         <Graphique
           titre="Abonnés de la chaîne"
           description={`${serieAbo.releves} relevé${serieAbo.releves > 1 ? 's' : ''} du ${jjmm(serieAbo.du)} au ${jjmm(serieAbo.au)} ; un jour sans relevé reprend le dernier nombre connu.`}
@@ -280,8 +288,8 @@ function DetailVideo({ video, niveau2 }) {
           </p>
         </div>
       </div>
-      {points.length === 0 ? (
-        <p className="reseaux__info">Pas encore assez de relevés pour les vues jour par jour.</p>
+      {points.length < 2 ? (
+        <p className="reseaux__info">Pas encore assez de relevés pour tracer les vues jour par jour (la courbe apparaîtra dès 2 jours de relevés).</p>
       ) : (
         <Graphique
           titre={avecN2 ? 'Vues jour par jour (YouTube Analytics)' : 'Vues gagnées entre deux relevés'}
