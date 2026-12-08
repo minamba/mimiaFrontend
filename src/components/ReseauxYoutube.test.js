@@ -133,6 +133,7 @@ test('sans niveau 2 : tuiles, tableau, « – » et bandeau discret (pas d’err
   expect(screen.getByText('+3 sur 7 jours')).toBeInTheDocument();
   expect(screen.getByText('depuis le 25/11')).toBeInTheDocument();
   expect(screen.queryByText('Minutes regardées 30 j')).toBeNull();
+  expect(document.querySelector('.reseaux__tuiles--6')).toBeNull(); // 4 tuiles : grille automatique inchangée
   const ligneA = within(tableau).getByText('Short maths').closest('tr');
   expect(within(ligneA).getByText('Short')).toBeInTheDocument();
   expect(within(ligneA).getByText('0:45')).toBeInTheDocument();
@@ -153,12 +154,31 @@ test('sans niveau 2 : tuiles, tableau, « – » et bandeau discret (pas d’err
   expect(within(tableau).getByText('Vidéo longue')).toBeInTheDocument();
 });
 
+test('défaut connu 1 (Omar) : détail d’une vidéo SANS niveau 2 = barres entre deux relevés, période dite', async () => {
+  getYoutube.mockResolvedValue({ data: sansNiveau2 });
+  render(<ReseauxYoutube aujourdhui={AUJ} />);
+  const tableau = await screen.findByRole('table', { name: 'Vidéos YouTube' });
+  const ligneB = within(tableau).getByText('Vidéo longue').closest('tr');
+  fireEvent.click(within(ligneB).getByRole('button', { name: 'Voir le détail' }));
+  const detail = (await screen.findByRole('heading', { level: 3, name: 'Vidéo longue' })).closest('.reseaux__courbe');
+  expect(within(detail).getByText('Vues gagnées entre deux relevés')).toBeInTheDocument();
+  expect(within(detail).queryByText('Vues jour par jour (YouTube Analytics)')).toBeNull();
+  // relevés de B : 25/11 (point de départ), 01/12, 08/12
+  expect(within(detail).getByText(/^3 relevés du 25\/11 au 08\/12 : chaque barre = vues gagnées depuis le relevé précédent/)).toBeInTheDocument();
+  expect(within(detail).getByText(/statistiques détaillées pas encore autorisées/)).toBeInTheDocument();
+  expect(detail.textContent).not.toMatch(/[—−]/);
+});
+
 test('avec niveau 2 : tuiles détaillées, colonnes remplies, détail d’une vidéo avec ses sources', async () => {
   getYoutube.mockResolvedValue({ data: avecNiveau2 });
   render(<ReseauxYoutube aujourdhui={AUJ} />);
   const tableau = await screen.findByRole('table', { name: 'Vidéos YouTube' });
   expect(screen.queryByRole('note')).toBeNull();
   expect(screen.getByText('Minutes regardées 30 j')).toBeInTheDocument();
+  // défauts connus 2 et 3 (Omar) : 6 tuiles = grille 3 × 2 ; nom de chaîne sur une ligne (classe dédiée, nom complet au survol)
+  expect(document.querySelectorAll('.reseaux__tuiles--6 > .stat')).toHaveLength(6);
+  expect(screen.getByText('@mimiafr')).toHaveAttribute('title', '@mimiafr');
+  expect(screen.getByText('@mimiafr').closest('.stat')).toHaveClass('stat--chaine-yt');
   expect(screen.getByText('% moyen regardé').closest('.stat')).toHaveTextContent('63,2 %');
   // #2 : fin de la fenêtre annoncée (dernier jour publié par YouTube)
   expect(screen.getByText('Vues 7 j').closest('.stat')).toHaveTextContent('7 jours jusqu’au 07/12 (YouTube publie avec 2-3 j de retard)');

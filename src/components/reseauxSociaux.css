@@ -386,3 +386,13 @@
 .reseaux__tableau--yt td[data-col='yt-source'] { white-space: normal; min-width: 96px; }
 .reseaux__tableau--yt td[data-col='yt-abonnes'] { white-space: nowrap; }
 .reseaux__defiler { margin: 0 0 -8px; font-size: 13px; color: var(--encre-douce); text-align: right; }
+/* YOUTUBE, défauts connus d'Omar (08/12) : avec le niveau 2 il y a 6 tuiles → grille 3 × 2 (2 × 3 sur mobile) au lieu de
+   5 colonnes + une 6e tuile seule ; le nom de la chaîne (« @mimiafr-y1w ») reste sur une ligne, plus petit, ellipse
+   si la tuile est trop étroite (nom complet au survol). */
+.reseaux__tuiles--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat--chaine-yt { min-width: 0; }
+.reseaux__tuiles .stat--chaine-yt .stat__valeur { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .reseaux__tuiles--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reseaux__tuiles--6 .stat--chaine-yt .stat__valeur { font-size: 17px; } /* « @mimiafr-y1w » entier à 390 px */
+}
