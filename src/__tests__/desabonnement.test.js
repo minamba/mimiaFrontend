@@ -19,6 +19,8 @@ test('ouvrir le lien lit seulement : rien n’est désabonné sans clic', async 
   ouvrir('?jeton=abc');
 
   expect(await screen.findByText('Ne plus recevoir les demandes d’avis ?')).toBeInTheDocument();
+  // Espace insécable avant « ? » (U+00A0) : le « ? » ne passe jamais seul à la ligne (petits correctifs 08/12/2026).
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ne plus recevoir les demandes d’avis ?');
   expect(api.lireDesabonnement).toHaveBeenCalledWith('abc');
   expect(api.confirmerDesabonnement).not.toHaveBeenCalled();
 });

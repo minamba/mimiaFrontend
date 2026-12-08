@@ -103,7 +103,8 @@ export default function Desabonnement() {
                 C’est noté : vous recevez de nouveau {libelle}.
               </p>
             )}
-            <h1>Ne plus recevoir {libelle} ?</h1>
+            {/* Espace insécable avant « ? » : le point d'interrogation ne passe jamais seul à la ligne. */}
+            <h1>Ne plus recevoir {libelle}&nbsp;?</h1>
             <p className="desabonnement__texte">
               Vous continuerez à recevoir ce qui fait partie du service : les bilans de vos
               enfants et les messages sur votre compte.

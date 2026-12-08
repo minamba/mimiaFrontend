@@ -37,6 +37,8 @@ test('filtre par réseau : YouTube seul, Instagram seul, puis tous', async () =>
   render(<CalendrierPublications />);
   await screen.findByText('Le short du midi #Shorts');
   const filtre = screen.getByRole('group', { name: 'Réseau' });
+  // Sur téléphone, cette classe met le filtre sur une seule ligne qui défile (petits correctifs 08/12/2026).
+  expect(filtre.classList.contains('cal__nav--reseaux')).toBe(true);
 
   fireEvent.click(within(filtre).getByRole('button', { name: /YouTube/ }));
   expect(within(filtre).getByRole('button', { name: /YouTube/ }).getAttribute('aria-pressed')).toBe('true');

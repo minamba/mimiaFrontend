@@ -243,7 +243,7 @@ export default function CalendrierPublications() {
         </div>
       </div>
 
-      <div className="cal__nav" role="group" aria-label="Réseau">
+      <div className="cal__nav cal__nav--reseaux" role="group" aria-label="Réseau">
         <button type="button" className={`btn-ghost${filtreReseau === '' ? ' est-actif' : ''}`} aria-pressed={filtreReseau === ''} onClick={() => setFiltreReseau('')}>Tous les réseaux</button>
         {RESEAUX.map((r) => (
           <button key={r.cle} type="button" className={`btn-ghost cal__filtre-reseau cal__filtre-reseau--${r.cle}${filtreReseau === r.cle ? ' est-actif' : ''}`}
