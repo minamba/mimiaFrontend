@@ -107,6 +107,10 @@ section .tarif-essai.tarif-essai .tarif-essai__bouton:not(:disabled)::after {
 
 .tarif-essai__fleche { margin-left: 10px; font-size: 1.1em; }
 
+/* L'essai prêt (08/12/2026) : la même carte, au-dessus des formules ; le bouton est un lien vers le 1er cours. */
+section .tarif-essai.tarif-essai--pret { margin: 22px 0 26px; }
+section .tarif-essai.tarif-essai--pret a.tarif-essai__bouton { display: inline-flex; align-items: center; text-decoration: none; }
+
 /* ------------------------------------------------------------------ les recharges */
 .separateur.separateur--recharges h2 {
   display: flex;

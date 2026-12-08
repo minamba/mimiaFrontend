@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { getMonQuota, getOffres, souscrire, verifierCode } from '../lib/api/abonnementApi';
 import { login } from '../lib/actions/authActions';
@@ -13,6 +13,7 @@ import {
 } from '../lib/storage/modeTest';
 import Loader from './Loader';
 import EncartParrainage from './EncartParrainage';
+import { destinationPremierCours, heures as dureeQuota, accordDuree } from './Quota';
 import { accord } from '../lib/accord';
 import imageCalendrierEssai from '../assets/tarifs/calendrier-essai.webp';
 import './tarifsIllustre.css';
@@ -678,6 +679,27 @@ export default function Tarifs() {
   const essai = formules.find((f) => f.estEssai);
   const payantes = formules.filter((f) => !f.estEssai);
 
+  /**
+   * L'ESSAI PRÊT MAIS PAS COMMENCÉ — Min's, 08/12/2026 (bilan Clarity du midi) : un parent en essai, enfant ajouté,
+   * est venu ici et a cliqué une formule payante au lieu de lancer ses 30 minutes. Dans ce seul cas, la carte de
+   * l'essai monte au-dessus des formules et mène au 1er cours (même destination que « Vos enfants »).
+   * « Pas commencé » = essai actif (ni pause ni temps épuisé), aucune minute consommée, au moins un enfant et aucun
+   * enfant avec des minutes. Tout autre cas (visiteur, sans essai, 0 enfant, essai entamé, abonné) : page inchangée.
+   */
+  const enfantsEssai = abonnement?.enfants ?? [];
+  const essaiPret = Boolean(
+    authentifie
+    && enEssai
+    && !abonnement.enPause
+    && abonnement.minutesRestantes > 0
+    && !abonnement.minutesConsommees
+    && enfantsEssai.length > 0
+    && enfantsEssai.every((e) => !e.minutesConsommees),
+  );
+  // Un seul enfant : son prénom. Plusieurs : « votre enfant » (le parent choisit lequel sur « Mes enfants »).
+  const pourQui = enfantsEssai.length === 1 && enfantsEssai[0].prenom ? enfantsEssai[0].prenom : 'votre enfant';
+  const minutesEssai = abonnement?.minutesRestantes ?? 0;
+
   return (
     <section className="page page--large page--tarifs-illu">
       {/* L'en-tête de la page commerciale, en présentation d'accroche : c'est
@@ -748,6 +770,28 @@ export default function Tarifs() {
           <span className="rythme__gain">1 mois offert</span>
         </button>
       </div>
+
+      {/* L'ESSAI PRÊT (08/12/2026) : SOUS le choix du rythme, pas au-dessus — sur PC la page descend toute seule
+          jusqu'à `.rythme` ; placée plus haut, la carte sortirait de l'écran. Les formules suivent, inchangées. */}
+      {essaiPret && (
+        <div className="tarif-essai tarif-essai--pret">
+          <img className="tarif-essai__icone" src={imageCalendrierEssai} alt="" />
+          <div className="tarif-essai__texte">
+            <strong>Votre essai est prêt</strong>
+            <p>
+              <b>{dureeQuota(minutesEssai)} {accordDuree(minutesEssai, 'offerte')} pour {pourQui}.</b>{' '}
+              Lancez d'abord son 1er cours : vous choisirez une formule seulement si vous continuez.
+            </p>
+          </div>
+          <Link
+            to={destinationPremierCours(enfantsEssai)}
+            className="btn btn--compact tarif-essai__bouton"
+          >
+            Lancer le 1er cours
+            <span className="tarif-essai__fleche" aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
 
       {erreur && <div className="alert">{erreur}</div>}
 
@@ -959,7 +1003,7 @@ export default function Tarifs() {
           « 30 minutes offertes » avec un bouton que le serveur refusera serait
           promettre pour rien. Un essai DÉJÀ en cours n'est pas coupé pour
           autant — c'est la porte d'entrée qu'on ferme, pas ce qui est promis. */}
-      {essai && essaisOuverts && (
+      {essai && essaisOuverts && !essaiPret && (
         <div className="tarif-essai">
           {/* LE BANDEAU ILLUSTRÉ — maquette de Camara, 16/11/2026 : le calendrier coché à gauche (découpé dans
               sa maquette), cerisier et nuage en décor (tarifsIllustre.css). */}
