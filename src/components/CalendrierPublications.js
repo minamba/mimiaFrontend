@@ -26,6 +26,7 @@ const RESEAUX = [
   { cle: 'facebook', libelle: 'Facebook', court: 'FB' },
   { cle: 'x', libelle: 'X', court: 'X' },
   { cle: 'tiktok', libelle: 'TikTok', court: 'TT' },
+  { cle: 'youtube', libelle: 'YouTube', court: 'YT' },
 ];
 const COURT_RESEAU = Object.fromEntries(RESEAUX.map((r) => [r.cle, r.court]));
 const LIBELLE_RESEAU = Object.fromEntries(RESEAUX.map((r) => [r.cle, r.libelle]));
@@ -36,7 +37,11 @@ const FORMATS = [
   { cle: 'story', libelle: 'Story' },
   { cle: 'video', libelle: 'Vidéo' },
   { cle: 'tweet', libelle: 'Tweet' },
+  { cle: 'short', libelle: 'Short' },
 ];
+/** Où se trouve l'identifiant et à quoi ressemble le lien, selon le réseau (YouTube : Shorts, 08/12/2026). */
+const LIBELLE_ID = { youtube: 'Id YouTube' };
+const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…' };
 const LIBELLE_FORMAT = Object.fromEntries(FORMATS.map((f) => [f.cle, f.libelle]));
 const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
@@ -88,6 +93,7 @@ export default function CalendrierPublications() {
   const [formulaire, setFormulaire] = useState(null); // { id?, ...champs } en ajout / modification
   const [envoi, setEnvoi] = useState(false);
   const [jourChoisi, setJourChoisi] = useState(null); // « AAAA-MM-JJ » dont la liste est ouverte
+  const [filtreReseau, setFiltreReseau] = useState(''); // '' = tous les réseaux
   const fichier = useRef(null);
 
   const jours = useMemo(() => joursAffiches(vue, curseur), [vue, curseur]);
@@ -112,13 +118,14 @@ export default function CalendrierPublications() {
   const parJour = useMemo(() => {
     const m = new Map();
     for (const p of publications) {
+      if (filtreReseau && p.reseau !== filtreReseau) continue;
       const k = (p.prevuLe ?? '').slice(0, 10);
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(p);
     }
     for (const l of m.values()) l.sort((a, b) => (a.prevuLe < b.prevuLe ? -1 : a.prevuLe > b.prevuLe ? 1 : 0));
     return m;
-  }, [publications]);
+  }, [publications, filtreReseau]);
 
   const deplacer = (sens) => {
     setCurseur((c) => (vue === 'semaine'
@@ -236,6 +243,16 @@ export default function CalendrierPublications() {
         </div>
       </div>
 
+      <div className="cal__nav" role="group" aria-label="Réseau">
+        <button type="button" className={`btn-ghost${filtreReseau === '' ? ' est-actif' : ''}`} aria-pressed={filtreReseau === ''} onClick={() => setFiltreReseau('')}>Tous les réseaux</button>
+        {RESEAUX.map((r) => (
+          <button key={r.cle} type="button" className={`btn-ghost cal__filtre-reseau cal__filtre-reseau--${r.cle}${filtreReseau === r.cle ? ' est-actif' : ''}`}
+            aria-pressed={filtreReseau === r.cle} onClick={() => setFiltreReseau(r.cle)}>
+            <span className={`cal__reseau cal__reseau--${r.cle}`}>{r.court}</span> {r.libelle}
+          </button>
+        ))}
+      </div>
+
       <ul className="cal__legende" aria-label="Légende des statuts">
         {STATUTS.map((s) => <li key={s.cle} className={`cal__pastille cal__pastille--${s.cle}`}>{s.libelle}</li>)}
       </ul>
@@ -325,9 +342,9 @@ export default function CalendrierPublications() {
                   <input value={formulaire.code} maxLength={40} onChange={(e) => setFormulaire({ ...formulaire, code: e.target.value })} />
                 </label>
                 <label className="champ cal__champ--large"><span>Lien (une fois publié)</span>
-                  <input type="url" value={formulaire.lien} placeholder="https://www.instagram.com/p/…" onChange={(e) => setFormulaire({ ...formulaire, lien: e.target.value })} />
+                  <input type="url" value={formulaire.lien} placeholder={EXEMPLE_LIEN[formulaire.reseau] ?? 'https://www.instagram.com/p/…'} onChange={(e) => setFormulaire({ ...formulaire, lien: e.target.value })} />
                 </label>
-                <label className="champ"><span>Id Instagram</span>
+                <label className="champ"><span>{LIBELLE_ID[formulaire.reseau] ?? 'Id Instagram'}</span>
                   <input value={formulaire.idExterne} maxLength={100} onChange={(e) => setFormulaire({ ...formulaire, idExterne: e.target.value })} />
                 </label>
                 <label className="champ cal__champ--large"><span>Lien du visuel</span>
@@ -411,7 +428,7 @@ export default function CalendrierPublications() {
                   title={`${LIBELLE_STATUT[p.statut] ?? p.statut} — ${p.titre}`}
                   onClick={(e) => { e.stopPropagation(); ouvrirPublication(p); }}>
                   <span className="cal__statut-court">{LIBELLE_STATUT[p.statut] ?? p.statut}</span>
-                  <span className="cal__reseau">{COURT_RESEAU[p.reseau] ?? p.reseau}</span>
+                  <span className={`cal__reseau cal__reseau--${p.reseau}`}>{COURT_RESEAU[p.reseau] ?? p.reseau}</span>
                   <span className="cal__format">{LIBELLE_FORMAT[p.format] ?? p.format}</span>
                   {vue === 'semaine' && <span className="cal__heure">{heure(p.prevuLe)}</span>}
                   <span className="cal__titre-pub">{p.titre}</span>
