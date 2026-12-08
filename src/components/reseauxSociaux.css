@@ -108,6 +108,8 @@
 .cal__reseau { font-weight: 800; }
 /* YouTube (Shorts, 08/12/2026) : le sigle « YT » en rouge YouTube ; les autres réseaux ne changent pas. */
 .cal__reseau--youtube { color: #ff4e45; }
+/* Bouton filtre YouTube actif (fond bleu) : sigle blanc sur pastille rouge, contraste 5,9:1 (Omar 🟡 #2). */
+.cal__filtre-reseau.est-actif .cal__reseau--youtube { color: #fff; background: #cc0000; border-radius: 3px; padding: 0 3px; }
 .cal__format { font-weight: 600; color: var(--encre-douce); }
 .cal__heure { font-variant-numeric: tabular-nums; }
 .cal__titre-pub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
