@@ -32,10 +32,11 @@ export default function ReseauxSociauxAdmin() {
           // LES ICÔNES DES RÉSEAUX AU LIEU DES NOMS (Camara, 07/12/2026) ; le nom reste au survol.
           { cle: 'pubs_meta', libelle: 'Pubs Meta', icone: <IconeFacebook /> },
           { cle: 'instagram', libelle: 'Instagram', icone: <IconeInstagram /> },
-          { cle: 'calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
           { cle: 'x', libelle: 'X (bientôt)', icone: <IconeX />, grise: true, titre: 'Bientôt : le suivi de X viendra dans un prochain lot.' },
           // YOUTUBE (08/12/2026, Min's 5335-5336) : le vrai onglet (vues, abonnés, vidéos, statistiques détaillées).
           { cle: 'youtube', libelle: 'YouTube', icone: <IconeYoutube /> },
+          // Le calendrier vient après les réseaux (Camara, 08/12/2026).
+          { cle: 'calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
         ]}
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
