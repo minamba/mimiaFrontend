@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import ReseauxSociauxAdmin from './ReseauxSociauxAdmin';
-import { getCalendrier, getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
+import { getCalendrier, getInstagram, getPubsMeta, getYoutube } from '../lib/api/reseauxApi';
 
 jest.mock('../lib/api/reseauxApi', () => ({
-  getPubsMeta: jest.fn(), getInstagram: jest.fn(),
+  getPubsMeta: jest.fn(), getInstagram: jest.fn(), getYoutube: jest.fn(),
   getCalendrier: jest.fn(),
   ajouterPublication: jest.fn(), modifierPublication: jest.fn(), importerCalendrier: jest.fn(),
 }));
@@ -133,8 +133,9 @@ test('Instagram : abonnés, publications, gain du jour au clic, « — » si non
   expect(within(detail).getByText('+150 (2 j)')).toBeInTheDocument(); // relevé du 06 manquant
 });
 
-test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt »', async () => {
+test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt », YouTube actif', async () => {
   getCalendrier.mockResolvedValue({ data: { publications: [] } });
+  getYoutube.mockResolvedValue({ data: { dernierReleve: null, niveau2: false, comptes: [], videos: [] } });
   getPubsMeta.mockResolvedValue({ data: { dernierReleve: null, essaisBase: 0, pubs: [] } });
   render(<ReseauxSociauxAdmin />);
   await screen.findByText('Aucune pub relevée pour l’instant.');
@@ -143,8 +144,9 @@ test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt »', async () => {
 
   fireEvent.click(screen.getByRole('tab', { name: 'X (bientôt)' }));
   expect(screen.getByText(/Bientôt : le suivi de X/).className).toMatch(/grise/);
-  fireEvent.click(screen.getByRole('tab', { name: 'YouTube (bientôt)' }));
-  expect(screen.getByText('Bientôt : le suivi de YouTube viendra plus tard.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'YouTube' }));
+  expect(await screen.findByText('Aucune vidéo YouTube relevée pour l’instant.')).toBeInTheDocument();
+  expect(screen.queryByText(/Bientôt : le suivi de YouTube/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Calendrier' }));
   expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
 });

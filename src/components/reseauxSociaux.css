@@ -325,3 +325,40 @@
   box-shadow: inset 4px 0 0 #ff7a5c;
   color: #fff;
 }
+
+/* YOUTUBE (08/12/2026) : bandeau discret du niveau 2, filtre Short / Vidéo, pastilles de type, sources de vues. */
+.reseaux__niveau2 {
+  margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px;
+  color: var(--encre-douce); background: rgba(255, 255, 255, 0.06); border: 1px dashed rgba(255, 255, 255, 0.25);
+}
+.reseaux__filtres-yt { display: flex; flex-wrap: wrap; gap: 8px; }
+.reseaux__puce {
+  padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+  color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.reseaux__puce.est-active { color: #fff; background: #e62117; border-color: #ff4e45; }
+.reseaux__type--yt-short { background: linear-gradient(135deg, #ff0033, #c4006b); }
+.reseaux__type--yt-video { background: #cc0000; }
+.reseaux__type--yt-short::before { content: '▮'; }
+.reseaux__type--yt-video::before { content: '▶'; }
+.reseaux__youtube .reseaux__publication a { color: inherit; font-weight: 700; }
+.reseaux__detail-yt { display: block; margin-top: 4px; font-size: 12px; }
+.reseaux__tableau [data-col='yt-vues'] { --col: #60a5fa; }
+.reseaux__tableau [data-col='yt-jaime'] { --col: #f472b6; }
+.reseaux__tableau [data-col='yt-commentaires'] { --col: #fbbf24; }
+.reseaux__tableau [data-col='yt-gain'] { --col: #4ade80; }
+.reseaux__tableau [data-col='yt-minutes'] { --col: #a78bfa; }
+.reseaux__tableau [data-col='yt-dureeMoyenne'] { --col: #93c5fd; }
+.reseaux__tableau [data-col='yt-pourcentage'] { --col: #f9a8d4; }
+.reseaux__tableau [data-col='yt-abonnes'] { --col: #34d399; }
+.reseaux__tableau td[data-col='yt-type'], .reseaux__tableau th[data-col='yt-type'] { text-align: center; }
+.reseaux__tableau td[data-col='yt-publieLe'], .reseaux__tableau td[data-col='yt-source'], .reseaux__tableau td[data-col='yt-dureeS'] { font-weight: 400; }
+.reseaux__sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.reseaux__sources li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.reseaux__source-barre { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.reseaux__source-barre > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ff4e45, #ff9b7f); }
+.reseaux__source-chiffre { white-space: nowrap; font-weight: 700; }
+@media (max-width: 640px) {
+  .reseaux__sources li { grid-template-columns: 1fr auto; }
+  .reseaux__source-barre { grid-column: 1 / -1; grid-row: 2; }
+}

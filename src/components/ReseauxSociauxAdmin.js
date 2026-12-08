@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Onglets from './Onglets';
 import Graphique from './Graphique';
 import CalendrierPublications from './CalendrierPublications';
+import ReseauxYoutube from './ReseauxYoutube';
 import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
   MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
@@ -33,15 +34,15 @@ export default function ReseauxSociauxAdmin() {
           { cle: 'instagram', libelle: 'Instagram', icone: <IconeInstagram /> },
           { cle: 'calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
           { cle: 'x', libelle: 'X (bientôt)', icone: <IconeX />, grise: true, titre: 'Bientôt : le suivi de X viendra dans un prochain lot.' },
-          // YOUTUBE (Camara, 07/12/2026) : l'onglet existe déjà, vide, comme X.
-          { cle: 'youtube', libelle: 'YouTube (bientôt)', icone: <IconeYoutube />, titre: 'Bientôt : le suivi de YouTube viendra dans un prochain lot.' },
+          // YOUTUBE (08/12/2026, Min's 5335-5336) : le vrai onglet (vues, abonnés, vidéos, statistiques détaillées).
+          { cle: 'youtube', libelle: 'YouTube', icone: <IconeYoutube /> },
         ]}
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
       {sousOnglet === 'instagram' && <Instagram />}
       {sousOnglet === 'calendrier' && <CalendrierPublications />}
       {sousOnglet === 'x' && <Bientot grise texte="Bientôt : le suivi de X viendra plus tard." />}
-      {sousOnglet === 'youtube' && <Bientot grise texte="Bientôt : le suivi de YouTube viendra plus tard." />}
+      {sousOnglet === 'youtube' && <ReseauxYoutube />}
     </section>
   );
 }

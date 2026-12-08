@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useState } from 'react';
+import Graphique from './Graphique';
+import { getYoutube } from '../lib/api/reseauxApi';
+import { entier as entierReseaux, etatReleve, gainsDuJour } from '../lib/reseaux';
+import {
+  abonnesYoutube, analytiquePeriode, decimal, dureeVideo, jjmm, jourParis, libelleSource, resumeAnalytiqueVideo, vuesPeriode,
+} from '../lib/youtube';
+
+/**
+ * L'ONGLET « YOUTUBE » d'Admin › Réseaux sociaux (08/12/2026, demande de Min's 5335-5336, niveaux 1 et 2 validés).
+ * Même style que l'onglet Instagram. Les chiffres viennent du relevé automatique (VPS des agents) : l'écran ne lit que
+ * la base, il n'appelle jamais YouTube. Niveau 2 (YouTube Analytics) absent → « – » et un bandeau discret, jamais d'erreur.
+ */
+
+const FILTRES = [
+  { cle: 'tout', libelle: 'Tout' },
+  { cle: 'short', libelle: 'Shorts' },
+  { cle: 'video', libelle: 'Vidéos' },
+];
+
+/** Nombre français ; absent → « – » (tiret court partout dans l'onglet, comme demandé). */
+const entier = (v) => { const t = entierReseaux(v); return t === '—' ? '–' : t; };
+
+const libelleTypeYt = (t) => ({ short: 'Short', video: 'Vidéo' }[t] ?? t ?? '–');
+const signe = (v) => (v === null || v === undefined ? '–' : `${v >= 0 ? '+' : ''}${entier(v)}`);
+
+const COLONNES = [
+  { cle: 'publieLe', libelle: 'Date', valeur: (l) => l.publieLe ?? '', rendu: (l) => (l.publieLe ? new Date(l.publieLe).toLocaleDateString('fr-FR') : '–') },
+  { cle: 'type', libelle: 'Type', valeur: (l) => l.type, rendu: (l) => libelleTypeYt(l.type) },
+  { cle: 'dureeS', libelle: 'Durée', valeur: (l) => l.dureeS, rendu: (l) => dureeVideo(l.dureeS) },
+  { cle: 'vues', libelle: 'Vues', valeur: (l) => l.dernier?.vues, rendu: (l) => entier(l.dernier?.vues) },
+  { cle: 'jaime', libelle: 'J’aime', valeur: (l) => l.dernier?.jaime, rendu: (l) => entier(l.dernier?.jaime) },
+  { cle: 'commentaires', libelle: 'Commentaires', valeur: (l) => l.dernier?.commentaires, rendu: (l) => entier(l.dernier?.commentaires) },
+  { cle: 'gain', libelle: 'Gain du jour', valeur: (l) => l.gain, rendu: (l) => (l.gain === null ? '–' : `+${entier(l.gain)}`) },
+  { cle: 'minutes', libelle: 'Minutes regardées', n2: true, valeur: (l) => l.n2.minutes, rendu: (l) => entier(l.n2.minutes === null ? null : Math.round(l.n2.minutes)) },
+  { cle: 'dureeMoyenne', libelle: 'Durée moy. vue', n2: true, valeur: (l) => l.n2.dureeMoyenneS, rendu: (l) => dureeVideo(l.n2.dureeMoyenneS) },
+  { cle: 'pourcentage', libelle: '% moyen vu', n2: true, valeur: (l) => l.n2.pourcentage, rendu: (l) => decimal(l.n2.pourcentage, ' %') },
+  {
+    cle: 'abonnes', libelle: 'Abonnés +/−', n2: true,
+    valeur: (l) => (l.n2.gagnes === null && l.n2.perdus === null ? null : (l.n2.gagnes ?? 0) - (l.n2.perdus ?? 0)),
+    rendu: (l) => (l.n2.gagnes === null && l.n2.perdus === null ? '–' : `+${entier(l.n2.gagnes ?? 0)} / −${entier(l.n2.perdus ?? 0)}`),
+  },
+  { cle: 'source', libelle: 'Source principale', n2: true, valeur: (l) => l.n2.principale, rendu: (l) => (l.n2.principale ? libelleSource(l.n2.principale) : '–') },
+];
+
+function Tuile({ libelle, valeur, precision }) {
+  return (
+    <div className="stat">
+      <span className="stat__valeur">{valeur}</span>
+      <span className="stat__libelle">{libelle}</span>
+      {precision && <span className="stat__precision">{precision}</span>}
+    </div>
+  );
+}
+
+const precisionVues = (r, n) => {
+  if (r.analytique) return `${n} derniers jours (YouTube Analytics)`;
+  if (r.depuis) return `depuis le ${jjmm(r.depuis)}`;
+  return `${n} derniers jours`;
+};
+
+export default function ReseauxYoutube({ aujourdhui = jourParis() }) {
+  const [donnees, setDonnees] = useState(null);
+  const [erreur, setErreur] = useState('');
+  const [filtre, setFiltre] = useState('tout');
+  const [tri, setTri] = useState({ cle: 'publieLe', sens: -1 });
+  const [ouverte, setOuverte] = useState(null);
+
+  useEffect(() => {
+    let actif = true;
+    getYoutube()
+      .then(({ data }) => { if (actif) setDonnees(data); })
+      .catch((e) => { if (actif) setErreur(e?.response?.data?.message ?? 'Les chiffres YouTube n’ont pas pu être chargés.'); });
+    return () => { actif = false; };
+  }, []);
+
+  const niveau2 = Boolean(donnees?.niveau2);
+  const lignes = useMemo(() => (donnees?.videos ?? []).map((v) => {
+    const gains = gainsDuJour(v.jours, 'vues', v.jourPublication);
+    const dernierGain = gains.length > 0 ? gains[gains.length - 1].gain : null;
+    return { ...v, gain: dernierGain, n2: resumeAnalytiqueVideo(v.analytique) };
+  }), [donnees]);
+
+  const colonnes = COLONNES;
+  const visibles = useMemo(() => {
+    const col = colonnes.find((c) => c.cle === tri.cle) ?? colonnes[0];
+    const comparer = (a, b) => {
+      const va = col.valeur(a);
+      const vb = col.valeur(b);
+      if (va === vb) return 0;
+      if (va === null || va === undefined) return 1;
+      if (vb === null || vb === undefined) return -1;
+      return (va < vb ? -1 : 1) * tri.sens;
+    };
+    return lignes.filter((l) => filtre === 'tout' || l.type === filtre).sort(comparer);
+  }, [lignes, filtre, tri, colonnes]);
+  const trier = (cle) => setTri((t) => (t.cle === cle ? { cle, sens: -t.sens } : { cle, sens: cle === 'type' || cle === 'source' ? 1 : -1 }));
+
+  const compte = donnees?.comptes?.[0] ?? null;
+  const abonnes = abonnesYoutube(compte?.jours, aujourdhui);
+  const vues7 = vuesPeriode(donnees, 7, aujourdhui);
+  const vues30 = vuesPeriode(donnees, 30, aujourdhui);
+  const anal30 = analytiquePeriode(donnees, 30, aujourdhui);
+  const releve = etatReleve(donnees?.dernierReleve);
+  const video = lignes.find((l) => l.id === ouverte) ?? null;
+
+  // Vues par jour de la chaîne : niveau 2 = chiffres de YouTube Analytics ; sinon somme des gains du jour des vidéos.
+  const vuesParJour = useMemo(() => {
+    const chaine = compte?.analytique ?? [];
+    if (niveau2 && chaine.length > 0) {
+      return chaine.filter((j) => j.vues !== null && j.vues !== undefined).map((j) => ({ periode: `${j.jour}T12:00:00`, vues: Number(j.vues) }));
+    }
+    const parJour = {};
+    for (const l of lignes) {
+      for (const g of gainsDuJour(l.jours, 'vues', l.jourPublication)) {
+        if (g.gain !== null) parJour[g.jour] = (parJour[g.jour] ?? 0) + g.gain;
+      }
+    }
+    return Object.keys(parJour).sort().map((j) => ({ periode: `${j}T12:00:00`, vues: parJour[j] }));
+  }, [compte, lignes, niveau2]);
+
+  const abonnesParJour = (compte?.jours ?? [])
+    .filter((j) => j.abonnes !== null && j.abonnes !== undefined)
+    .map((j) => ({ periode: `${j.jour}T12:00:00`, abonnes: Number(j.abonnes) }));
+
+  return (
+    <div className="reseaux__pubs reseaux__youtube">
+      {erreur && <div className="alert">{erreur}</div>}
+      {donnees && !niveau2 && (
+        <p className="reseaux__niveau2" role="note">Statistiques détaillées YouTube pas encore autorisées : minutes regardées, % moyen vu, abonnés par vidéo et sources de vues s’afficheront dès qu’elles le seront.</p>
+      )}
+
+      <div className="stats reseaux__tuiles">
+        <Tuile libelle="Chaîne" valeur={compte?.nom ?? '–'} />
+        <Tuile
+          libelle="Abonnés"
+          valeur={entier(abonnes.actuel)}
+          precision={abonnes.gain === null ? 'au dernier relevé' : `${signe(abonnes.gain)} ${abonnes.depuis ? `depuis le ${jjmm(abonnes.depuis)}` : 'sur 7 jours'}`}
+        />
+        <Tuile libelle="Vues 7 j" valeur={entier(vues7.valeur)} precision={precisionVues(vues7, 7)} />
+        <Tuile libelle="Vues 30 j" valeur={entier(vues30.valeur)} precision={precisionVues(vues30, 30)} />
+        {niveau2 && <Tuile libelle="Minutes regardées 30 j" valeur={entier(anal30.minutes === null ? null : Math.round(anal30.minutes))} />}
+        {niveau2 && <Tuile libelle="% moyen regardé" valeur={decimal(anal30.pourcentage, ' %')} precision="30 derniers jours" />}
+      </div>
+
+      {vuesParJour.length > 0 && (
+        <Graphique titre="Vues de la chaîne jour par jour" granularite="jour" type="barres" agregat="somme" series={[{ cle: 'vues', nom: 'Vues' }]} donnees={vuesParJour} />
+      )}
+      {abonnesParJour.length > 0 && (
+        <Graphique titre="Abonnés jour par jour" granularite="jour" type="lignes" agregat="dernier" series={[{ cle: 'abonnes', nom: 'Abonnés' }]} donnees={abonnesParJour} />
+      )}
+
+      {!donnees && !erreur && <p className="reseaux__info">Chargement…</p>}
+      {donnees && lignes.length === 0 && <p className="reseaux__info">Aucune vidéo YouTube relevée pour l’instant.</p>}
+
+      {lignes.length > 0 && (
+        <>
+          <div className="reseaux__filtres-yt" role="group" aria-label="Type de vidéo">
+            {FILTRES.map((f) => (
+              <button key={f.cle} type="button" className={`reseaux__puce${filtre === f.cle ? ' est-active' : ''}`} aria-pressed={filtre === f.cle} onClick={() => setFiltre(f.cle)}>
+                {f.libelle}
+              </button>
+            ))}
+          </div>
+          <div className="reseaux__tableau reseaux__tableau--large">
+            <table aria-label="Vidéos YouTube">
+              <thead>
+                <tr>
+                  <th>Vidéo</th>
+                  {colonnes.map((c) => (
+                    <th key={c.cle} data-col={`yt-${c.cle}`} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
+                      <button type="button" className="reseaux__tri" onClick={() => trier(c.cle)}>
+                        {c.libelle}{tri.cle === c.cle ? (tri.sens > 0 ? ' ▲' : ' ▼') : ''}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((l) => (
+                  <tr key={l.id} className={`reseaux__ligne${ouverte === l.id ? ' est-ouverte' : ''}`} onClick={() => setOuverte((o) => (o === l.id ? null : l.id))}>
+                    <td className="reseaux__nom">
+                      <span className="reseaux__publication">
+                        {l.vignetteUrl && <img src={l.vignetteUrl} alt="" className="reseaux__vignette reseaux__vignette--mini" loading="lazy" referrerPolicy="no-referrer" />}
+                        {l.lien
+                          ? <a href={l.lien} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{l.nom || l.idExterne}</a>
+                          : <span>{l.nom || l.idExterne}</span>}
+                      </span>
+                      <button type="button" className="reseaux__lien-pub reseaux__detail-yt" aria-expanded={ouverte === l.id}>
+                        {ouverte === l.id ? 'Masquer le détail' : 'Voir le détail'}
+                      </button>
+                    </td>
+                    {colonnes.map((c) => (
+                      <td key={c.cle} data-col={`yt-${c.cle}`} className="reseaux__nombre">
+                        {c.cle === 'type'
+                          ? <span className={`reseaux__type reseaux__type--yt-${l.type}`}>{c.rendu(l)}</span>
+                          : c.rendu(l)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {visibles.length === 0 && <p className="reseaux__info">Aucune vidéo de ce type.</p>}
+        </>
+      )}
+
+      {video && <DetailVideo video={video} niveau2={niveau2} />}
+
+      <p className={`reseaux__releve${releve.rouge ? ' reseaux__releve--rouge' : ''}`} role="status">{releve.texte}</p>
+    </div>
+  );
+}
+
+/** Clic sur une vidéo : ses vues jour par jour et la répartition de ses sources de vues (niveau 2). */
+function DetailVideo({ video, niveau2 }) {
+  const points = useMemo(() => {
+    if ((video.analytique ?? []).length > 0) {
+      return video.analytique.filter((j) => j.vues !== null && j.vues !== undefined).map((j) => ({ periode: `${j.jour}T12:00:00`, vues: Number(j.vues) }));
+    }
+    return gainsDuJour(video.jours, 'vues', video.jourPublication)
+      .filter((g) => g.gain !== null)
+      .map((g) => ({ periode: `${g.jour}T12:00:00`, vues: g.gain }));
+  }, [video]);
+  const sources = Object.entries(video.n2.sources).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const max = sources.length > 0 ? sources[0][1] : 0;
+  const total = sources.reduce((s, [, v]) => s + v, 0);
+
+  return (
+    <div className="reseaux__courbe">
+      <div className="reseaux__courbe-entete">
+        {video.vignetteUrl && <img src={video.vignetteUrl} alt="" className="reseaux__vignette" loading="lazy" referrerPolicy="no-referrer" />}
+        <div>
+          <h3>{video.nom || video.idExterne}</h3>
+          <p className="reseaux__info">
+            {libelleTypeYt(video.type)}
+            {video.publieLe ? ` · publiée le ${new Date(video.publieLe).toLocaleDateString('fr-FR')}` : ''}
+            {video.dureeS !== null && video.dureeS !== undefined ? ` · ${dureeVideo(video.dureeS)}` : ''}
+            {video.lien && (<>{' · '}<a href={video.lien} target="_blank" rel="noopener noreferrer">Voir sur YouTube</a></>)}
+          </p>
+        </div>
+      </div>
+      {points.length === 0 ? (
+        <p className="reseaux__info">Pas encore assez de relevés pour les vues jour par jour.</p>
+      ) : (
+        <Graphique
+          titre={(video.analytique ?? []).length > 0 ? 'Vues jour par jour (YouTube Analytics)' : 'Vues gagnées entre deux relevés'}
+          granularite="jour"
+          type="barres"
+          agregat="somme"
+          series={[{ cle: 'vues', nom: 'Vues' }]}
+          donnees={points}
+        />
+      )}
+      <h4 className="reseaux__sous-titre">D’où viennent les vues</h4>
+      {!niveau2 || sources.length === 0 ? (
+        <p className="reseaux__info">–{niveau2 ? ' (aucune source relevée pour cette vidéo)' : ' (statistiques détaillées pas encore autorisées)'}</p>
+      ) : (
+        <ul className="reseaux__sources" aria-label="Sources de vues">
+          {sources.map(([cle, vues]) => (
+            <li key={cle}>
+              <span className="reseaux__source-nom">{libelleSource(cle)}</span>
+              <span className="reseaux__source-barre"><span style={{ width: `${Math.max(2, (vues / max) * 100)}%` }} /></span>
+              <span className="reseaux__source-chiffre">{entier(vues)} · {decimal((vues / total) * 100, ' %')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

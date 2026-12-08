@@ -15,3 +15,6 @@ export const getCalendrier = (du, au) =>
 export const ajouterPublication = (publication) => httpClient.post('/admin/reseaux/calendrier', publication);
 export const modifierPublication = (id, changements) => httpClient.put(`/admin/reseaux/calendrier/${id}`, changements);
 export const importerCalendrier = (csv) => httpClient.post('/admin/reseaux/calendrier/import', { csv });
+
+/** YouTube (08/12/2026) : la chaîne, ses vidéos (totaux cumulés) et, si autorisé, les statistiques détaillées (niveau 2). */
+export const getYoutube = () => httpClient.get('/admin/reseaux/youtube');
