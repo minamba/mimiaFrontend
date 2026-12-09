@@ -192,3 +192,42 @@ test('un jour se clique : ses publications, l’ouverture en modification, et l�
   const ajout = screen.getByRole('form', { name: 'Ajouter une publication' });
   expect(within(ajout).getByLabelText('Date')).toHaveValue('2026-12-08');
 });
+
+// ------------------------------------------------------------ TikTok (09/12/2026, Min's 5964)
+
+test('TikTok : sigle TT, filtre TikTok, fiche (date/heure, lien, Id TikTok), ajout en Vidéo', async () => {
+  const lienTt = 'https://www.tiktok.com/@mimia.fr/video/7717283780020473110';
+  getCalendrier.mockResolvedValue({ data: { publications: [
+    pub(1, '2026-12-08T18:00', 'pret', 'Le reel du soir'),
+    pub(2, '2026-12-09T13:42', 'publie', 'En direct', { code: 'TT-01', reseau: 'tiktok', format: 'video', lien: lienTt, idExterne: '7717283780020473110', legende: 'Légende TT' }),
+  ] } });
+  ajouterPublication.mockImplementation((c) => Promise.resolve({ data: pub(9, c.prevuLe, c.statut, c.titre, { reseau: c.reseau, format: c.format }) }));
+  render(<CalendrierPublications />);
+  const pastille = (await screen.findByText('En direct')).closest('button');
+  expect(within(pastille).getByText('TT')).toHaveClass('cal__reseau--tiktok');
+
+  const filtres = screen.getByRole('group', { name: 'Réseau' });
+  fireEvent.click(within(filtres).getByText('TikTok'));
+  expect(screen.queryByText('Le reel du soir')).not.toBeInTheDocument();
+  expect(screen.getByText('En direct')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('En direct'));
+  const fiche = screen.getByRole('region', { name: 'Fiche de la publication' });
+  expect(within(fiche).getByText(/TikTok · Vidéo · mercredi 9 décembre 2026 à 13h42 · TT-01/)).toBeInTheDocument();
+  expect(within(fiche).getByText('Voir la publication ↗').getAttribute('href')).toBe(lienTt);
+  const form = screen.getByRole('form', { name: 'Modifier la publication' });
+  expect(within(form).getByLabelText('Id TikTok')).toHaveValue('7717283780020473110');
+  // l'id fait 19 chiffres : champ sur toute la largeur de la ligne (retour Omar 1405)
+  expect(within(form).getByLabelText('Id TikTok').closest('label')).toHaveClass('cal__champ--large');
+  expect(within(form).getByLabelText('Légende')).toHaveValue('Légende TT');
+  fireEvent.click(screen.getByText('Annuler'));
+
+  fireEvent.click(screen.getByText('+ Ajouter'));
+  const ajout = screen.getByRole('form', { name: 'Ajouter une publication' });
+  fireEvent.change(within(ajout).getByLabelText('Réseau'), { target: { value: 'tiktok' } });
+  expect(within(ajout).getByLabelText('Format')).toHaveValue('video');
+  expect(within(ajout).getByLabelText('Lien (une fois publié)').getAttribute('placeholder')).toMatch(/tiktok\.com/);
+  fireEvent.change(within(ajout).getByLabelText('Titre'), { target: { value: 'Vidéo TT' } });
+  fireEvent.click(within(ajout).getByText('Enregistrer'));
+  await waitFor(() => expect(ajouterPublication).toHaveBeenCalledWith(expect.objectContaining({ reseau: 'tiktok', format: 'video' })));
+});

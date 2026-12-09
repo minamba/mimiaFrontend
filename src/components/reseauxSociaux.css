@@ -109,6 +109,9 @@
 /* YouTube (Shorts, 08/12/2026) : le sigle « YT » blanc sur pastille rouge YouTube, partout (filtre actif ou non,
    grille, fiche). Le rouge seul sur les boutons bleus ne faisait que 1,96:1 ; blanc sur #cc0000 = 5,9:1. */
 .cal__reseau--youtube { color: #fff; background: #cc0000; border-radius: 3px; padding: 0 3px; }
+/* TikTok (09/12/2026, Min's 5964) : « TT » blanc sur pastille noire (21:1) ; liseré clair pour que la pastille se
+   détache aussi du fond bleu nuit de la grille. */
+.cal__reseau--tiktok { color: #fff; background: #000; border-radius: 3px; padding: 0 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
 .cal__format { font-weight: 600; color: var(--encre-douce); }
 .cal__heure { font-variant-numeric: tabular-nums; }
 .cal__titre-pub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

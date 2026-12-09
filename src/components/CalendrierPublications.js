@@ -40,8 +40,8 @@ const FORMATS = [
   { cle: 'short', libelle: 'Short' },
 ];
 /** Où se trouve l'identifiant et à quoi ressemble le lien, selon le réseau (YouTube : Shorts, 08/12/2026). */
-const LIBELLE_ID = { youtube: 'Id YouTube' };
-const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…' };
+const LIBELLE_ID = { youtube: 'Id YouTube', tiktok: 'Id TikTok' };
+const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…', tiktok: 'https://www.tiktok.com/@mimia.fr/video/…' };
 const LIBELLE_FORMAT = Object.fromEntries(FORMATS.map((f) => [f.cle, f.libelle]));
 const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
@@ -318,7 +318,11 @@ export default function CalendrierPublications() {
                   <input type="time" value={formulaire.heure} onChange={(e) => setFormulaire({ ...formulaire, heure: e.target.value })} />
                 </label>
                 <label className="champ"><span>Réseau</span>
-                  <select value={formulaire.reseau} onChange={(e) => setFormulaire({ ...formulaire, reseau: e.target.value })}>
+                  <select value={formulaire.reseau} onChange={(e) => setFormulaire({
+                    ...formulaire, reseau: e.target.value,
+                    // TikTok n'a que des vidéos : « Post » (valeur par défaut) devient « Vidéo » ; un autre format choisi reste.
+                    format: e.target.value === 'tiktok' && formulaire.format === 'post' ? 'video' : formulaire.format,
+                  })}>
                     {RESEAUX.map((r) => <option key={r.cle} value={r.cle}>{r.libelle}</option>)}
                   </select>
                 </label>
@@ -344,7 +348,7 @@ export default function CalendrierPublications() {
                 <label className="champ cal__champ--large"><span>Lien (une fois publié)</span>
                   <input type="url" value={formulaire.lien} placeholder={EXEMPLE_LIEN[formulaire.reseau] ?? 'https://www.instagram.com/p/…'} onChange={(e) => setFormulaire({ ...formulaire, lien: e.target.value })} />
                 </label>
-                <label className="champ"><span>{LIBELLE_ID[formulaire.reseau] ?? 'Id Instagram'}</span>
+                <label className="champ cal__champ--large"><span>{LIBELLE_ID[formulaire.reseau] ?? 'Id Instagram'}</span>
                   <input value={formulaire.idExterne} maxLength={100} onChange={(e) => setFormulaire({ ...formulaire, idExterne: e.target.value })} />
                 </label>
                 <label className="champ cal__champ--large"><span>Lien du visuel</span>
