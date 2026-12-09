@@ -8,18 +8,20 @@ import { texteLive } from '../lib/reseaux';
  * « Actualiser » refait la lecture (le site la limite à une toutes les 15 s). En cas d'échec, rien ne casse : l'onglet garde
  * le dernier relevé et le dit.
  */
-export function useLive(reseau, recharger) {
+export function useLive(reseau, recharger, params) {
   const [live, setLive] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [, setTic] = useState(0);
   const rechargerRef = useRef(recharger);
   rechargerRef.current = recharger;
+  // TikTok (09/12) : la période part avec la lecture (du, au) ; les autres réseaux n'en passent pas.
+  const cleParams = params ? JSON.stringify(params) : '';
   const actif = useRef(true);
 
   const lancer = useCallback(async (forcer) => {
     setEnCours(true);
     try {
-      const { data } = await actualiserLive(reseau, forcer);
+      const { data } = await (cleParams ? actualiserLive(reseau, forcer, JSON.parse(cleParams)) : actualiserLive(reseau, forcer));
       if (!actif.current) return;
       setLive(data);
       if (data?.etat === 'direct') await rechargerRef.current?.();
@@ -28,7 +30,7 @@ export function useLive(reseau, recharger) {
     } finally {
       if (actif.current) setEnCours(false);
     }
-  }, [reseau]);
+  }, [reseau, cleParams]);
 
   useEffect(() => {
     actif.current = true;
