@@ -217,6 +217,8 @@ test('TikTok : sigle TT, filtre TikTok, fiche (date/heure, lien, Id TikTok), ajo
   expect(within(fiche).getByText('Voir la publication ↗').getAttribute('href')).toBe(lienTt);
   const form = screen.getByRole('form', { name: 'Modifier la publication' });
   expect(within(form).getByLabelText('Id TikTok')).toHaveValue('7717283780020473110');
+  // l'id fait 19 chiffres : champ sur toute la largeur de la ligne (retour Omar 1405)
+  expect(within(form).getByLabelText('Id TikTok').closest('label')).toHaveClass('cal__champ--large');
   expect(within(form).getByLabelText('Légende')).toHaveValue('Légende TT');
   fireEvent.click(screen.getByText('Annuler'));
 

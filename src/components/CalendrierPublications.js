@@ -348,7 +348,7 @@ export default function CalendrierPublications() {
                 <label className="champ cal__champ--large"><span>Lien (une fois publié)</span>
                   <input type="url" value={formulaire.lien} placeholder={EXEMPLE_LIEN[formulaire.reseau] ?? 'https://www.instagram.com/p/…'} onChange={(e) => setFormulaire({ ...formulaire, lien: e.target.value })} />
                 </label>
-                <label className="champ"><span>{LIBELLE_ID[formulaire.reseau] ?? 'Id Instagram'}</span>
+                <label className="champ cal__champ--large"><span>{LIBELLE_ID[formulaire.reseau] ?? 'Id Instagram'}</span>
                   <input value={formulaire.idExterne} maxLength={100} onChange={(e) => setFormulaire({ ...formulaire, idExterne: e.target.value })} />
                 </label>
                 <label className="champ cal__champ--large"><span>Lien du visuel</span>
