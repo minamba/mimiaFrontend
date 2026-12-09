@@ -6,6 +6,7 @@ import logoFondClair from '../assets/logo-fond-clair.png';
 import logoFondSombre from '../assets/logo-fond-sombre.png';
 import { useModeTest } from '../lib/storage/modeTest';
 import { vueParent } from '../lib/storage/vueParent';
+import { quitterVueParent } from '../lib/api/vueParentApi';
 import { fermerSessionEleve, rangerPortraitSession, sessionEleve } from '../lib/storage/sessionEleve';
 import { fermerSession } from '../lib/api/sessionEleveApi';
 import { getPortraitEleve } from '../lib/api/elevesApi';
@@ -328,14 +329,27 @@ export default function Navbar() {
 
                 <div className="menu-compte__separateur" />
 
-                <button
-                  type="button"
-                  className="menu-compte__item menu-compte__item--danger"
-                  role="menuitem"
-                  onClick={() => dispatch(logout())}
-                >
-                  Déconnexion
-                </button>
+                {/* En vue parent, « Déconnexion » fermerait la session de l'ADMIN : l'entrée devient la sortie du
+                    mode, exactement comme « Quitter » du bandeau (#138). */}
+                {visite ? (
+                  <button
+                    type="button"
+                    className="menu-compte__item menu-compte__item--danger"
+                    role="menuitem"
+                    onClick={() => quitterVueParent()}
+                  >
+                    Quitter la vue parent
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="menu-compte__item menu-compte__item--danger"
+                    role="menuitem"
+                    onClick={() => dispatch(logout())}
+                  >
+                    Déconnexion
+                  </button>
+                )}
               </div>
             )}
           </div>

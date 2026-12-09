@@ -35,6 +35,13 @@ jest.mock('../lib/api/sessionEleveApi', () => ({ fermerSession: jest.fn() }));
 jest.mock('../lib/api/elevesApi', () => ({ getPortraitEleve: () => Promise.resolve({ data: {} }) }));
 jest.mock('../lib/hooks/useEspaceParent', () => () => null);
 jest.mock('../components/BoutonTheme', () => () => null);
+const mockQuitter = jest.fn();
+jest.mock('../lib/api/vueParentApi', () => ({ quitterVueParent: (...a) => mockQuitter(...a) }));
+const mockLogout = jest.fn(() => ({ type: 'logout-test' }));
+jest.mock('../lib/actions/authActions', () => ({
+  ...jest.requireActual('../lib/actions/authActions'),
+  logout: (...a) => mockLogout(...a),
+}));
 
 const enMode = (visite) => sessionStorage.setItem(CLE_VUE_PARENT, JSON.stringify({
   billet: 'b', parentId: 31, expire: new Date(Date.now() + 3600e3).toISOString(), ...visite,
@@ -50,6 +57,8 @@ const ouvrirMenu = (container) => {
 
 beforeEach(() => {
   sessionStorage.clear();
+  mockQuitter.mockClear();
+  mockLogout.mockClear();
   mockAuth = { authentifie: true, estAdmin: false, utilisateur: ADMIN, error: null };
 });
 
@@ -86,4 +95,24 @@ it('hors du mode : inchangé (nom et e-mail du compte connecté)', () => {
   const { pastille, entete } = ouvrirMenu(container);
   expect(pastille).toBe('S');
   expect(entete).toBe('Sophiesophie@exemple.test');
+});
+
+// Suite de #138 (décision du coordinateur) : en mode, « Déconnexion » déconnecterait l'ADMIN → remplacé par la sortie du mode.
+it('en vue parent : pas de « Déconnexion », « Quitter la vue parent » appelle la sortie du mode (pas de logout)', () => {
+  enMode({ prenom: 'Test', nom: 'Trente-et-un', mailMasque: 't***@exemple.test' });
+  const { container } = render(<Navbar />);
+  ouvrirMenu(container);
+  expect(screen.queryByRole('menuitem', { name: 'Déconnexion' })).toBeNull();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Quitter la vue parent' }));
+  expect(mockQuitter).toHaveBeenCalledTimes(1);
+  expect(mockLogout).not.toHaveBeenCalled();
+});
+
+it('hors du mode : « Déconnexion » présente et déconnecte, pas de « Quitter la vue parent »', () => {
+  const { container } = render(<Navbar />);
+  ouvrirMenu(container);
+  expect(screen.queryByRole('menuitem', { name: 'Quitter la vue parent' })).toBeNull();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Déconnexion' }));
+  expect(mockLogout).toHaveBeenCalledTimes(1);
+  expect(mockQuitter).not.toHaveBeenCalled();
 });
