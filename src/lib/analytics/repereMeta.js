@@ -1,3 +1,4 @@
+import { enVueParent } from '../storage/vueParent';
 import httpClient from '../api/httpClient';
 import { consentement } from '../storage/consentement';
 import { signalerEssai } from './metaPixel';
@@ -65,6 +66,8 @@ const attendre = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
  * double, corrigée côté serveur). Le repère n'est envoyé qu'ici, au retour de connexion : un seul échec le perdait.
  */
 export async function envoyerRepereMeta({ pause = 1500 } = {}) {
+  // « Voir comme le parent » : pas de repère publicitaire (API Conversions) pendant la visite d'un admin.
+  if (enVueParent()) return null;
   const choix = consentement();
   const local = repereAEnvoyer();
 

@@ -1,3 +1,4 @@
+import { enVueParent } from '../storage/vueParent';
 /**
  * MICROSOFT CLARITY — chargé seulement si on a dit oui, et seulement dehors.
  *
@@ -54,6 +55,8 @@ export function reinitialiserClarity() {
  * entre-temps ne soit pas perdu.
  */
 export function chargerClarity() {
+  // « Voir comme le parent » : un admin regarde ce compte, rien ne part chez Meta / Clarity.
+  if (enVueParent()) return false;
   if (charge || !ID || typeof document === 'undefined') return false;
   charge = true;
 

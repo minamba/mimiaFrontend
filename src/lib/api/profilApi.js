@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { enVueParent, EVT_ECRITURE_BLOQUEE } from '../storage/vueParent';
 import httpClient from './httpClient';
 import { authService } from '../storage/authService';
 
@@ -36,6 +37,16 @@ const AUTH_URL = process.env.REACT_APP_AUTH_URL ?? 'http://localhost:5067';
 const clientIdentite = axios.create({ baseURL: AUTH_URL });
 
 clientIdentite.interceptors.request.use(async (config) => {
+  // « VOIR COMME LE PARENT » : le serveur d'identité ne connaît que la session de l'ADMIN. Rien n'y part pendant la
+  // visite — ni lecture (ce serait le compte de l'admin qui s'afficherait), ni écriture (son mot de passe à lui).
+  if (enVueParent()) {
+    if ((config.method ?? 'get').toLowerCase() !== 'get') {
+      window.dispatchEvent(new CustomEvent(EVT_ECRITURE_BLOQUEE, {
+        detail: "Mode admin en lecture seule : cette action n'a pas été faite sur le compte du parent.",
+      }));
+    }
+    throw new axios.Cancel('Mode admin : serveur d’identité non appelé.');
+  }
   const token = await authService.getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

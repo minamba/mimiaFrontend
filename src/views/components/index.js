@@ -48,6 +48,7 @@ import {
   EntreeEleve,
   ScanMobile,
   BandeauInfo,
+  BandeauVueParent,
 } from '../../components';
 import RapportsOrientation from '../../components/RapportsOrientation';
 import NotificationsMail from '../../components/NotificationsMail';
@@ -127,6 +128,8 @@ export const BaseApp = () => {
           parce qu'elles n'écrivent que dans l'en-tête du document. Voir
           `lib/seo/pages.js` pour ce que ça corrige. */}
       <MetaDeLaPage />
+      {/* « VOIR COMME LE PARENT » (09/12/2026) : le bandeau rouge, avant tout le reste ; rien hors du mode. */}
+      <BandeauVueParent />
       <BandeauInfo />
       <Navbar />
       {/* LES COURRIELS QUI ARRIVENT, en bas à droite (19/10/2026) : pour un
