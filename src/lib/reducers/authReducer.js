@@ -3,6 +3,7 @@ import {
   AUTH_INIT_SUCCESS,
   AUTH_INIT_FAILURE,
 } from '../actions/authActions';
+import { enVueParent } from '../storage/vueParent';
 
 const initialState = {
   /** null tant qu'on n'a pas interrogé le stockage de session. */
@@ -54,8 +55,10 @@ export default function authReducer(state = initialState, action) {
         loading: false,
         utilisateur: action.payload,
         authentifie: Boolean(action.payload),
-        estAdmin: estAdministrateur(action.payload),
-        estSuperAdmin: estSuperAdministrateur(action.payload),
+        // « VOIR COMME LE PARENT » : l'admin voit l'espace COMME le parent, donc sans rien d'administration (l'API
+        // refuserait de toute façon ces routes : l'identité de la requête est celle du parent, sans rôle Admin).
+        estAdmin: estAdministrateur(action.payload) && !enVueParent(),
+        estSuperAdmin: estSuperAdministrateur(action.payload) && !enVueParent(),
       };
 
     case AUTH_INIT_FAILURE:

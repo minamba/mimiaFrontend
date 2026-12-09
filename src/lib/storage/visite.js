@@ -1,3 +1,4 @@
+import { enVueParent } from './vueParent';
 import { API_BASE_URL } from '../api/httpClient';
 import { avecBillet } from '../affluence/salleDAttente';
 
@@ -83,6 +84,8 @@ function identifiant() {
  * des visites de ceux qui rebondissent mesurerait surtout la patience.
  */
 export function signalerVisite() {
+  // « Voir comme le parent » : la visite d'un admin ne compte pas.
+  if (enVueParent()) return;
   const visiteur = identifiant();
   if (!visiteur) return;
 

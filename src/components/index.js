@@ -42,6 +42,7 @@ export { default as Desabonnement } from './Desabonnement';
 export { default as DonnerAvis } from './DonnerAvis';
 export { default as ConnexionAuto } from './ConnexionAuto';
 export { default as BandeauInfo } from './BandeauInfo';
+export { default as BandeauVueParent } from './BandeauVueParent';
 export { default as BandeauPromo } from './BandeauPromo';
 export { default as CompteARebours } from './CompteARebours';
 export { default as Progression } from './Progression';

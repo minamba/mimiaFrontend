@@ -2,6 +2,7 @@ import axios from 'axios';
 import { authService } from '../storage/authService';
 import { fermerSessionEleve, jetonEleve } from '../storage/sessionEleve';
 import { enTeteBillet, signalerAffluence } from '../affluence/salleDAttente';
+import { EN_TETE_VUE_PARENT, traiterRefusVueParent, vueParent } from '../storage/vueParent';
 
 export const API_BASE_URL = process.env.REACT_APP_API_URL ?? '';
 
@@ -48,6 +49,10 @@ httpClient.interceptors.request.use(async (config) => {
   const billet = enTeteBillet();
   if (billet) config.headers['X-Billet'] = billet;
 
+  // « VOIR COMME LE PARENT » : le billet de l'admin, qui fait voir ce compte en lecture seule (voir storage/vueParent.js).
+  const visite = vueParent();
+  if (visite) config.headers[EN_TETE_VUE_PARENT] = visite.billet;
+
   return config;
 });
 
@@ -83,6 +88,9 @@ httpClient.interceptors.response.use(
   (reponse) => reponse,
   (erreur) => {
     const reponse = erreur?.response;
+
+    // MODE « VOIR COMME LE PARENT » : écriture refusée → message au bandeau ; billet périmé → retour à l'admin.
+    if (traiterRefusVueParent(reponse)) return Promise.reject(erreur);
 
     // TROP DE MONDE : on prend son rang et on laisse l'écran d'attente
     // s'afficher. L'erreur continue d'être rejetée — l'appel qui l'a

@@ -1,3 +1,4 @@
+import { enVueParent } from '../storage/vueParent';
 /**
  * LE PIXEL META — chargé seulement si on a dit oui à la PUBLICITÉ, et seulement dehors.
  *
@@ -91,6 +92,8 @@ export function reinitialiserPixel() {
  * avant l'arrivée du script, pour qu'un appel émis entre-temps ne soit pas perdu.
  */
 export function chargerPixel() {
+  // « Voir comme le parent » : un admin regarde ce compte, rien ne part chez Meta / Clarity.
+  if (enVueParent()) return false;
   if (charge || !ID || typeof document === 'undefined') return false;
   charge = true;
 
@@ -168,6 +171,8 @@ export function signalerProspect() {
  * `eventID`). Un seul événement, sans page vue : le pixel est réveillé le temps de cet appel puis rendormi.
  */
 export function signalerEssai(identifiant) {
+  // « Voir comme le parent » : un admin regarde ce compte, rien ne part chez Meta / Clarity.
+  if (enVueParent()) return false;
   if (!ID || typeof window === 'undefined' || !identifiant) return false;
   chargerPixel();
   if (!window.fbq) return false;

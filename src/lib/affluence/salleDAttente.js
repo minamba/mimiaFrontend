@@ -4,6 +4,7 @@ import { authService } from '../storage/authService';
 // on l'emprunte, on ne le refait pas. Import circulaire sans danger, la fonction
 // n'est appelée qu'après le chargement des deux modules.
 import { enTeteAuth } from '../api/httpClient';
+import { avecVueParent } from '../storage/vueParent';
 
 /**
  * LA SALLE D'ATTENTE, CÔTÉ NAVIGATEUR.
@@ -245,8 +246,10 @@ export function signalerAffluence(donnees) {
  * allumée (06/11/2026).
  */
 export function avecBillet(entetes = {}) {
+  // Le billet « Voir comme le parent » suit le même chemin : tous les appels `fetch` passent par ici.
+  const avecVue = avecVueParent(entetes);
   const jeton = lireBillet();
-  return jeton ? { ...entetes, 'X-Billet': jeton } : entetes;
+  return jeton ? { ...avecVue, 'X-Billet': jeton } : avecVue;
 }
 
 /**

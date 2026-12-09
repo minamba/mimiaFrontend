@@ -1,0 +1,67 @@
+/* « Voir comme le parent » : le bandeau rouge, collé en haut, au-dessus de la barre de navigation. */
+.bandeau-vue-parent {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: #c62828;
+  color: #fff;
+  padding: 10px 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.bandeau-vue-parent__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.bandeau-vue-parent__texte {
+  overflow-wrap: anywhere;
+}
+
+.bandeau-vue-parent__lecture {
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.bandeau-vue-parent__quitter {
+  flex-shrink: 0;
+  background: #fff;
+  color: #c62828;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.bandeau-vue-parent__quitter:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.bandeau-vue-parent__bloque {
+  max-width: 1200px;
+  margin: 8px auto 0;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* La barre de navigation colle sous le bandeau, pas dessous. */
+.vue-parent-active .navbar {
+  top: var(--hauteur-vue-parent, 0px);
+}
+
+@media (max-width: 480px) {
+  .bandeau-vue-parent { padding: 8px 10px; font-size: 14px; }
+  .bandeau-vue-parent__quitter { padding: 6px 12px; font-size: 14px; }
+}

@@ -93,6 +93,7 @@ import Planches from './Planches';
 import RevenuTotal from './RevenuTotal';
 import { ranger, suivant, annoncerTri } from '../lib/triTableau';
 import { accord } from '../lib/accord';
+import { entrerVueParent } from '../lib/api/vueParentApi';
 
 const GRANULARITES = [
   { cle: 'jour', libelle: 'Jour' },
@@ -2584,6 +2585,22 @@ export default function Admin() {
                         onClick={() => setMailPour(p)}
                       >
                         Mail
+                      </button>
+                      {/* « VOIR COMME LE PARENT » (09/12/2026) : ouvre l'espace de ce parent tel qu'il le voit, en
+                          lecture seule, avec un bandeau rouge. Sa dernière connexion n'est pas touchée. */}
+                      <button
+                        type="button"
+                        className="btn-ghost btn-ghost--mini"
+                        title="Ouvrir l'espace de ce parent comme s'il était connecté (lecture seule)"
+                        onClick={async () => {
+                          try {
+                            await entrerVueParent(p.id);
+                          } catch (e) {
+                            window.alert(e?.response?.data?.message ?? "Impossible d'ouvrir le compte de ce parent.");
+                          }
+                        }}
+                      >
+                        Voir comme le parent
                       </button>
                       {/* OFFRIR UN ABONNEMENT (13/11/2026). Un abonnement offert
                           en cours se montre et s'arrête ici ; sinon on l'offre.
