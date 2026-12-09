@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { autoriserTiktok } from '../lib/api/reseauxApi';
 import { bornesPeriode, entier as entierReseaux } from '../lib/reseaux';
 import { BandeauLive, useLive } from './ReseauxLive';
+import Graphique from './Graphique';
 
 /**
  * L'ONGLET « TIKTOK » d'Admin › Réseaux sociaux (09/12/2026, Min's 5943-5954). Lecture EN DIRECT au clic par l'API
@@ -24,6 +25,30 @@ export const NON_FOURNI_TIKTOK = 'TikTok ne fournit pas : vues par jour, portée
 const entier = (v) => entierReseaux(v);
 /** Taux 0,0933 → « 9,3 % » ; absent → « — ». */
 export const taux = (v) => (v === null || v === undefined ? '—' : `${(Number(v) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`);
+
+/**
+ * Nom affiché d'une vidéo : titre (le serveur y met déjà la description si TikTok n'a pas de titre),
+ * sinon « Vidéo du JJ/MM » (date de publication, heure de Paris), jamais l'identifiant numérique.
+ */
+export const nomVideo = (v) => {
+  const titre = typeof v?.titre === 'string' ? v.titre.trim() : '';
+  if (titre) return titre;
+  const date = v?.publieLe ? new Date(v.publieLe) : null;
+  if (date && !Number.isNaN(date.getTime())) {
+    return `Vidéo du ${date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' })}`;
+  }
+  return 'Vidéo sans titre';
+};
+
+const minusculeJour = (j) => ({ jour: String(j?.jour ?? j?.Jour ?? '').slice(0, 10), abonnes: j?.abonnes ?? j?.Abonnes });
+/**
+ * Points de la courbe des abonnés (relevés quotidiens en base : clics + historique TikTok Studio), limités à la
+ * période choisie (`du`/`au` 'AAAA-MM-JJ', vides = tout).
+ */
+export const pointsAbonnes = (jours, du, au) => (Array.isArray(jours) ? jours : [])
+  .map(minusculeJour)
+  .filter((j) => j.jour && j.abonnes !== null && j.abonnes !== undefined && (!du || j.jour >= du) && (!au || j.jour <= au))
+  .map((j) => ({ periode: `${j.jour}T12:00:00`, abonnes: Number(j.abonnes) }));
 
 const COLONNES = [
   { cle: 'publieLe', libelle: 'Date', valeur: (v) => v.publieLe ?? '', rendu: (v) => (v.publieLe ? new Date(v.publieLe).toLocaleDateString('fr-FR') : '—') },
@@ -87,6 +112,7 @@ export default function ReseauxTiktok() {
 
   const compte = minuscule(d?.compte);
   const somme = minuscule(d?.periode);
+  const courbe = useMemo(() => pointsAbonnes(d?.jours, du, au), [d, du, au]);
   const lignes = useMemo(() => (d?.videos ?? []).map(minuscule).filter((v) => v.dansPeriode), [d]);
   const visibles = useMemo(() => {
     const col = COLONNES.find((c) => c.cle === tri.cle) ?? COLONNES[0];
@@ -146,6 +172,16 @@ export default function ReseauxTiktok() {
             <Tuile libelle="J’aime totaux du compte" valeur={entier(compte.jaimeTotal)} precision="depuis l’ouverture du compte" />
             <Tuile libelle="Vidéos" valeur={entier(compte.videos)} precision="publiées sur le compte" />
           </div>
+          {courbe.length > 0 && (
+            <Graphique
+              titre="Abonnés jour par jour"
+              granularite="jour"
+              type="lignes"
+              agregat="aucun"
+              series={[{ cle: 'abonnes', nom: 'Abonnés' }]}
+              donnees={courbe}
+            />
+          )}
           <p className="reseaux__info reseaux__tiktok-limites">{NON_FOURNI_TIKTOK} Les compteurs d’une vidéo sont cumulés depuis sa publication.</p>
           {d?.complet === false && <p className="reseaux__info">Lecture limitée aux 200 vidéos les plus récentes.</p>}
 
@@ -173,7 +209,7 @@ export default function ReseauxTiktok() {
                       <td className="reseaux__nom">
                         <span className="reseaux__publication">
                           {v.vignetteUrl && <img src={v.vignetteUrl} alt="" className="reseaux__vignette reseaux__vignette--mini" loading="lazy" referrerPolicy="no-referrer" />}
-                          <span>{v.titre || v.id}</span>
+                          <span>{nomVideo(v)}</span>
                         </span>
                       </td>
                       {COLONNES.map((c) => <td key={c.cle} className="reseaux__nombre">{c.rendu(v)}</td>)}

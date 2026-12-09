@@ -1,5 +1,5 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import ReseauxTiktok, { NON_FOURNI_TIKTOK, taux } from './ReseauxTiktok';
+import ReseauxTiktok, { NON_FOURNI_TIKTOK, nomVideo, pointsAbonnes, taux } from './ReseauxTiktok';
 import { actualiserLive, autoriserTiktok } from '../lib/api/reseauxApi';
 
 jest.mock('../lib/api/reseauxApi', () => ({ actualiserLive: jest.fn(), autoriserTiktok: jest.fn() }));
@@ -78,4 +78,47 @@ test('direct avec avertissement (jeton non enregistré) : chiffres affichés et 
 test('taux : format français, absent = tiret', () => {
   expect(taux(0.0933)).toBe('9,3 %');
   expect(taux(null)).toBe('—');
+});
+
+test('vidéo sans titre ni description : « Vidéo du JJ/MM » (heure de Paris), jamais l’identifiant', async () => {
+  const sansTitre = {
+    ...REMPLI,
+    videos: [
+      { id: '7716863482192252199', titre: null, publieLe: '2026-12-07T23:30:00Z', vues: 10, dansPeriode: true },
+      { id: '7716863482192252200', titre: '   ', publieLe: '2026-12-05T10:00:00Z', vues: 5, dansPeriode: true },
+      { id: '7716863482192252201', titre: 'Description reçue de TikTok', publieLe: '2026-12-04T10:00:00Z', vues: 3, dansPeriode: true },
+    ],
+  };
+  actualiserLive.mockResolvedValue({ data: sansTitre });
+  render(<ReseauxTiktok />);
+  await screen.findByText('Taux d’engagement');
+  expect(screen.getByText('Vidéo du 08/12')).toBeInTheDocument(); // 23 h 30 UTC le 07 = 08/12 à Paris
+  expect(screen.getByText('Vidéo du 05/12')).toBeInTheDocument(); // titre fait d'espaces = sans titre
+  expect(screen.getByText('Description reçue de TikTok')).toBeInTheDocument();
+  expect(screen.queryByText(/^7716863482192252/)).not.toBeInTheDocument();
+});
+
+test('nomVideo : titre, sinon date, sinon « Vidéo sans titre »', () => {
+  expect(nomVideo({ titre: 'Révisions', publieLe: '2026-12-08T11:00:00Z' })).toBe('Révisions');
+  expect(nomVideo({ titre: '', publieLe: '2026-12-01T11:00:00Z' })).toBe('Vidéo du 01/12');
+  expect(nomVideo({ id: '123', titre: null, publieLe: null })).toBe('Vidéo sans titre');
+  expect(nomVideo({ id: '123', publieLe: 'pas une date' })).toBe('Vidéo sans titre');
+});
+
+test('courbe des abonnés : affichée avec les relevés quotidiens, limitée à la période', async () => {
+  const jours = [{ jour: '2026-11-30', abonnes: 0 }, { jour: '2026-12-03', abonnes: 2 }, { jour: '2026-12-07', abonnes: 6 }, { jour: '2026-12-09', abonnes: 6 }];
+  actualiserLive.mockResolvedValue({ data: { ...REMPLI, jours } });
+  render(<ReseauxTiktok />);
+  expect(await screen.findByText('Abonnés jour par jour')).toBeInTheDocument();
+  expect(pointsAbonnes(jours, '', '')).toHaveLength(4); // « Depuis le lancement » : tout
+  expect(pointsAbonnes(jours, '2026-12-03', '2026-12-08').map((p) => p.abonnes)).toEqual([2, 6]);
+  expect(pointsAbonnes([{ Jour: '2026-12-01T00:00:00', Abonnes: 1 }, { jour: '2026-12-02', abonnes: null }], '', ''))
+    .toEqual([{ periode: '2026-12-01T12:00:00', abonnes: 1 }]);
+});
+
+test('sans relevé quotidien : pas de courbe', async () => {
+  actualiserLive.mockResolvedValue({ data: { ...REMPLI, jours: [] } });
+  render(<ReseauxTiktok />);
+  await screen.findByText('Taux d’engagement');
+  expect(screen.queryByText('Abonnés jour par jour')).not.toBeInTheDocument();
 });
