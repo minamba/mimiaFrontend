@@ -49,7 +49,7 @@ export default function TiktokRetour() {
       {echec && (
         <button
           type="button"
-          className="btn-primary"
+          className="btn"
           onClick={() => {
             try {
               sessionStorage.setItem('mimia-admin-onglet', 'reseaux');

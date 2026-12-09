@@ -67,7 +67,7 @@ export function ConnecterTiktok({ reconnecter = false, raison }) {
     <div className="reseaux__tiktok-connexion" role="note">
       <p>{reconnecter ? 'La connexion TikTok doit être refaite.' : 'TikTok n’est pas encore connecté.'}</p>
       {raison && <p className="reseaux__info">{raison}</p>}
-      <button type="button" className="btn-primary" onClick={connecter} disabled={enCours}>
+      <button type="button" className="btn" onClick={connecter} disabled={enCours}>
         {reconnecter ? 'Reconnecter TikTok' : 'Connecter TikTok'}
       </button>
       <p className="reseaux__info">Lecture seule : abonnés, vidéos et leurs compteurs. Aucun droit de publication.</p>
