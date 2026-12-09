@@ -5,6 +5,7 @@ import { login, logout } from '../lib/actions/authActions';
 import logoFondClair from '../assets/logo-fond-clair.png';
 import logoFondSombre from '../assets/logo-fond-sombre.png';
 import { useModeTest } from '../lib/storage/modeTest';
+import { vueParent } from '../lib/storage/vueParent';
 import { fermerSessionEleve, rangerPortraitSession, sessionEleve } from '../lib/storage/sessionEleve';
 import { fermerSession } from '../lib/api/sessionEleveApi';
 import { getPortraitEleve } from '../lib/api/elevesApi';
@@ -95,7 +96,12 @@ export default function Navbar() {
     </button>
   );
 
-  const nom = utilisateur?.given_name ?? utilisateur?.email ?? 'Mon compte';
+  // « VOIR COMME LE PARENT » (#138) : l'admin reste le compte connecté, mais la pastille et le menu montrent le parent
+  // consulté, comme le bandeau (mêmes données, déjà en sessionStorage : aucun appel réseau, e-mail masqué).
+  const visite = vueParent();
+  const nomVisite = visite && ([visite.prenom, visite.nom].filter(Boolean).join(' ') || `Parent n° ${visite.parentId}`);
+  const nom = nomVisite ?? utilisateur?.given_name ?? utilisateur?.email ?? 'Mon compte';
+  const mailMenu = visite ? visite.mailMasque : utilisateur?.email;
 
   // LA PAGE DU SCANNER, SUR LE TÉLÉPHONE : un seul geste, prendre la photo.
   // « Commencer gratuitement » et le menu n'y feraient que distraire un enfant
@@ -281,7 +287,7 @@ export default function Navbar() {
               <div className="menu-compte__panneau" role="menu">
                 <div className="menu-compte__entete">
                   <strong>{nom}</strong>
-                  {utilisateur?.email && <span>{utilisateur.email}</span>}
+                  {mailMenu && <span>{mailMenu}</span>}
                 </div>
 
                 <Link to="/profil" className="menu-compte__item" role="menuitem">
