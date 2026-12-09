@@ -40,8 +40,8 @@ const FORMATS = [
   { cle: 'short', libelle: 'Short' },
 ];
 /** Où se trouve l'identifiant et à quoi ressemble le lien, selon le réseau (YouTube : Shorts, 08/12/2026). */
-const LIBELLE_ID = { youtube: 'Id YouTube' };
-const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…' };
+const LIBELLE_ID = { youtube: 'Id YouTube', tiktok: 'Id TikTok' };
+const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…', tiktok: 'https://www.tiktok.com/@mimia.fr/video/…' };
 const LIBELLE_FORMAT = Object.fromEntries(FORMATS.map((f) => [f.cle, f.libelle]));
 const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
@@ -318,7 +318,11 @@ export default function CalendrierPublications() {
                   <input type="time" value={formulaire.heure} onChange={(e) => setFormulaire({ ...formulaire, heure: e.target.value })} />
                 </label>
                 <label className="champ"><span>Réseau</span>
-                  <select value={formulaire.reseau} onChange={(e) => setFormulaire({ ...formulaire, reseau: e.target.value })}>
+                  <select value={formulaire.reseau} onChange={(e) => setFormulaire({
+                    ...formulaire, reseau: e.target.value,
+                    // TikTok n'a que des vidéos : « Post » (valeur par défaut) devient « Vidéo » ; un autre format choisi reste.
+                    format: e.target.value === 'tiktok' && formulaire.format === 'post' ? 'video' : formulaire.format,
+                  })}>
                     {RESEAUX.map((r) => <option key={r.cle} value={r.cle}>{r.libelle}</option>)}
                   </select>
                 </label>
