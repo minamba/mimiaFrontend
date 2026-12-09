@@ -23,5 +23,12 @@ export const getYoutube = () => httpClient.get('/admin/reseaux/youtube');
  * EN DIRECT (08/12/2026, Min's 5706) : demande au site de lire tout de suite la plateforme (instagram | youtube | meta_ads).
  * Réponse { etat: direct|cache|repli, raison, dernierReleve }. `forcer` = bouton « Actualiser » (passe le cache de 90 s).
  */
-export const actualiserLive = (reseau, forcer = false) =>
-  httpClient.post(`/admin/reseaux/${reseau}/live`, null, { params: { forcer: forcer || undefined }, timeout: 15000 });
+export const actualiserLive = (reseau, forcer = false, params = {}) =>
+  httpClient.post(`/admin/reseaux/${reseau}/live`, null, { params: { forcer: forcer || undefined, ...params }, timeout: 15000 });
+
+/**
+ * TIKTOK (09/12/2026, Min's 5943-5954) : « Connecter TikTok » renvoie l'URL d'autorisation (lecture seule) ; la page de
+ * retour envoie `code` et `state` au site, qui enregistre le jeton (chiffré, jamais dans le navigateur).
+ */
+export const autoriserTiktok = () => httpClient.post('/admin/reseaux/tiktok/autoriser');
+export const connecterTiktok = (code, state) => httpClient.post('/admin/reseaux/tiktok/connexion', { code, state }, { timeout: 20000 });

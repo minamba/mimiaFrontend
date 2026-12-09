@@ -3,6 +3,7 @@ import Onglets from './Onglets';
 import Graphique from './Graphique';
 import CalendrierPublications from './CalendrierPublications';
 import ReseauxYoutube from './ReseauxYoutube';
+import ReseauxTiktok from './ReseauxTiktok';
 import { BandeauLive, useLive } from './ReseauxLive';
 import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
@@ -19,8 +20,18 @@ import './reseauxSociaux.css';
  * X : grisé « Bientôt ». Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) ET, depuis le
  * 08/12 (Min's 5706), d'une lecture EN DIRECT faite par le site à l'ouverture de l'onglet (useLive, ReseauxLive.js).
  */
+/** Sous-onglet à ouvrir une fois (posé par la page de retour TikTok), puis oublié. */
+export const CLE_SOUS_ONGLET_RESEAUX = 'mimia-reseaux-sous-onglet';
+function sousOngletInitial() {
+  try {
+    const v = sessionStorage.getItem(CLE_SOUS_ONGLET_RESEAUX);
+    sessionStorage.removeItem(CLE_SOUS_ONGLET_RESEAUX);
+    return v || 'pubs_meta';
+  } catch { return 'pubs_meta'; }
+}
+
 export default function ReseauxSociauxAdmin() {
-  const [sousOnglet, setSousOnglet] = useState('pubs_meta');
+  const [sousOnglet, setSousOnglet] = useState(sousOngletInitial);
 
   return (
     <section className="reseaux">
@@ -36,6 +47,8 @@ export default function ReseauxSociauxAdmin() {
           { cle: 'x', libelle: 'X (bientôt)', icone: <IconeX />, grise: true, titre: 'Bientôt : le suivi de X viendra dans un prochain lot.' },
           // YOUTUBE (08/12/2026, Min's 5335-5336) : le vrai onglet (vues, abonnés, vidéos, statistiques détaillées).
           { cle: 'youtube', libelle: 'YouTube', icone: <IconeYoutube /> },
+          // TIKTOK (09/12/2026, Min's 5943-5954) : stats en direct, API officielle, lecture seule.
+          { cle: 'tiktok', libelle: 'TikTok', icone: <IconeTiktok /> },
           // Le calendrier vient après les réseaux (Camara, 08/12/2026).
           { cle: 'calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
         ]}
@@ -45,6 +58,7 @@ export default function ReseauxSociauxAdmin() {
       {sousOnglet === 'calendrier' && <CalendrierPublications />}
       {sousOnglet === 'x' && <Bientot grise texte="Bientôt : le suivi de X viendra plus tard." />}
       {sousOnglet === 'youtube' && <ReseauxYoutube />}
+      {sousOnglet === 'tiktok' && <ReseauxTiktok />}
     </section>
   );
 }
@@ -107,6 +121,18 @@ function IconeYoutube() {
     <svg viewBox="0 0 24 24" width="22" height="22">
       <rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#FF0000" />
       <path fill="#fff" d="M9.8 8.6v6.8l5.9-3.4z" />
+    </svg>
+  );
+}
+
+function IconeTiktok() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22">
+      <circle cx="12" cy="12" r="11" fill="#000" stroke="rgba(255,255,255,0.35)" />
+      {/* La note, trois fois : décalée en cyan et en rose, puis blanche par-dessus. */}
+      <path fill="#25F4EE" d="M12.6 5.2h2.1c.2 1.5 1.2 2.6 2.7 2.8v2.1c-1-.1-1.9-.4-2.7-1v4.7a3.9 3.9 0 1 1-3.4-3.9v2.2a1.8 1.8 0 1 0 1.3 1.7z" transform="translate(-.6 -.4)" />
+      <path fill="#FE2C55" d="M12.6 5.2h2.1c.2 1.5 1.2 2.6 2.7 2.8v2.1c-1-.1-1.9-.4-2.7-1v4.7a3.9 3.9 0 1 1-3.4-3.9v2.2a1.8 1.8 0 1 0 1.3 1.7z" transform="translate(.6 .4)" />
+      <path fill="#fff" d="M12.6 5.2h2.1c.2 1.5 1.2 2.6 2.7 2.8v2.1c-1-.1-1.9-.4-2.7-1v4.7a3.9 3.9 0 1 1-3.4-3.9v2.2a1.8 1.8 0 1 0 1.3 1.7z" />
     </svg>
   );
 }

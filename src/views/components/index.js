@@ -60,6 +60,7 @@ import NouveauPodcast from '../../components/podcasts/NouveauPodcast';
 import CoursPodcast from '../../components/podcasts/CoursPodcast';
 import SuiviPodcasts from '../../components/podcasts/SuiviPodcasts';
 import RetourEnHaut from '../../components/RetourEnHaut';
+import TiktokRetour from '../../components/TiktokRetour';
 import EspaceParent from '../../components/espaceParent/EspaceParent';
 import { initAuth } from '../../lib/actions/authActions';
 import { authService } from '../../lib/storage/authService';
@@ -448,6 +449,16 @@ export const BaseApp = () => {
             element={
               <RouteProtegee admin>
                 <Admin />
+              </RouteProtegee>
+            }
+          />
+
+          {/* Retour de la connexion TikTok (09/12/2026) : URL déclarée chez TikTok, servie par le front. */}
+          <Route
+            path="/admin/reseaux/tiktok-retour"
+            element={
+              <RouteProtegee admin>
+                <TiktokRetour />
               </RouteProtegee>
             }
           />

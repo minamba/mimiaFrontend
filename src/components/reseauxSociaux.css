@@ -406,3 +406,16 @@
 .reseaux__live-texte { flex: 1 1 auto; min-width: 0; }
 .reseaux__live-bouton { margin-left: auto; }
 .reseaux__permission { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* TIKTOK (09/12/2026, Min's 5943-5954) : 8 tuiles = grille 4 × 2 (2 × 4 sur mobile) ; carte « Connecter TikTok ». */
+.reseaux__tuiles--tiktok { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reseaux__tuiles--tiktok .stat { min-width: 0; }
+@media (max-width: 640px) {
+  .reseaux__tuiles--tiktok { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.reseaux__tiktok-connexion {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06); border: 1px dashed rgba(255, 255, 255, 0.25);
+}
+.reseaux__tiktok-connexion p { margin: 0; }
+.reseaux__tiktok-limites { font-size: 13px; }
