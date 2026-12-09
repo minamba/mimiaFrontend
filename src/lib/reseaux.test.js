@@ -123,3 +123,18 @@ describe('lot 2 : Instagram et pastilles', () => {
     Object.values(PASTILLES).forEach((p) => expect(p.libelle).not.toMatch(/coup|pause|garder/i));
   });
 });
+
+describe('jeu A/B et live incomplet (09/12/2026)', () => {
+  const { texteSuivi, texteLive } = require('./reseaux');
+  it('libellé honnête : Meta et base sur la même fenêtre', () => {
+    expect(texteSuivi({ essaisMeta: 3, essaisBase: 4 }, { libelle: 'hier + aujourd’hui jusqu’au relevé (jours de Paris)' }))
+      .toBe(' · Meta 3 essai(s) / base 4, hier + aujourd’hui jusqu’au relevé (jours de Paris)');
+    expect(texteSuivi(undefined, null)).toBe('');
+  });
+  it('direct avec raison : reste « En direct » et dit la partie indisponible', () => {
+    const maintenant = new Date('2026-12-09T10:00:30Z');
+    const t = texteLive({ etat: 'direct', dernierReleve: '2026-12-09T10:00:00Z', raison: 'liste des pubs Meta indisponible : statuts et structure du dernier relevé (code 500)' }, maintenant);
+    expect(t.etat).toBe('direct');
+    expect(t.texte).toBe('En direct · il y a 30 s · liste des pubs Meta indisponible : statuts et structure du dernier relevé (code 500)');
+  });
+});
