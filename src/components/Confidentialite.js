@@ -776,7 +776,10 @@ export default function Confidentialite() {
           <strong>Il ne se charge qu'après votre accord</strong>, demandé par le
           bandeau à votre arrivée, et jamais si vous refusez. Surtout&nbsp;: il
           ne fonctionne que sur les pages publiques — accueil, tarifs, avis,
-          pages légales. <strong>Il est absent de l'espace connecté</strong>, et
+          pages légales et page de création de compte (auth.mimia.fr), où
+          votre réponse est retrouvée grâce au cookie{' '}
+          <code>mimia-consentement</code> (six mois), qui ne retient que ce
+          choix. <strong>Il est absent de l'espace connecté</strong>, et
           donc de toutes les séances&nbsp;: ni le dialogue avec le professeur,
           ni le tableau, ni les copies, ni les prénoms des enfants ne sont vus
           par cet outil. Aucune séance n'est enregistrée.

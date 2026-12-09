@@ -190,3 +190,31 @@ describe('le bandeau', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
+
+// LA COPIE DU CHOIX POUR auth.mimia.fr (09/12/2026) : le serveur d'identité ne charge Clarity sur l'inscription
+// que si ce cookie commence par « m1 ». Il doit suivre le choix, et disparaître quand la question est rouverte.
+describe('cookie mimia-consentement (reflet pour auth.mimia.fr)', () => {
+  const lireCookie = () => (document.cookie.match(/(?:^|; )mimia-consentement=([^;]*)/) || [])[1];
+
+  test('suit le choix enregistré, et s’efface quand on rouvre la question', () => {
+    definirConsentement({ mesure: true, publicite: false });
+    expect(lireCookie()).toBe('m1p0');
+
+    definirConsentement(TOUT_REFUSE);
+    expect(lireCookie()).toBe('m0p0');
+
+    definirConsentement(TOUT_ACCEPTE);
+    expect(lireCookie()).toBe('m1p1');
+
+    oublierConsentement();
+    expect(lireCookie()).toBeUndefined();
+  });
+
+  test('un choix donné avant (stockage local seul) est recopié à la visite suivante', () => {
+    oublierConsentement();
+    localStorage.setItem('mimia-consentement-2', JSON.stringify({ mesure: true, publicite: true }));
+    afficher('/');
+
+    expect(lireCookie()).toBe('m1p1');
+  });
+});
