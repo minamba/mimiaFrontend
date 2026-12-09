@@ -395,20 +395,23 @@
   list-style: none;
 }
 
+/* LA PASTILLE RESTE SUR LA LIGNE DE SA MATIÈRE (Camara, 09/12/2026) : avec « Histoire-Géographie », la ligne
+   passait à la ligne et la pastille tombait dessous. C'est le nom qui se replie (« Histoire- / Géographie »). */
 .eb-carte__etat {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 8px;
 }
 
-.eb-carte__etat .pastille-pret { margin-top: 0; }
+.eb-carte__etat .pastille-pret { margin-top: 0; flex-shrink: 0; white-space: nowrap; }
 
 .eb-carte__etat-matiere {
+  min-width: 0;
   color: var(--encre-douce);
   font-size: 13px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------ la préparation, comme sur la carte d'un contrôle
