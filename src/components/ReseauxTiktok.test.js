@@ -48,7 +48,9 @@ test('non connecté : message et bouton « Connecter TikTok » qui part vers Tik
   window.location = { ...avant, assign };
   render(<ReseauxTiktok />);
   fireEvent.click(await screen.findByText('Connecter TikTok'));
-  expect(screen.getByText('TikTok n’est pas encore connecté.')).toBeInTheDocument();
+  expect(screen.getAllByText(/TikTok n’est pas encore connecté/)).toHaveLength(1); // message une seule fois
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();                      // pas de bandeau qui répète
+  expect(screen.queryByRole('group', { name: 'Période' })).not.toBeInTheDocument();  // pas de boutons de période
   await waitFor(() => expect(assign).toHaveBeenCalledWith('https://www.tiktok.com/v2/auth/authorize/?x=1'));
   window.location = avant;
 });
@@ -63,6 +65,14 @@ test('jeton retiré : « Reconnecter TikTok » ; injoignable : dernières valeur
   render(<ReseauxTiktok />);
   expect(await screen.findByText(/TikTok injoignable pour l’instant/)).toBeInTheDocument();
   expect(screen.getByText('Révisions')).toBeInTheDocument();
+});
+
+test('direct avec avertissement (jeton non enregistré) : chiffres affichés et message', async () => {
+  actualiserLive.mockResolvedValue({ data: { ...REMPLI, raison: 'Nouveau jeton TikTok non enregistré sur le serveur : il sera perdu au prochain redémarrage (reconnecter TikTok si besoin).' } });
+  render(<ReseauxTiktok />);
+  expect(await screen.findByText(/jeton TikTok non enregistré/)).toBeInTheDocument();
+  expect(screen.getByText('Révisions')).toBeInTheDocument();
+  expect(screen.getByRole('group', { name: 'Période' })).toBeInTheDocument();
 });
 
 test('taux : format français, absent = tiret', () => {

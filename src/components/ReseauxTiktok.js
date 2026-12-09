@@ -105,18 +105,21 @@ export default function ReseauxTiktok() {
   const aConnecter = etat === 'non_configure' || etat === 'a_reconnecter';
   const repli = etat === 'repli' || etat === 'erreur' || (aConnecter && Boolean(compte));
   const precision = somme?.nbVideos !== undefined ? `${somme.nbVideos} vidéo${somme.nbVideos > 1 ? 's' : ''} publiée${somme.nbVideos > 1 ? 's' : ''} sur la période` : undefined;
+  // à connecter et rien à montrer : la carte « Connecter TikTok » seule (pas de bandeau qui répète, pas de périodes)
+  const sansDonnees = aConnecter && !compte;
 
   return (
     <div className="reseaux__pubs reseaux__tiktok">
-      <BandeauLive {...live} />
+      {!sansDonnees && <BandeauLive {...live} />}
       {aConnecter && <ConnecterTiktok reconnecter={etat === 'a_reconnecter' && d?.raison !== 'TikTok n’est pas encore connecté.'} raison={etat === 'non_configure' ? d?.raison : undefined} />}
       {repli && compte && (
         <p className="reseaux__niveau2" role="note">
           TikTok injoignable pour l’instant : chiffres de la dernière lecture{d?.dernierReleve ? ` (${new Date(d.dernierReleve).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })})` : ''}.
         </p>
       )}
+      {etat === 'direct' && d?.raison && <p className="reseaux__niveau2" role="note">{d.raison}</p>}
 
-      <div className="reseaux__periode" role="group" aria-label="Période">
+      {!sansDonnees && <div className="reseaux__periode" role="group" aria-label="Période">
         {PERIODES_TIKTOK.map((p) => (
           <button key={p.cle} type="button" className={`btn-ghost btn-ghost--mini${periode === p.cle ? ' est-actif' : ''}`} aria-pressed={periode === p.cle} onClick={() => setPeriode(p.cle)}>
             {p.libelle}
@@ -128,9 +131,9 @@ export default function ReseauxTiktok() {
             <label className="champ"><span>Au</span><input type="date" value={libre.au} onChange={(e) => setLibre((l) => ({ ...l, au: e.target.value }))} /></label>
           </>
         )}
-      </div>
+      </div>}
 
-      {!d && <p className="reseaux__info">Lecture de TikTok…</p>}
+      {!d &&<p className="reseaux__info">Lecture de TikTok…</p>}
       {compte && (
         <>
           <div className="stats reseaux__tuiles reseaux__tuiles--tiktok">
