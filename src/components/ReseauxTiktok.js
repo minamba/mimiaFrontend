@@ -117,7 +117,7 @@ export default function ReseauxTiktok() {
           TikTok injoignable pour l’instant : chiffres de la dernière lecture{d?.dernierReleve ? ` (${new Date(d.dernierReleve).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })})` : ''}.
         </p>
       )}
-      {etat === 'direct' && d?.raison && <p className="reseaux__niveau2" role="note">{d.raison}</p>}
+      {/* direct avec avertissement : la raison est déjà dans la bande « En direct · … · raison » (texteLive, lot Réseaux du 09/12) */}
 
       {!sansDonnees && <div className="reseaux__periode" role="group" aria-label="Période">
         {PERIODES_TIKTOK.map((p) => (
