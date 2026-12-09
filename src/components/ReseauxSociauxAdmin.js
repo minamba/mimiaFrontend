@@ -11,6 +11,7 @@ import {
   libelleStatut, libelleType, lienGestionnaire, PERMISSION_INSIGHTS_IG, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
   textePastille, texteReleveDuJour, texteSuivi, totaliserPub, totaliserPubs,
 } from '../lib/reseaux';
+import { LIBELLES_NIVEAU, niveauMeta, texteSeuilsMeta } from '../lib/seuilsMeta';
 import './reseauxSociaux.css';
 
 /**
@@ -150,6 +151,19 @@ const PERIODES = [
   { cle: 'libre', libelle: 'Dates libres' },
 ];
 
+/**
+ * La valeur colorée selon les seuils de Min's (09/12/2026, `lib/seuilsMeta.js`) : 🟢 bon · 🟠 à surveiller · 🔴 à revoir.
+ * Pas de couleur (texte brut) quand la valeur est absente, qu'il n'y a aucune impression ou pas de seuil.
+ */
+function ValeurSeuil({ cle, valeur, impressions, children }) {
+  const niveau = niveauMeta(cle, valeur, impressions);
+  if (!niveau) return children;
+  return <span className={`reseaux__seuil reseaux__seuil--${niveau}`} title={LIBELLES_NIVEAU[niveau]}>{children}</span>;
+}
+
+/** Aucune vue de 3 s = pub image (pas de vidéo) : l'accroche n'a pas de sens → neutre, jamais rouge. */
+const accrocheAJuger = (t, valeur) => (Number(t?.vues3s) > 0 ? valeur : null);
+
 /** Les colonnes triables du tableau ; `valeur` lit la ligne (totaux + ratios). */
 const COLONNES = [
   { cle: 'nom', libelle: 'Pub', valeur: (l) => l.nom?.toLocaleLowerCase('fr') ?? '' },
@@ -161,10 +175,10 @@ const COLONNES = [
   { cle: 'depense', libelle: 'Dépense', valeur: (l) => l.totaux.depense, rendu: (l) => euros(l.totaux.depense) },
   { cle: 'impressions', libelle: 'Impressions', valeur: (l) => l.totaux.impressions, rendu: (l) => entier(l.totaux.impressions) },
   { cle: 'clicsLien', libelle: 'Clics lien', valeur: (l) => l.totaux.clicsLien, rendu: (l) => entier(l.totaux.clicsLien) },
-  { cle: 'ctrLien', libelle: 'CTR lien', valeur: (l) => l.ratios.ctrLien, rendu: (l) => pourcent(l.ratios.ctrLien) },
-  { cle: 'cpcLien', libelle: 'CPC lien', valeur: (l) => l.ratios.cpcLien, rendu: (l) => euros(l.ratios.cpcLien) },
-  { cle: 'cpm', libelle: 'CPM', valeur: (l) => l.ratios.cpm, rendu: (l) => euros(l.ratios.cpm) },
-  { cle: 'accroche', libelle: 'Accroche (vues 3 s / impr.)', valeur: (l) => l.ratios.accroche, rendu: (l) => pourcent(l.ratios.accroche) },
+  { cle: 'ctrLien', libelle: 'CTR lien', valeur: (l) => l.ratios.ctrLien, rendu: (l) => <ValeurSeuil cle="ctrLien" valeur={l.ratios.ctrLien} impressions={l.totaux.impressions}>{pourcent(l.ratios.ctrLien)}</ValeurSeuil> },
+  { cle: 'cpcLien', libelle: 'CPC lien', valeur: (l) => l.ratios.cpcLien, rendu: (l) => <ValeurSeuil cle="cpcLien" valeur={l.ratios.cpcLien} impressions={l.totaux.impressions}>{euros(l.ratios.cpcLien)}</ValeurSeuil> },
+  { cle: 'cpm', libelle: 'CPM', valeur: (l) => l.ratios.cpm, rendu: (l) => <ValeurSeuil cle="cpm" valeur={l.ratios.cpm} impressions={l.totaux.impressions}>{euros(l.ratios.cpm)}</ValeurSeuil> },
+  { cle: 'accroche', libelle: 'Accroche (vues 3 s / impr.)', valeur: (l) => l.ratios.accroche, rendu: (l) => <ValeurSeuil cle="accroche" valeur={accrocheAJuger(l.totaux, l.ratios.accroche)} impressions={l.totaux.impressions}>{pourcent(l.ratios.accroche)}</ValeurSeuil> },
   { cle: 'essaisMeta', libelle: 'Essais (Meta)', valeur: (l) => l.totaux.essaisMeta, rendu: (l) => entier(l.totaux.essaisMeta) },
   // Lot 4 : les essais comptés en base PAR PUB (utm_content). D'ici là : « — » (cas 9, jamais mélangés).
   { cle: 'essaisBase', libelle: 'Essais (base)', valeur: () => null, rendu: () => '—' },
@@ -307,7 +321,7 @@ function PubsMeta() {
               <tr>
                 {COLONNES.map((c) => (
                   <th key={c.cle} data-col={c.cle} aria-sort={tri.cle === c.cle ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none'}>
-                    <button type="button" className="reseaux__tri" onClick={() => trier(c.cle)}>
+                    <button type="button" className="reseaux__tri" onClick={() => trier(c.cle)} title={texteSeuilsMeta(c.cle) || undefined}>
                       {c.libelle}{tri.cle === c.cle ? (tri.sens > 0 ? ' ▲' : ' ▼') : ''}
                     </button>
                   </th>
@@ -362,10 +376,10 @@ function PubsMeta() {
                 <td className="reseaux__nombre">{euros(totaux.depense)}</td>
                 <td className="reseaux__nombre">{entier(totaux.impressions)}</td>
                 <td className="reseaux__nombre">{entier(totaux.clicsLien)}</td>
-                <td className="reseaux__nombre">{pourcent(totaux.ctrLien)}</td>
-                <td className="reseaux__nombre">{euros(totaux.cpcLien)}</td>
-                <td className="reseaux__nombre">{euros(totaux.cpm)}</td>
-                <td className="reseaux__nombre">{pourcent(totaux.accroche)}</td>
+                <td className="reseaux__nombre"><ValeurSeuil cle="ctrLien" valeur={totaux.ctrLien} impressions={totaux.impressions}>{pourcent(totaux.ctrLien)}</ValeurSeuil></td>
+                <td className="reseaux__nombre"><ValeurSeuil cle="cpcLien" valeur={totaux.cpcLien} impressions={totaux.impressions}>{euros(totaux.cpcLien)}</ValeurSeuil></td>
+                <td className="reseaux__nombre"><ValeurSeuil cle="cpm" valeur={totaux.cpm} impressions={totaux.impressions}>{euros(totaux.cpm)}</ValeurSeuil></td>
+                <td className="reseaux__nombre"><ValeurSeuil cle="accroche" valeur={accrocheAJuger(totaux, totaux.accroche)} impressions={totaux.impressions}>{pourcent(totaux.accroche)}</ValeurSeuil></td>
                 <td className="reseaux__nombre">{entier(totaux.essaisMeta)}</td>
                 <td className="reseaux__nombre">{entier(totaux.essaisBase)}</td>
                 <td className="reseaux__nombre">{euros(ratios(totaux).coutParEssai)}</td>
@@ -374,6 +388,15 @@ function PubsMeta() {
             </tfoot>
           </table>
         </div>
+      )}
+
+      {lignes.length > 0 && (
+        <p className="reseaux__info reseaux__legende reseaux__legende-seuils">
+          <span className="reseaux__seuil reseaux__seuil--bon">🟢 bon</span>
+          {' · '}<span className="reseaux__seuil reseaux__seuil--surveiller">🟠 à surveiller</span>
+          {' · '}<span className="reseaux__seuil reseaux__seuil--revoir">🔴 à revoir</span>
+          {' '}— CTR, CPC, CPM et accroche ; survolez l’en-tête d’une colonne pour ses seuils.
+        </p>
       )}
 
       {lignes.length > 0 && (

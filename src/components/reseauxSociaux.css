@@ -422,3 +422,14 @@
 }
 .reseaux__tiktok-connexion p { margin: 0; }
 .reseaux__tiktok-limites { font-size: 13px; }
+
+/* COULEURS SELON LES SEUILS (Min's, 09/12/2026 — seuils dans lib/seuilsMeta.js) : la valeur en pastille teintée,
+   texte clair sur fond bleu nuit (contraste > 7:1), lignes pub et total. Sans niveau : texte d'origine. */
+.reseaux__seuil {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent;
+  font-weight: 800; white-space: nowrap; cursor: help;
+}
+.reseaux__tableau td .reseaux__seuil--bon, .reseaux__seuil--bon { background: rgba(74, 222, 128, 0.18); border-color: #4ade80; color: #bbf7d0; }
+.reseaux__tableau td .reseaux__seuil--surveiller, .reseaux__seuil--surveiller { background: rgba(251, 146, 60, 0.2); border-color: #fb923c; color: #fed7aa; }
+.reseaux__tableau td .reseaux__seuil--revoir, .reseaux__seuil--revoir { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fecaca; }
+.reseaux__legende-seuils .reseaux__seuil { padding: 1px 7px; font-weight: 700; cursor: default; }

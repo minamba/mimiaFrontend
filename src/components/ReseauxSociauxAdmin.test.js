@@ -150,3 +150,40 @@ test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt », YouTube actif'
   fireEvent.click(screen.getByRole('tab', { name: 'Calendrier' }));
   expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
 });
+
+test('Pubs Meta : valeurs colorées selon les seuils (lignes et total), neutre sans valeur, légende et seuils au survol', async () => {
+  getPubsMeta.mockResolvedValue({ data: reponse });
+  const { container } = render(<ReseauxSociauxAdmin />);
+  await screen.findByText('Pub maman');
+  const cellule = (nom, col) => within(screen.getByText(nom).closest('tr')).getAllByRole('cell')
+    .find((td) => td.getAttribute('data-col') === col);
+  // Pub maman : 10 clics / 1000 impr. = CTR 1 % (🟠), CPC 1 € (🟢, borne), CPM 10 € (🟢).
+  expect(cellule('Pub maman', 'ctrLien').querySelector('.reseaux__seuil--surveiller')).not.toBeNull();
+  expect(cellule('Pub maman', 'cpcLien').querySelector('.reseaux__seuil--bon')).not.toBeNull();
+  expect(cellule('Pub maman', 'cpm').querySelector('.reseaux__seuil--bon')).not.toBeNull();
+  // Pub papa : 0 clic sur 1000 impr. = CTR 0 % (🔴) ; CPC absent → neutre (pas de pastille, « — »).
+  expect(cellule('Pub papa', 'ctrLien').querySelector('.reseaux__seuil--revoir')).not.toBeNull();
+  expect(cellule('Pub papa', 'cpcLien').querySelector('.reseaux__seuil')).toBeNull();
+  expect(cellule('Pub papa', 'cpcLien').textContent).toBe('—');
+  // Total : 10 clics / 2000 impr. = 0,5 % (🔴), CPM 7,50 € (🟢).
+  const total = container.querySelector('tfoot tr');
+  expect(total.querySelectorAll('.reseaux__seuil--revoir')).toHaveLength(1); // l'accroche du total reste neutre
+  expect(within(total).getByText('0,50 %').className).toContain('reseaux__seuil--revoir');
+  expect(within(total).getByText('7,50 €').className).toContain('reseaux__seuil--bon');
+  // Aucune vue de 3 s (pub image) : accroche 0,00 % affichée mais NEUTRE (jamais rouge par défaut).
+  expect(cellule('Pub papa', 'accroche').querySelector('.reseaux__seuil')).toBeNull();
+  expect(cellule('Pub papa', 'accroche').textContent).toBe('0,00 %');
+  expect(screen.getByText(/🟢 bon/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /CTR lien/ }).title).toBe('CTR (lien) : 🟢 ≥ 2 % · 🟠 1 % – 2 % · 🔴 < 1 %');
+  expect(screen.getByRole('button', { name: /^Dépense/ }).title).toBe('');
+});
+
+test('Pubs Meta : accroche colorée dès qu’il y a des vues de 3 s (vidéo)', async () => {
+  const video = { ...reponse, pubs: [{ ...reponse.pubs[0], jours: [{ ...reponse.pubs[0].jours[0], vues3s: 250 }] }] };
+  getPubsMeta.mockResolvedValue({ data: video });
+  render(<ReseauxSociauxAdmin />);
+  await screen.findByText('Pub maman');
+  const td = within(screen.getByText('Pub maman').closest('tr')).getAllByRole('cell').find((c) => c.getAttribute('data-col') === 'accroche');
+  // 250 / 1000 = 25 % → 🟠
+  expect(td.querySelector('.reseaux__seuil--surveiller')?.textContent).toBe('25,00 %');
+});
