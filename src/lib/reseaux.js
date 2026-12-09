@@ -288,7 +288,9 @@ export function texteLive(live, maintenant = new Date()) {
   if ((live.etat === 'direct' || live.etat === 'cache') && valide) {
     const s = Math.max(0, Math.round((maintenant.getTime() - d.getTime()) / 1000));
     const ilYa = s < 60 ? `il y a ${s} s` : `il y a ${Math.floor(s / 60)} min`;
-    return { etat: 'direct', texte: `En direct · ${ilYa}` };
+    // lecture réussie mais incomplète (ex. liste des pubs Meta indisponible) : dit, sans passer en repli
+    const note = live.raison ? ` · ${live.raison.replace(/\.$/, '')}` : '';
+    return { etat: 'direct', texte: `En direct · ${ilYa}${note}` };
   }
   let quand = '';
   if (valide) {
@@ -302,3 +304,13 @@ export function texteLive(live, maintenant = new Date()) {
 /** Le survol d'un « – » qui vient d'une permission non accordée (et non d'une mesure vraiment nulle). */
 export const PERMISSION_INSIGHTS_IG = 'Permission manquante : instagram_manage_insights (statistiques Instagram non autorisées)';
 export const PERMISSION_YT_N2 = 'Permission manquante : YouTube Analytics (statistiques détaillées, niveau 2)';
+
+/**
+ * JEU A/B (09/12/2026) : le libellé honnête — essais vus par Meta et essais en base, sur la MÊME fenêtre
+ * (hier + aujourd'hui jusqu'au relevé, jours de Paris). Rien si le back ne l'envoie pas.
+ */
+export function texteSuivi(detail, fenetre) {
+  if (!detail) return '';
+  const quand = fenetre?.libelle ? `, ${fenetre.libelle}` : '';
+  return ` · Meta ${nombre(detail.essaisMeta)} essai(s) / base ${nombre(detail.essaisBase)}${quand}`;
+}

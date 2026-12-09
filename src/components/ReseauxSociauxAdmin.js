@@ -8,7 +8,7 @@ import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
   MESURES, MESURES_INSTA, RANG_PASTILLE, bornesPeriode, derniersTotaux, entier, etatReleve, euros, gainsDuJour,
   libelleStatut, libelleType, lienGestionnaire, PERMISSION_INSIGHTS_IG, pointsCourbe, pourcent, ratios, resumeAbonnes, secondes,
-  textePastille, texteReleveDuJour, totaliserPub, totaliserPubs,
+  textePastille, texteReleveDuJour, texteSuivi, totaliserPub, totaliserPubs,
 } from '../lib/reseaux';
 import './reseauxSociaux.css';
 
@@ -300,6 +300,7 @@ function PubsMeta() {
                           {donnees.suivi[String(g.campagne.id)] === 'A'
                             ? ' · seuils : jeu A (suivi fiable, coût par essai)'
                             : ' · seuils : jeu B (suivi pas fiable : repli CTR / CPC lien)'}
+                          {texteSuivi(donnees.suiviDetail?.[String(g.campagne.id)], donnees.suiviFenetre)}
                         </span>
                       )}
                     </td>
