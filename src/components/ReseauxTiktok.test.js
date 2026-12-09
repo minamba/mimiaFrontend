@@ -110,6 +110,7 @@ test('courbe des abonnés : affichée avec les relevés quotidiens, limitée à 
   actualiserLive.mockResolvedValue({ data: { ...REMPLI, jours } });
   render(<ReseauxTiktok />);
   expect(await screen.findByText('Abonnés jour par jour')).toBeInTheDocument();
+  expect(screen.queryByText(/Total sur/)).not.toBeInTheDocument(); // des abonnés ne s'additionnent pas : dernier point
   expect(pointsAbonnes(jours, '', '')).toHaveLength(4); // « Depuis le lancement » : tout
   expect(pointsAbonnes(jours, '2026-12-03', '2026-12-08').map((p) => p.abonnes)).toEqual([2, 6]);
   expect(pointsAbonnes([{ Jour: '2026-12-01T00:00:00', Abonnes: 1 }, { jour: '2026-12-02', abonnes: null }], '', ''))

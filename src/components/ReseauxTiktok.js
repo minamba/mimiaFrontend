@@ -177,7 +177,7 @@ export default function ReseauxTiktok() {
               titre="Abonnés jour par jour"
               granularite="jour"
               type="lignes"
-              agregat="aucun"
+              agregat="dernier"
               series={[{ cle: 'abonnes', nom: 'Abonnés' }]}
               donnees={courbe}
             />
