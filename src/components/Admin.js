@@ -1242,8 +1242,14 @@ export default function Admin() {
     const sous = parametres.get('sous');
     if (sous) setDemandeReseaux({ sous, cle: cleNavigation });
   }, [search, cleNavigation]);
-  // Quitter l'onglet oublie la demande : y revenir à la main rouvre le sous-onglet habituel.
-  useEffect(() => { if (onglet !== 'reseaux') setDemandeReseaux(null); }, [onglet]);
+  // Quitter l'onglet oublie la demande : y revenir à la main rouvre le sous-onglet habituel. Seulement au vrai
+  // passage « reseaux → autre onglet » : au 1er affichage, cet effet tourne dans le même passage que celui qui pose
+  // la demande (l'onglet vaut encore l'ancien) et l'aurait effacée aussitôt.
+  const ongletPrecedent = useRef(onglet);
+  useEffect(() => {
+    if (ongletPrecedent.current === 'reseaux' && onglet !== 'reseaux') setDemandeReseaux(null);
+    ongletPrecedent.current = onglet;
+  }, [onglet]);
 
   useEffect(() => {
     const parametres = new URLSearchParams(search);
