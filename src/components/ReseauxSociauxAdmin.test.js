@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import ReseauxSociauxAdmin from './ReseauxSociauxAdmin';
-import { getCalendrier, getInstagram, getPubsMeta, getX, getYoutube } from '../lib/api/reseauxApi';
+import { actualiserLive, getCalendrier, getInstagram, getPubsMeta, getX, getYoutube } from '../lib/api/reseauxApi';
 
 jest.mock('../lib/api/reseauxApi', () => ({
   getPubsMeta: jest.fn(), getInstagram: jest.fn(), getYoutube: jest.fn(), getX: jest.fn(),
-  getCalendrier: jest.fn(),
+  getCalendrier: jest.fn(), actualiserLive: jest.fn(),
   ajouterPublication: jest.fn(), modifierPublication: jest.fn(), importerCalendrier: jest.fn(),
 }));
 
@@ -188,4 +188,14 @@ test('Pubs Meta : accroche colorée dès qu’il y a des vues de 3 s (vidéo)', 
   const td = within(screen.getByText('Pub maman').closest('tr')).getAllByRole('cell').find((c) => c.getAttribute('data-col') === 'accroche');
   // 250 / 1000 = 25 % → 🟠
   expect(td.querySelector('.reseaux__seuil--surveiller')?.textContent).toBe('25,00 %');
+});
+
+test('Pubs Meta : la lecture en direct part avec le début de la période (jours jamais relus complétés par le site)', async () => {
+  getPubsMeta.mockResolvedValue({ data: reponse });
+  actualiserLive.mockResolvedValue({ data: { etat: 'direct', dernierReleve: new Date().toISOString() } });
+  render(<ReseauxSociauxAdmin />);
+  await waitFor(() => expect(actualiserLive).toHaveBeenCalledWith('meta_ads', false, { du: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }));
+  const du30 = actualiserLive.mock.calls.at(-1)[2].du;
+  fireEvent.click(screen.getByRole('button', { name: '7 jours' }));
+  await waitFor(() => expect(actualiserLive.mock.calls.at(-1)[2].du > du30).toBe(true));
 });

@@ -211,7 +211,8 @@ function PubsMeta() {
   }, [du, au]);
 
   useEffect(() => { charger(); }, [charger]);
-  const live = useLive('meta_ads', charger);
+  // 10/12 (plus de relevé programmé) : la période part avec la lecture, le site relit les jours jamais fermés
+  const live = useLive('meta_ads', charger, du ? { du } : undefined);
 
   // Une ligne par pub ; une pub sans aucun jour sur la période reste listée (à 0) si elle est active,
   // pour qu'on la voie, mais n'entre dans les totaux qu'avec ses jours (cas 8 : totaux = somme des lignes).

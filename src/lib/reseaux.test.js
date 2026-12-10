@@ -54,11 +54,11 @@ describe('Réseaux sociaux — cas figés du plan (§ 5)', () => {
     expect(points[0].coutParEssai).toBe(5);
   });
 
-  test('cas 19 : relevé de plus de 13 h → bandeau rouge « le relevé automatique ne passe plus »', () => {
+  test('cas 19 : relevé de plus de 13 h → bandeau rouge « aucune lecture récente »', () => {
     const maintenant = new Date('2026-12-07T22:00:00');
     const vieux = etatReleve(new Date('2026-12-07T08:30:00').toISOString(), maintenant);
     expect(vieux.rouge).toBe(true);
-    expect(vieux.texte).toMatch(/^Dernier relevé : 07\/12 08h30 .*le relevé automatique ne passe plus\.$/);
+    expect(vieux.texte).toMatch(/^Dernier relevé : 07\/12 08h30 .*aucune lecture récente, « Actualiser » relit la plateforme\.$/);
     const frais = etatReleve(new Date('2026-12-07T19:00:00').toISOString(), maintenant);
     expect(frais.rouge).toBe(false);
     expect(frais.texte).toBe('Dernier relevé : 07/12 19h00 (il y a 3 h).');

@@ -76,7 +76,7 @@ export function entier(v) {
 
 /** Bandeau « dernier relevé » (cas 19). `maintenant` injectable pour les tests. */
 export function etatReleve(dernierReleveIso, maintenant = new Date()) {
-  if (!dernierReleveIso) return { rouge: true, texte: 'Aucun relevé reçu pour l’instant — le relevé automatique n’est pas encore passé.' };
+  if (!dernierReleveIso) return { rouge: true, texte: 'Aucun relevé reçu pour l’instant.' };
   const d = new Date(dernierReleveIso);
   if (Number.isNaN(d.getTime())) return { rouge: true, texte: 'Date du dernier relevé illisible.' };
   const heures = (maintenant.getTime() - d.getTime()) / 3600000;
@@ -87,7 +87,8 @@ export function etatReleve(dernierReleveIso, maintenant = new Date()) {
   const quand = `${jj}/${mm} ${hh}h${mi}`;
   const ilYa = heures < 1 ? 'il y a moins d’1 h' : `il y a ${Math.floor(heures)} h`;
   if (heures > SEUIL_RELEVE_HEURES) {
-    return { rouge: true, texte: `Dernier relevé : ${quand} (${ilYa}) — le relevé automatique ne passe plus.` };
+    // 10/12 (Min's 6089) : plus de relevé programmé, les chiffres sont relus en direct à l'ouverture de l'onglet
+    return { rouge: true, texte: `Dernier relevé : ${quand} (${ilYa}) — aucune lecture récente, « Actualiser » relit la plateforme.` };
   }
   return { rouge: false, texte: `Dernier relevé : ${quand} (${ilYa}).` };
 }
