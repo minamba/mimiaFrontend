@@ -5,6 +5,7 @@ import { chargerReferentiel } from '../lib/actions/referentielActions';
 import { chargerEleves } from '../lib/actions/elevesActions';
 import { couleurEleve, couleurEleveClaire } from '../lib/couleurEleve';
 import { sessionEleve } from '../lib/storage/sessionEleve';
+import { enVueParent } from '../lib/storage/vueParent';
 import { useVueIllustree } from '../lib/vueIllustree';
 import { cycleDuNiveau } from '../lib/niveauCycle';
 import { useFichesRevision, useJeuxOuverts, usePodcasts } from '../lib/storage/modeTest';
@@ -665,7 +666,8 @@ export default function GrilleMatieres() {
   const pageChargee = siennes !== null;
 
   useEffect(() => {
-    if (!pageChargee || enfant) return undefined;
+    // « Voir comme le parent » : jamais de tuto automatique pour l'admin, ni de « vu » noté au nom du parent.
+    if (!pageChargee || enfant || enVueParent()) return undefined;
     let vivant = true;
 
     Promise.resolve()

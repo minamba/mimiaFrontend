@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { enVueParent } from '../lib/storage/vueParent';
 
 /**
  * L'AVIS « SUR TÉLÉPHONE » — Camara, le 12/11/2026 : sur mobile, en arrivant sur ses matières, l'enfant apprend qu'il
@@ -28,7 +29,8 @@ export default function AvisMobile({ masque = false }) {
   const [ouvert, setOuvert] = useState(false);
 
   useEffect(() => {
-    if (estUnTelephone() && !dejaVu()) setOuvert(true);
+    // « Voir comme le parent » : aucune fenêtre d'accueil pour l'admin.
+    if (estUnTelephone() && !dejaVu() && !enVueParent()) setOuvert(true);
   }, []);
 
   if (!ouvert || masque) return null;

@@ -14,6 +14,7 @@ import { avatarEnfant } from '../lib/avatarEnfant';
 import Tutoriel from './tutoriel/Tutoriel';
 import { ETAPES_ENFANTS } from '../lib/tutoriel/etapes';
 import { getProfil, marquerTutorielEnfantsVu } from '../lib/api/profilApi';
+import { enVueParent } from '../lib/storage/vueParent';
 import './tutoriel/tutoriel.css';
 import './listeElevesIllustre.css';
 
@@ -106,7 +107,8 @@ export default function ListeEleves() {
   const aDesEnfants = !loading && liste.length > 0;
 
   useEffect(() => {
-    if (!aDesEnfants || dejaDemande.current) return undefined;
+    // « Voir comme le parent » : jamais de tuto automatique pour l'admin, ni de « vu » noté au nom du parent.
+    if (!aDesEnfants || dejaDemande.current || enVueParent()) return undefined;
     dejaDemande.current = true;
     let vivant = true;
 

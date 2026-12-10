@@ -6,6 +6,7 @@ import {
   chargerPixel, endormirPixel, pixelConfigure, refuserPixel, reveillerPixel, signalerPage,
 } from '../lib/analytics/metaPixel';
 import { prefixePrive } from '../lib/seo/pages';
+import { enVueParent } from '../lib/storage/vueParent';
 
 /**
  * LE BANDEAU DE CONSENTEMENT.
@@ -43,7 +44,9 @@ export default function BandeauCookies() {
   const [mesure, setMesure] = useState(false);
   const [publicite, setPublicite] = useState(false);
 
-  const dansLEspacePrive = Boolean(prefixePrive(pathname));
+  // « VOIR COMME LE PARENT » (Min's, 11/12/2026) : un admin qui regarde le compte d'un parent n'a rien à consentir
+  // ici, et rien ne doit se charger — la vue admin est traitée comme l'espace connecté, quelle que soit la page.
+  const dansLEspacePrive = Boolean(prefixePrive(pathname)) || enVueParent();
 
   // LE CHARGEMENT SUIT LE CHOIX, ET NON LE CLIC : il s'applique aussi au
   // visiteur qui revient avec un « oui » déjà enregistré. Le pixel envoie une

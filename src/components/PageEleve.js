@@ -10,6 +10,7 @@ import {
 } from '../lib/api/elevesApi';
 import { getProfil, marquerTutorielFicheVu } from '../lib/api/profilApi';
 import { sessionEleve } from '../lib/storage/sessionEleve';
+import { enVueParent } from '../lib/storage/vueParent';
 import { ETAPES_FICHE } from '../lib/tutoriel/etapes';
 import FicheEleve from './FicheEleve';
 import Tutoriel from './tutoriel/Tutoriel';
@@ -83,7 +84,8 @@ export default function PageEleve() {
   const dejaDemande = useRef(false);
 
   useEffect(() => {
-    if (!pourLeTutoriel || enfant || dejaDemande.current) return undefined;
+    // « Voir comme le parent » : jamais de tuto automatique pour l'admin, ni de « vu » noté au nom du parent.
+    if (!pourLeTutoriel || enfant || dejaDemande.current || enVueParent()) return undefined;
     dejaDemande.current = true;
     let vivant = true;
 

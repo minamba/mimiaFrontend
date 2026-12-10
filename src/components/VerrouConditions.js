@@ -5,6 +5,7 @@ import { logout } from '../lib/actions/authActions';
 import { accepterConditions, getConditionsDuParent, getProfil } from '../lib/api/profilApi';
 import { fermerSession } from '../lib/api/sessionEleveApi';
 import { fermerSessionEleve, sessionEleve } from '../lib/storage/sessionEleve';
+import { enVueParent } from '../lib/storage/vueParent';
 import Confidentialite from './Confidentialite';
 import ConditionsVente from './ConditionsVente';
 import './verrouConditions.css';
@@ -216,7 +217,9 @@ export default function VerrouConditions({ children }) {
   const { pathname } = useLocation();
 
   // La session de l'enfant passe avant celle du parent, comme pour les appels au serveur (voir `enTeteAuth`).
-  const qui = sessionEleve() ? 'enfant' : authentifie ? 'parent' : null;
+  // « VOIR COMME LE PARENT » (Min's, 11/12/2026) : l'admin n'accepte rien à la place du parent et entre directement —
+  // personne à vérifier, donc ni appel, ni fenêtre (« Je refuse » aurait même déconnecté l'admin).
+  const qui = enVueParent() ? null : sessionEleve() ? 'enfant' : authentifie ? 'parent' : null;
 
   // `pour` : la réponse appartient à celui pour qui on l'a demandée. Un enfant qui quitte sur l'appareil où son parent est
   // connecté ne doit pas lui laisser son verdict, même le temps d'un affichage.

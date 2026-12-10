@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { arreterDemandeAvis, getDemandeAvis, noterDemandeAvis } from '../lib/api/avisApi';
 import { sessionEleve } from '../lib/storage/sessionEleve';
+import { enVueParent } from '../lib/storage/vueParent';
 import MonAvis from './MonAvis';
 
 /** Une fois par visite au plus : changer de page ne la rouvre pas. */
@@ -29,7 +30,8 @@ export default function DemandeAvis() {
   const [merci, setMerci] = useState(false);
 
   useEffect(() => {
-    if (sessionEleve() || lireVisite()) return undefined;
+    // « Voir comme le parent » : l'avis appartient au parent, pas à l'admin qui regarde son compte.
+    if (sessionEleve() || lireVisite() || enVueParent()) return undefined;
 
     let vivant = true;
     const minuteur = setTimeout(async () => {
