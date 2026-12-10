@@ -19,8 +19,14 @@ export const importerCalendrier = (csv) => httpClient.post('/admin/reseaux/calen
 /** YouTube (08/12/2026) : la chaîne, ses vidéos (totaux cumulés) et, si autorisé, les statistiques détaillées (niveau 2). */
 export const getYoutube = () => httpClient.get('/admin/reseaux/youtube');
 
-/** X (10/12/2026, Min's 6083) : relevés faits par le navigateur du VPS, lus en base (pas d'API X, pas de direct). */
+/** X (10/12/2026, Min's 6083) : les chiffres X en base (affichés tout de suite, avant la lecture en direct). */
 export const getX = () => httpClient.get('/admin/reseaux/x');
+
+/**
+ * X EN DIRECT AU CLIC (10/12/2026, Min's 6089) : le site lit X par le service x-direct du VPS (≈ 26 s, 90 s au plus),
+ * range le relevé et renvoie { etat: direct|repli, cause, raison, dernierReleve, ecran } (ecran = réponse de getX).
+ */
+export const liveX = () => httpClient.post('/admin/reseaux/x/live', null, { timeout: 110000 });
 
 /**
  * EN DIRECT (08/12/2026, Min's 5706) : demande au site de lire tout de suite la plateforme (instagram | youtube | meta_ads).

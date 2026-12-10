@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { getX } from '../lib/api/reseauxApi';
-import { bornesPeriode, entier, etatReleve } from '../lib/reseaux';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getX, liveX } from '../lib/api/reseauxApi';
+import { bornesPeriode, entier, texteLive } from '../lib/reseaux';
 import { PERIODES_TIKTOK, pointsAbonnes, taux } from './ReseauxTiktok';
 import Graphique from './Graphique';
 
 /**
- * L'ONGLET « X » d'Admin › Réseaux sociaux (10/12/2026, Min's Telegram 6083). X n'a pas d'API chez nous : les posts sont
- * publiés et relevés PAR LE NAVIGATEUR sur le VPS (`outils/x-publier.mjs stats`, 2×/jour), qui envoie ses relevés au
- * collecteur (`POST /admin/reseaux/releves`). Cet onglet lit donc SEULEMENT la base (`GET /admin/reseaux/x`), jamais X en
- * direct. Même écran que TikTok : périodes, tuiles, courbe des abonnés, tableau des posts.
+ * L'ONGLET « X » d'Admin › Réseaux sociaux (10/12/2026, Min's Telegram 6083). Même écran que TikTok : périodes, tuiles,
+ * courbe des abonnés, tableau des posts.
+ * EN DIRECT AU CLIC (Min's 6089/6091, aucun relevé programmé) : à l'ouverture, l'onglet affiche les chiffres en base
+ * (`GET /admin/reseaux/x`) puis demande au site de lire X (`POST /admin/reseaux/x/live` → service x-direct du VPS,
+ * 20 à 40 s). Réussite : l'écran renvoyé remplace l'affichage. Échec : le dernier relevé reste, avec sa date et la raison.
  */
 
-export const AUCUN_RELEVE_X = 'Aucun relevé X pour l’instant : le relevé automatique (2 fois par jour) n’a encore rien envoyé.';
+export const AUCUN_RELEVE_X = 'Aucun relevé X pour l’instant : la lecture en direct n’a encore rien rapporté.';
+export const LECTURE_X = 'Lecture de X en cours… (20 à 40 s)';
 
 /** Jour de Paris 'AAAA-MM-JJ' d'un instant ISO ; illisible → ''. */
 export const jourParis = (iso) => {
@@ -80,15 +82,37 @@ export default function ReseauxX() {
   const [periode, setPeriode] = useState('30j');
   const [libre, setLibre] = useState({ du: '', au: '' });
   const [tri, setTri] = useState({ cle: 'publieLe', sens: -1 });
+  const [live, setLive] = useState(null);
+  const [enCours, setEnCours] = useState(true);
+  const [, setTic] = useState(0);
+  const actif = useRef(true);
   const { du, au } = useMemo(() => bornesPeriode(periode, libre), [periode, libre]);
 
-  useEffect(() => {
-    let actif = true;
-    getX()
-      .then(({ data }) => { if (actif) { setDonnees(data); setErreur(''); } })
-      .catch((e) => { if (actif) setErreur(e?.response?.data?.message ?? 'Les chiffres X n’ont pas pu être chargés.'); });
-    return () => { actif = false; };
+  // la lecture en direct : un seul appel à la fois (bouton désactivé pendant la lecture)
+  const lire = useCallback(async () => {
+    setEnCours(true);
+    try {
+      const { data } = await Promise.resolve().then(() => liveX());
+      if (!actif.current) return;
+      if (data?.ecran) { setDonnees(data.ecran); setErreur(''); }
+      setLive({ ...data, dernierReleve: data?.dernierReleve ?? data?.ecran?.dernierReleve ?? null });
+    } catch (e) {
+      if (actif.current) setLive({ etat: 'erreur' });
+    } finally {
+      if (actif.current) setEnCours(false);
+    }
   }, []);
+
+  useEffect(() => {
+    actif.current = true;
+    getX()
+      .then(({ data }) => { if (actif.current) { setDonnees((d) => d ?? data); setErreur(''); } })
+      .catch((e) => { if (actif.current) setErreur(e?.response?.data?.message ?? 'Les chiffres X n’ont pas pu être chargés.'); });
+    lire();
+    // « il y a X min » avance tout seul
+    const t = setInterval(() => setTic((n) => n + 1), 5000);
+    return () => { actif.current = false; clearInterval(t); };
+  }, [lire]);
 
   const compte = donnees?.compte ?? null;
   const posts = useMemo(() => (Array.isArray(donnees?.posts) ? donnees.posts : []), [donnees]);
@@ -109,18 +133,24 @@ export default function ReseauxX() {
   const trier = (cle) => setTri((t) => (t.cle === cle ? { cle, sens: -t.sens } : { cle, sens: -1 }));
 
   const vide = donnees && !compte && posts.length === 0;
-  const releve = etatReleve(donnees?.dernierReleve);
+  // en repli, la date affichée est celle du dernier relevé en base (live.dernierReleve est null)
+  const bandeau = texteLive(live && live.etat !== 'direct' && !live.dernierReleve ? { ...live, dernierReleve: donnees?.dernierReleve } : live);
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
   return (
     <div className="reseaux__pubs reseaux__x">
       {erreur && <div className="alert">{erreur}</div>}
-      {!donnees && !erreur && <p className="reseaux__info">Chargement…</p>}
-      {vide && <p className="reseaux__info reseaux__x-vide" role="status">{AUCUN_RELEVE_X}</p>}
+      <div className={`reseaux__live reseaux__live--${enCours ? 'chargement' : bandeau.etat}`} role="status">
+        <span className="reseaux__live-point" aria-hidden="true" />
+        <span className="reseaux__live-texte">{enCours ? LECTURE_X : bandeau.texte}</span>
+        <button type="button" className="btn-ghost btn-ghost--mini reseaux__live-bouton" onClick={lire} disabled={enCours}>
+          Actualiser
+        </button>
+      </div>
+      {vide && !enCours && <p className="reseaux__info reseaux__x-vide">{AUCUN_RELEVE_X}</p>}
 
       {donnees && !vide && (
         <>
-          <p className={`reseaux__releve${releve.rouge ? ' reseaux__releve--rouge' : ''}`} role="status">{releve.texte}</p>
           <div className="reseaux__periode" role="group" aria-label="Période">
             {PERIODES_TIKTOK.map((p) => (
               <button key={p.cle} type="button" className={`btn-ghost btn-ghost--mini${periode === p.cle ? ' est-actif' : ''}`} aria-pressed={periode === p.cle} onClick={() => setPeriode(p.cle)}>
@@ -156,7 +186,7 @@ export default function ReseauxX() {
               donnees={courbe}
             />
           )}
-          <p className="reseaux__info reseaux__tiktok-limites">Chiffres relevés sur X par le navigateur 2 fois par jour (pas de lecture en direct). Les compteurs d’un post sont cumulés depuis sa publication.</p>
+          <p className="reseaux__info reseaux__tiktok-limites">Chiffres lus sur X à l’ouverture de l’onglet (une lecture reste valable 10 min). Les compteurs d’un post sont cumulés depuis sa publication.</p>
 
           {visibles.length === 0 ? (
             <p className="reseaux__info">Aucun post X publié sur cette période.</p>

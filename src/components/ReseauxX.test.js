@@ -1,8 +1,18 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import ReseauxX, { dansPeriodeX, engagementX, nomPost, sommesX } from './ReseauxX';
-import { getX } from '../lib/api/reseauxApi';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
+import ReseauxX, { AUCUN_RELEVE_X, LECTURE_X, dansPeriodeX, engagementX, nomPost, sommesX } from './ReseauxX';
+import { getX, liveX } from '../lib/api/reseauxApi';
 
-jest.mock('../lib/api/reseauxApi', () => ({ getX: jest.fn() }));
+jest.mock('../lib/api/reseauxApi', () => ({ getX: jest.fn(), liveX: jest.fn() }));
+
+beforeEach(() => { getX.mockReset(); liveX.mockReset(); });
+
+/** Une promesse dont on choisit le moment de la réponse (la lecture X dure 20 à 40 s). */
+const differee = () => {
+  let resoudre;
+  let rejeter;
+  const promesse = new Promise((ok, ko) => { resoudre = ok; rejeter = ko; });
+  return { promesse, resoudre, rejeter };
+};
 
 beforeAll(() => {
   window.ResizeObserver = window.ResizeObserver || class { observe() {} disconnect() {} unobserve() {} };
@@ -23,11 +33,14 @@ const reponse = () => ({
   ],
 });
 
-test('onglet X : relevé en base, tuiles de la période, posts avec lien, « Post du JJ/MM » sans texte', async () => {
-  getX.mockResolvedValue({ data: reponse() });
+test('onglet X : lecture en direct réussie → « En direct », tuiles de la période, posts avec lien, « Post du JJ/MM » sans texte', async () => {
+  getX.mockResolvedValue({ data: { ...reponse(), posts: [] } });
+  liveX.mockResolvedValue({ data: { reseau: 'x', etat: 'direct', cause: 'direct', raison: null, dernierReleve: ilYa(0, 0.05), ecran: reponse() } });
   render(<ReseauxX />);
 
-  expect(await screen.findByText(/^Dernier relevé : \d\d\/\d\d \d\dh\d\d \(il y a 3 h\)\.$/)).toBeInTheDocument();
+  expect(await screen.findByText('En direct · il y a 3 min')).toBeInTheDocument();
+  expect(liveX).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/le relevé automatique ne passe plus/)).not.toBeInTheDocument(); // plus de bandeau « 13 h »
   const tuile = (libelle) => screen.getAllByText(libelle, { selector: '.stat__libelle' })[0].closest('.stat');
   // 30 jours par défaut : T1 + T2 (T3 a 60 jours)
   expect(within(tuile('Abonnés')).getByText('125')).toBeInTheDocument();
@@ -55,15 +68,58 @@ test('onglet X : relevé en base, tuiles de la période, posts avec lien, « Pos
   expect(screen.getByText('Aucun post X publié sur cette période.')).toBeInTheDocument();
 });
 
-test('onglet X : aucun relevé → message clair, pas de tuiles', async () => {
-  getX.mockResolvedValue({ data: { reseau: 'x', dernierReleve: null, compte: null, jours: [], posts: [] } });
+test('onglet X : pendant la lecture, la base s’affiche avec « Lecture de X en cours… » ; Actualiser désactivé', async () => {
+  const lecture = differee();
+  getX.mockResolvedValue({ data: reponse() });
+  liveX.mockReturnValue(lecture.promesse);
   render(<ReseauxX />);
-  expect(await screen.findByText(/^Aucun relevé X pour l’instant/)).toBeInTheDocument();
+  expect(screen.getByText(LECTURE_X)).toBeInTheDocument();
+  expect(await screen.findByRole('table', { name: 'Posts X' })).toBeInTheDocument();  // chiffres en base pendant la lecture
+  expect(screen.getByRole('button', { name: 'Actualiser' })).toBeDisabled();
+  await act(async () => lecture.resoudre({ data: { etat: 'direct', dernierReleve: ilYa(0, 0), ecran: reponse() } }));
+  expect(screen.getByText(/^En direct · il y a \d+ s$/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Actualiser' })).toBeEnabled();
+});
+
+test.each([
+  ['occupe', 'X occupé, réessaie dans 1 min'],
+  ['injoignable', 'X indisponible'],
+  ['non_connecte', 'session X déconnectée : se reconnecter à X sur le VPS'],
+])('onglet X : échec %s → dernier relevé + date + message, tuiles gardées', async (cause, raison) => {
+  getX.mockResolvedValue({ data: reponse() });
+  liveX.mockResolvedValue({ data: { reseau: 'x', etat: 'repli', cause, raison, dernierReleve: null, ecran: reponse() } });
+  render(<ReseauxX />);
+  const attendu = new RegExp(`^Relevé du \\d\\d/\\d\\d \\d\\dh\\d\\d · direct indisponible \\(${raison.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)\\.$`);
+  expect(await screen.findByText(attendu)).toBeInTheDocument();
+  expect(screen.getByRole('table', { name: 'Posts X' })).toBeInTheDocument();
+});
+
+test('onglet X : appel live en échec réseau (délai du navigateur) → repli sur la base', async () => {
+  getX.mockResolvedValue({ data: reponse() });
+  liveX.mockRejectedValue(new Error('timeout of 110000ms exceeded'));
+  render(<ReseauxX />);
+  expect(await screen.findByText('Lecture en direct impossible pour l’instant · chiffres du dernier relevé.')).toBeInTheDocument();
+  expect(await screen.findByRole('table', { name: 'Posts X' })).toBeInTheDocument();
+  // Actualiser relance une lecture
+  liveX.mockResolvedValue({ data: { etat: 'direct', dernierReleve: ilYa(0, 0), ecran: reponse() } });
+  fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
+  expect(await screen.findByText(/^En direct · il y a \d+ s$/)).toBeInTheDocument();
+  expect(liveX).toHaveBeenCalledTimes(2);
+});
+
+test('onglet X : aucun relevé, ni en base ni en direct → message clair, pas de tuiles', async () => {
+  const vide = { reseau: 'x', dernierReleve: null, compte: null, jours: [], posts: [] };
+  getX.mockResolvedValue({ data: vide });
+  liveX.mockResolvedValue({ data: { etat: 'repli', cause: 'non_configure', raison: 'lecture en direct de X non configurée sur le serveur', dernierReleve: null, ecran: vide } });
+  render(<ReseauxX />);
+  expect(await screen.findByText(AUCUN_RELEVE_X)).toBeInTheDocument();
+  expect(screen.getByText('Aucun relevé · direct indisponible (lecture en direct de X non configurée sur le serveur).')).toBeInTheDocument();
   expect(screen.queryByText('Abonnés')).not.toBeInTheDocument();
 });
 
 test('onglet X : erreur de l’API affichée', async () => {
   getX.mockRejectedValue({ response: { data: { message: 'Vous n’avez pas le droit de voir les réseaux sociaux.' } } });
+  liveX.mockRejectedValue({ response: { status: 403 } });
   render(<ReseauxX />);
   expect(await screen.findByText('Vous n’avez pas le droit de voir les réseaux sociaux.')).toBeInTheDocument();
 });
