@@ -86,7 +86,7 @@ describe('conditions générales', () => {
     monterVerrou();
 
     expect(screen.getByText('La page du site')).toBeInTheDocument();
-    await act(async () => {});
+    await act(() => Promise.resolve());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(getProfil).not.toHaveBeenCalled();
   });
@@ -136,7 +136,7 @@ describe('fenêtres d’accueil', () => {
     render(<DemandeAvis />);
 
     await act(async () => { jest.advanceTimersByTime(DELAI_DEMANDE); });
-    await act(async () => {});
+    await act(() => Promise.resolve());
 
     expect(getDemandeAvis).not.toHaveBeenCalled();
     expect(noterDemandeAvis).not.toHaveBeenCalled();
