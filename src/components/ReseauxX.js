@@ -47,10 +47,17 @@ export const dansPeriodeX = (p, du, au) => {
   return Boolean(j) && (!du || j >= du) && (!au || j <= au);
 };
 
-/** Sommes des posts de la période (dernier relevé de chacun, compteurs cumulés). */
+/** Sommes des posts de la période (dernier relevé de chacun, compteurs cumulés).
+ * Une mesure jamais relevée (null sur tous les posts, ex. « enregistrements » de X) reste null → tuile « — », pas 0. */
 export const sommesX = (posts) => {
-  const s = { nbPosts: posts.length, vues: 0, jaime: 0, reponses: 0, reposts: 0, citations: 0, signets: 0 };
-  for (const p of posts) for (const k of ['vues', 'jaime', 'reponses', 'reposts', 'citations', 'signets']) s[k] += Number(p[k]) || 0;
+  const s = { nbPosts: posts.length, vues: null, jaime: null, reponses: null, reposts: null, citations: null, signets: null };
+  for (const p of posts) {
+    for (const k of ['vues', 'jaime', 'reponses', 'reposts', 'citations', 'signets']) {
+      if (p[k] === null || p[k] === undefined || p[k] === '') continue;
+      const n = Number(p[k]);
+      if (Number.isFinite(n)) s[k] = (s[k] ?? 0) + n;
+    }
+  }
   s.engagement = engagementX(s);
   return s;
 };

@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "reseau": "x",
+ "source": "x-publier.mjs",
+ "releve_le": "2026-12-10T00:40:48.875Z",
+ "periode": {
+  "depuis": "2026-12-10",
+  "jusqua": "2026-12-10"
+ },
+ "compte": {
+  "id_externe": "2130813228565266432",
+  "nom": "@Mimiaoff"
+ },
+ "elements": [
+  {
+   "type": "tweet",
+   "id_externe": "2130823128448217362",
+   "parent_id_externe": null,
+   "nom": "6/20 en maths… et s'il ne lui manquait qu'un prof qui cherche POURQUOI il bloque ? 📐 Avec mimia, un professeur IA qui p",
+   "statut": "PUBLIE",
+   "lien": "https://x.com/Mimiaoff/status/2130823128448217362",
+   "vignette_url": null,
+   "cumule": true,
+   "publie_le": "2026-12-10T00:33:17.258Z"
+  }
+ ],
+ "releves": [
+  {
+   "id_externe": "2130823128448217362",
+   "jour": "2026-12-10",
+   "depense": null,
+   "impressions": null,
+   "portee": null,
+   "clics": null,
+   "clics_lien": null,
+   "vues": 12,
+   "vues_3s": null,
+   "jaime": 0,
+   "commentaires": 0,
+   "enregistrements": null,
+   "partages": 0,
+   "duree_moyenne_vue_ms": null,
+   "taux_passage": null,
+   "essais_meta": null,
+   "abonnements_meta": null,
+   "autres": {
+    "citations": null,
+    "media": "video",
+    "epingle": false,
+    "source": "affichage"
+   }
+  }
+ ],
+ "comptes_jour": [
+  {
+   "jour": "2026-12-10",
+   "abonnes": 0,
+   "publications": 1,
+   "portee_compte": null
+  }
+ ]
+}

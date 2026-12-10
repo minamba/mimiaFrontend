@@ -245,6 +245,11 @@ test('X : sigle X, filtre X, fiche (code X-01, lien, Id X), ajout avec lien x.co
   const pastille = (await screen.findByText('Devoirs du soir')).closest('button');
   expect(within(pastille).getByText('X')).toHaveClass('cal__reseau--x');
 
+  // Omar 10/12 (🟡) : filtre « X » seul (le sigle vaut déjà le nom), les autres gardent sigle + nom
+  const groupe = screen.getByRole('group', { name: 'Réseau' });
+  expect(groupe.querySelector('.cal__filtre-reseau--x').textContent).toBe('X');
+  expect(groupe.querySelector('.cal__filtre-reseau--instagram').textContent).toBe('IG Instagram');
+  expect(groupe.querySelector('.cal__filtre-reseau--tiktok').textContent).toBe('TT TikTok');
   fireEvent.click(screen.getByRole('group', { name: 'Réseau' }).querySelector('.cal__filtre-reseau--x'));
   expect(screen.queryByText('Le reel du soir')).not.toBeInTheDocument();
 

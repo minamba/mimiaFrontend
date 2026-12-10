@@ -250,7 +250,7 @@ export default function CalendrierPublications() {
         {RESEAUX.map((r) => (
           <button key={r.cle} type="button" className={`btn-ghost cal__filtre-reseau cal__filtre-reseau--${r.cle}${filtreReseau === r.cle ? ' est-actif' : ''}`}
             aria-pressed={filtreReseau === r.cle} onClick={() => setFiltreReseau(r.cle)}>
-            <span className={`cal__reseau cal__reseau--${r.cle}`}>{r.court}</span> {r.libelle}
+            <span className={`cal__reseau cal__reseau--${r.cle}`}>{r.court}</span>{r.court !== r.libelle && ` ${r.libelle}`}
           </button>
         ))}
       </div>

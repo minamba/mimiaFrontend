@@ -134,3 +134,32 @@ test('fonctions : nom, engagement, période, sommes', () => {
   expect(dansPeriodeX({ publieLe: null }, '', '')).toBe(true);
   expect(sommesX([{ vues: 10, jaime: 1 }, { vues: null, jaime: 2 }])).toMatchObject({ nbPosts: 2, vues: 10, jaime: 3 });
 });
+
+// Omar 10/12 (🟠) : sur le VRAI relevé X (`revues/2026-12-10-0040-onglet-x/exemple-x.json`), « enregistrements » et
+// « autres.citations » valent null → la tuile Signets affiche « — » (pas 0) et aucune ligne « + 0 citation ».
+test('vrai exemple-x.json : signets et citations jamais relevés → somme null, tuile « — »', async () => {
+  const brut = require('./__fixtures__/exemple-x.json'); // eslint-disable-line global-require
+  // Même correspondance que GET admin/reseaux/x (ReseauxController.X) : commentaires → réponses, partages → reposts,
+  // enregistrements → signets, autres.citations → citations.
+  const posts = brut.elements.map((e) => {
+    const r = brut.releves.find((x) => x.id_externe === e.id_externe);
+    return { id: e.id_externe, titre: e.nom, publieLe: e.publie_le, lien: e.lien, vues: r.vues, jaime: r.jaime,
+      reponses: r.commentaires, reposts: r.partages, signets: r.enregistrements, citations: r.autres?.citations ?? null };
+  });
+  expect(sommesX(posts)).toMatchObject({ nbPosts: 1, vues: 12, jaime: 0, reponses: 0, reposts: 0, signets: null, citations: null });
+  expect(sommesX([])).toMatchObject({ nbPosts: 0, vues: null, signets: null });
+  expect(sommesX([{ signets: null }, { signets: 0 }])).toMatchObject({ signets: 0 }); // un vrai 0 relevé reste 0
+
+  const ecran = { reseau: 'x', dernierReleve: brut.releve_le,
+    compte: { nom: brut.compte.nom, idExterne: brut.compte.id_externe, abonnes: 0, publications: 1 },
+    jours: brut.comptes_jour.map((j) => ({ jour: j.jour, abonnes: j.abonnes })), posts };
+  getX.mockResolvedValue({ data: ecran });
+  liveX.mockResolvedValue({ data: { reseau: 'x', etat: 'direct', cause: 'direct', raison: null, dernierReleve: brut.releve_le, ecran } });
+  render(<ReseauxX />);
+  await screen.findByText(/^En direct/);
+  fireEvent.click(screen.getByRole('button', { name: 'Depuis le lancement' }));
+  const tuile = (libelle) => screen.getAllByText(libelle, { selector: '.stat__libelle' })[0].closest('.stat');
+  expect(within(tuile('Signets')).getByText('—')).toBeInTheDocument();
+  expect(within(tuile('Vues')).getByText('12')).toBeInTheDocument();
+  expect(within(tuile('Reposts')).queryByText(/citation/)).not.toBeInTheDocument();
+});
