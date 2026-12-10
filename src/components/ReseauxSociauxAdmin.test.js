@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import ReseauxSociauxAdmin from './ReseauxSociauxAdmin';
-import { getCalendrier, getInstagram, getPubsMeta, getYoutube } from '../lib/api/reseauxApi';
+import { getCalendrier, getInstagram, getPubsMeta, getX, getYoutube } from '../lib/api/reseauxApi';
 
 jest.mock('../lib/api/reseauxApi', () => ({
-  getPubsMeta: jest.fn(), getInstagram: jest.fn(), getYoutube: jest.fn(),
+  getPubsMeta: jest.fn(), getInstagram: jest.fn(), getYoutube: jest.fn(), getX: jest.fn(),
   getCalendrier: jest.fn(),
   ajouterPublication: jest.fn(), modifierPublication: jest.fn(), importerCalendrier: jest.fn(),
 }));
@@ -133,7 +133,8 @@ test('Instagram : abonnés, publications, gain du jour au clic, « — » si non
   expect(within(detail).getByText('+150 (2 j)')).toBeInTheDocument(); // relevé du 06 manquant
 });
 
-test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt », YouTube actif', async () => {
+test('sous-onglets : Calendrier (lot 3), X actif (relevés en base), YouTube actif', async () => {
+  getX.mockResolvedValue({ data: { reseau: 'x', dernierReleve: null, compte: null, jours: [], posts: [] } });
   getCalendrier.mockResolvedValue({ data: { publications: [] } });
   getYoutube.mockResolvedValue({ data: { dernierReleve: null, niveau2: false, comptes: [], videos: [] } });
   getPubsMeta.mockResolvedValue({ data: { dernierReleve: null, essaisBase: 0, pubs: [] } });
@@ -142,8 +143,9 @@ test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt », YouTube actif'
   // aucun relevé encore : bandeau rouge
   expect(screen.getByText(/Aucun relevé reçu/).className).toMatch(/rouge/);
 
-  fireEvent.click(screen.getByRole('tab', { name: 'X (bientôt)' }));
-  expect(screen.getByText(/Bientôt : le suivi de X/).className).toMatch(/grise/);
+  fireEvent.click(screen.getByRole('tab', { name: 'X' }));
+  expect(await screen.findByText(/Aucun relevé X pour l’instant/)).toBeInTheDocument();
+  expect(screen.queryByText(/Bientôt : le suivi de X/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'YouTube' }));
   expect(await screen.findByText('Aucune vidéo YouTube relevée pour l’instant.')).toBeInTheDocument();
   expect(screen.queryByText(/Bientôt : le suivi de YouTube/)).not.toBeInTheDocument();

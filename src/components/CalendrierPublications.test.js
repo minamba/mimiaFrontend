@@ -231,3 +231,37 @@ test('TikTok : sigle TT, filtre TikTok, fiche (date/heure, lien, Id TikTok), ajo
   fireEvent.click(within(ajout).getByText('Enregistrer'));
   await waitFor(() => expect(ajouterPublication).toHaveBeenCalledWith(expect.objectContaining({ reseau: 'tiktok', format: 'video' })));
 });
+
+// ------------------------------------------------------------ X (10/12/2026, Min's 6083)
+
+test('X : sigle X, filtre X, fiche (code X-01, lien, Id X), ajout avec lien x.com', async () => {
+  const lienX = 'https://x.com/mimia_fr/status/1866000000000000001';
+  getCalendrier.mockResolvedValue({ data: { publications: [
+    pub(1, '2026-12-08T18:00', 'pret', 'Le reel du soir'),
+    pub(2, '2026-12-09T18:00', 'publie', 'Devoirs du soir', { code: 'X-01', reseau: 'x', format: 'post', lien: lienX, idExterne: '1866000000000000001' }),
+  ] } });
+  ajouterPublication.mockImplementation((c) => Promise.resolve({ data: pub(9, c.prevuLe, c.statut, c.titre, { reseau: c.reseau, format: c.format }) }));
+  render(<CalendrierPublications />);
+  const pastille = (await screen.findByText('Devoirs du soir')).closest('button');
+  expect(within(pastille).getByText('X')).toHaveClass('cal__reseau--x');
+
+  fireEvent.click(screen.getByRole('group', { name: 'Réseau' }).querySelector('.cal__filtre-reseau--x'));
+  expect(screen.queryByText('Le reel du soir')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('Devoirs du soir'));
+  const fiche = screen.getByRole('region', { name: 'Fiche de la publication' });
+  expect(within(fiche).getByText(/X · Post · mercredi 9 décembre 2026 à 18h00 · X-01/)).toBeInTheDocument();
+  expect(within(fiche).getByText('Voir la publication ↗').getAttribute('href')).toBe(lienX);
+  const form = screen.getByRole('form', { name: 'Modifier la publication' });
+  expect(within(form).getByLabelText('Id X')).toHaveValue('1866000000000000001');
+  fireEvent.click(screen.getByText('Annuler'));
+
+  fireEvent.click(screen.getByText('+ Ajouter'));
+  const ajout = screen.getByRole('form', { name: 'Ajouter une publication' });
+  fireEvent.change(within(ajout).getByLabelText('Réseau'), { target: { value: 'x' } });
+  expect(within(ajout).getByLabelText('Format')).toHaveValue('post');
+  expect(within(ajout).getByLabelText('Lien (une fois publié)').getAttribute('placeholder')).toMatch(/x\.com/);
+  fireEvent.change(within(ajout).getByLabelText('Titre'), { target: { value: 'Post X' } });
+  fireEvent.click(within(ajout).getByText('Enregistrer'));
+  await waitFor(() => expect(ajouterPublication).toHaveBeenCalledWith(expect.objectContaining({ reseau: 'x', format: 'post' })));
+});

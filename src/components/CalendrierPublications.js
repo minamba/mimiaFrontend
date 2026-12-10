@@ -41,8 +41,9 @@ const FORMATS = [
   { cle: 'short', libelle: 'Short' },
 ];
 /** Où se trouve l'identifiant et à quoi ressemble le lien, selon le réseau (YouTube : Shorts, 08/12/2026). */
-const LIBELLE_ID = { youtube: 'Id YouTube', tiktok: 'Id TikTok' };
-const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…', tiktok: 'https://www.tiktok.com/@mimia.fr/video/…' };
+// X (10/12/2026, Min's 6083) : l'id d'un post X est le nombre à la fin du lien …/status/<id>.
+const LIBELLE_ID = { youtube: 'Id YouTube', tiktok: 'Id TikTok', x: 'Id X' };
+const EXEMPLE_LIEN = { youtube: 'https://youtube.com/shorts/…', tiktok: 'https://www.tiktok.com/@mimia.fr/video/…', x: 'https://x.com/…/status/…' };
 const LIBELLE_FORMAT = Object.fromEntries(FORMATS.map((f) => [f.cle, f.libelle]));
 const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 

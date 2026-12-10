@@ -5,6 +5,7 @@ import CalendrierPublications from './CalendrierPublications';
 import iconePlanning from '../assets/reseaux/planning-manga-64.webp';
 import ReseauxYoutube from './ReseauxYoutube';
 import ReseauxTiktok from './ReseauxTiktok';
+import ReseauxX from './ReseauxX';
 import { BandeauLive, useLive } from './ReseauxLive';
 import { getInstagram, getPubsMeta } from '../lib/api/reseauxApi';
 import {
@@ -19,7 +20,7 @@ import './reseauxSociaux.css';
  * L'ONGLET « RÉSEAUX SOCIAUX » — demande de Min's (Telegram 5082), plan validé le 07/12/2026 (5087).
  * Lot 1 : Pubs Meta (5 tuiles, tableau par pub, courbe par pub). Lot 2 : pastilles d'Othman, filtre par campagne,
  * Instagram (publications, gain du jour, abonnés). Calendrier des publications (lot 3).
- * X : grisé « Bientôt ». Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) ET, depuis le
+ * X (10/12/2026, Min's 6083) : relevés en base seulement (navigateur du VPS, pas d'API). Les chiffres viennent du relevé automatique (VPS des agents, toutes les 6 h) ET, depuis le
  * 08/12 (Min's 5706), d'une lecture EN DIRECT faite par le site à l'ouverture de l'onglet (useLive, ReseauxLive.js).
  */
 /** Sous-onglet à ouvrir une fois (posé par la page de retour TikTok), puis oublié. */
@@ -46,7 +47,8 @@ export default function ReseauxSociauxAdmin() {
           // LES ICÔNES DES RÉSEAUX AU LIEU DES NOMS (Camara, 07/12/2026) ; le nom reste au survol.
           { cle: 'pubs_meta', libelle: 'Pubs Meta', icone: <IconeFacebook /> },
           { cle: 'instagram', libelle: 'Instagram', icone: <IconeInstagram /> },
-          { cle: 'x', libelle: 'X (bientôt)', icone: <IconeX />, grise: true, titre: 'Bientôt : le suivi de X viendra dans un prochain lot.' },
+          // X (10/12/2026, Min's 6083) : relevés faits par le navigateur du VPS, lus en base (pas d'API X).
+          { cle: 'x', libelle: 'X', icone: <IconeX /> },
           // YOUTUBE (08/12/2026, Min's 5335-5336) : le vrai onglet (vues, abonnés, vidéos, statistiques détaillées).
           { cle: 'youtube', libelle: 'YouTube', icone: <IconeYoutube /> },
           // TIKTOK (09/12/2026, Min's 5943-5954) : stats en direct, API officielle, lecture seule.
@@ -58,7 +60,7 @@ export default function ReseauxSociauxAdmin() {
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
       {sousOnglet === 'instagram' && <Instagram />}
       {sousOnglet === 'calendrier' && <CalendrierPublications />}
-      {sousOnglet === 'x' && <Bientot grise texte="Bientôt : le suivi de X viendra plus tard." />}
+      {sousOnglet === 'x' && <ReseauxX />}
       {sousOnglet === 'youtube' && <ReseauxYoutube />}
       {sousOnglet === 'tiktok' && <ReseauxTiktok />}
     </section>
@@ -137,10 +139,6 @@ function IconeTiktok() {
       <path fill="#fff" d="M12.6 5.2h2.1c.2 1.5 1.2 2.6 2.7 2.8v2.1c-1-.1-1.9-.4-2.7-1v4.7a3.9 3.9 0 1 1-3.4-3.9v2.2a1.8 1.8 0 1 0 1.3 1.7z" />
     </svg>
   );
-}
-
-function Bientot({ texte, grise = false }) {
-  return <p className={`reseaux__bientot${grise ? ' reseaux__bientot--grise' : ''}`}>{texte}</p>;
 }
 
 const PERIODES = [
