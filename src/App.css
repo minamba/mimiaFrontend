@@ -25574,6 +25574,26 @@ html.defilement-bloque body {
     background-attachment: fixed;
   }
 
+  /* SOUS LE PIED, ENCORE LE PIED (Min's, 10/12/2026 — iPad : « on peut
+     défiler plus loin que le pied de page », une grande bande bleue vide sous
+     « © 2026 Mimia »). Mesuré en WebKit et Chromium, de 390 à 1440 px, page
+     publique comme connectée : le document s'arrête EXACTEMENT au bas du pied.
+     La bande est le CANEVAS que Safari iOS découvre sous la page quand on tire
+     au-delà de la fin (rebond) ou quand la fenêtre visuelle reste décalée :
+     les boutons fixes « Signaler » et la bulle remontent avec la page, preuve
+     que rien n'est ajouté au document. Ce canevas prenait la couleur de body
+     (--marque, sans l'image qui s'arrête au document) : un bleu vif qui se
+     lit comme une page trop longue.
+     La COULEUR de body prend donc celle du pied (--bs-pied, qui suit les
+     saisons) : c'est elle qui remonte au canevas. L'image, elle, ne change
+     pas : sur ordinateur elle couvre l'écran (fixe) et masque cette couleur ;
+     sur tactile elle est sur le calque `body::before`, qui garde son
+     --marque. Le rebond iOS reste natif : il découvre la suite du pied.
+     SURTOUT PAS un fond sur html : body peindrait alors sa propre boîte
+     PAR-DESSUS le calque `body::before` (z-index -1) et l'image disparaîtrait
+     sur téléphone et tablette (essayé et mesuré, 10/12/2026). */
+  :root[data-da='blue-sky'] body { background-color: rgb(var(--bs-pied)); }
+
   /* LA BARRE ET LE PIED, teintés du même bleu et non plus du bleu nuit. */
   :root[data-da='blue-sky'] .navbar { background: rgb(var(--bs-barre) / 0.72); }
 
