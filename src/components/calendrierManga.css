@@ -182,3 +182,6 @@
   .cal .cal__grille .cal__pastille:hover,
   .cal .cal__grille .cal__pastille:focus-visible { transform: none; }
 }
+
+/* Mise à jour automatique (6369) : petite mention discrète sous la légende. */
+.cal .cal__maj { margin: -6px 0 0; font-size: 12px; opacity: 0.7; }

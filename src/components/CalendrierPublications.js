@@ -77,6 +77,9 @@ const heure = (prevuLe) => (prevuLe ?? '').slice(11, 16);
 /** Cas figé 16 : « Publié » exige le lien de la publication (même règle côté API). */
 export const MESSAGE_PUBLIE_SANS_LIEN = 'Une publication « Publié » doit avoir son lien (https://…).';
 const EXPLICATION_PUBLIE = 'Pour passer en « Publié », ajoutez d’abord le lien de la publication (Modifier).';
+export const INTERVALLE_RELECTURE_MS = 60_000;
+const ECART_MIN_RETOUR_MS = 5_000; // focus + visibilitychange arrivent ensemble au retour : une seule relecture
+
 const estUrl = (t) => /^https?:\/\//i.test((t ?? '').trim());
 
 const vide = (jour) => ({
@@ -102,20 +105,65 @@ export default function CalendrierPublications() {
   const du = cleJour(jours[0]);
   const au = cleJour(jours[jours.length - 1]);
 
+  // « generation » : toute action locale (chargement, enregistrement, changement de période) l'avance ; une relecture
+  // automatique partie AVANT ne s'applique pas (elle écraserait une donnée plus récente ou une autre période).
+  const generation = useRef(0);
+  const enCours = useRef(false);
+  const derniereLecture = useRef(0);
+  const [misAJourA, setMisAJourA] = useState(null);
+
   const charger = useCallback(async () => {
+    const g = ++generation.current;
     setChargement(true);
     setErreur('');
     try {
       const { data } = await getCalendrier(du, au);
+      if (g !== generation.current) return;
       setPublications(data?.publications ?? []);
+      derniereLecture.current = Date.now();
+      setMisAJourA(new Date());
     } catch (e) {
-      setErreur(e?.response?.data?.message ?? 'Le calendrier n’a pas pu être chargé.');
+      if (g === generation.current) setErreur(e?.response?.data?.message ?? 'Le calendrier n’a pas pu être chargé.');
     } finally {
       setChargement(false);
     }
   }, [du, au]);
 
   useEffect(() => { charger(); }, [charger]);
+
+  // MISE À JOUR AUTOMATIQUE (demande de Min's 6369) : relit NOTRE base (même GET, aucun appel aux réseaux) toutes
+  // les 60 s tant que l'onglet du navigateur est visible, et tout de suite au retour sur l'onglet. Silencieuse :
+  // pas de « chargement », pas d'erreur affichée, et la fenêtre ouverte (fiche + saisie) n'est jamais touchée.
+  const relireEnSilence = useCallback(async () => {
+    if (enCours.current || document.visibilityState !== 'visible') return;
+    enCours.current = true;
+    const g = generation.current;
+    try {
+      const { data } = await getCalendrier(du, au);
+      if (g !== generation.current) return;
+      setPublications(data?.publications ?? []);
+      derniereLecture.current = Date.now();
+      setMisAJourA(new Date());
+    } catch {
+      // On garde l'affichage ; la prochaine relecture réessaiera.
+    } finally {
+      enCours.current = false;
+    }
+  }, [du, au]);
+
+  useEffect(() => {
+    const minuterie = setInterval(relireEnSilence, INTERVALLE_RELECTURE_MS);
+    const auRetour = () => {
+      if (document.visibilityState === 'visible' && Date.now() - derniereLecture.current >= ECART_MIN_RETOUR_MS) relireEnSilence();
+    };
+    document.addEventListener('visibilitychange', auRetour);
+    window.addEventListener('focus', auRetour);
+    return () => {
+      clearInterval(minuterie);
+      document.removeEventListener('visibilitychange', auRetour);
+      window.removeEventListener('focus', auRetour);
+    };
+  }, [relireEnSilence]);
 
   const parJour = useMemo(() => {
     const m = new Map();
@@ -136,6 +184,7 @@ export default function CalendrierPublications() {
   };
 
   const remplacer = (p) => {
+    generation.current += 1; // une relecture automatique en vol ne doit pas défaire cet enregistrement
     setPublications((liste) => {
       const autres = liste.filter((x) => x.id !== p.id);
       const k = (p.prevuLe ?? '').slice(0, 10);
@@ -258,6 +307,11 @@ export default function CalendrierPublications() {
       <ul className="cal__legende" aria-label="Légende des statuts">
         {STATUTS.map((s) => <li key={s.cle} className={`cal__pastille cal__pastille--${s.cle}`}>{s.libelle}</li>)}
       </ul>
+      {misAJourA && (
+        <p className="cal__maj" title="Le planning se met à jour tout seul chaque minute quand cet onglet est affiché.">
+          {`Mis à jour à ${misAJourA.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+        </p>
+      )}
 
       {erreur && !formulaire && <div className="alert">{erreur}</div>}
       {info && <p className="reseaux__info">{info}</p>}
