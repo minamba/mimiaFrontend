@@ -27,6 +27,9 @@ import JeuxApercu from './JeuxApercu';
 import BandeauPromo from './BandeauPromo';
 import CompteARebours from './CompteARebours';
 import ToutCompris from './ToutCompris';
+import EncartParrainage, { chiffresParrainage } from './EncartParrainage';
+import { getOffres } from '../lib/api/abonnementApi';
+import { parrainMemorise } from '../lib/storage/parrainLien';
 import iconeVoix from '../assets/voix.png';
 import iconeTableau from '../assets/tableau.png';
 import iconeCerveau from '../assets/cerveau.png';
@@ -360,7 +363,7 @@ function Remontee() {
 
 export default function Accueil() {
   const dispatch = useDispatch();
-  const { error } = useSelector((state) => state.auth);
+  const { error, authentifie } = useSelector((state) => state.auth);
   const besoinsOuverts = useBesoinsParticuliers();
 
   /**
@@ -409,6 +412,11 @@ export default function Accueil() {
   // laisse pas un badge vide ou une année périmée.
   const [programmes, setProgrammes] = useState(() => libelleProgrammes());
 
+  // LE PARRAINAGE (Min's 6391, 11/12/2026) : les réglages publics servis avec la grille (null = éteint, rien ne
+  // s'affiche), et le code d'un visiteur arrivé par un lien `?parrain=` (retenu 30 jours, voir parrainLien.js).
+  const [reglagesParrainage, setReglagesParrainage] = useState(null);
+  const [codeInvite] = useState(() => parrainMemorise());
+
   useEffect(() => {
     let vivant = true;
 
@@ -426,6 +434,11 @@ export default function Accueil() {
         setEquipe(ordre);
       })
       .catch(() => { /* section masquée, rien à dire au visiteur */ });
+
+    // Dans une promesse : même une erreur immédiate de l'appel ne doit pas casser la page d'accueil.
+    Promise.resolve().then(() => getOffres())
+      .then(({ data }) => { if (vivant) setReglagesParrainage(data?.parrainage ?? null); })
+      .catch(() => { /* ni encart ni pastille : rien à dire au visiteur */ });
 
     getAnneeScolaire()
       .then(({ data }) => { if (vivant && data?.libelle) setProgrammes(data.libelle); })
@@ -556,6 +569,17 @@ export default function Accueil() {
                 Les trois sont vrais : l'offre d'essai ne porte aucun
                 identifiant de paiement — donc aucune carte n'est demandée
                 pour essayer — et aucune formule n'engage sur la durée. */}
+            {/* LA PASTILLE DE L'INVITÉ (11/12/2026) : seulement avec un code de parrain retenu ET le parrainage ouvert. */}
+            {codeInvite && chiffresParrainage(reglagesParrainage) && (
+              <p className="heros__invite" data-testid="pastille-invite">
+                <span aria-hidden="true">🎁</span>
+                <span>
+                  Invité par un parent abonné&nbsp;:{' '}
+                  <b>−{chiffresParrainage(reglagesParrainage).y}&nbsp;% sur votre 1er mois</b> après l'essai gratuit.
+                </span>
+              </p>
+            )}
+
             <p className="heros__note">
               30 minutes offertes · Sans carte bancaire · Du CP à la Terminale
             </p>
@@ -1011,6 +1035,9 @@ export default function Accueil() {
             pot d’heures.{' '}
             <Link to="/tarifs">Voir toutes les formules</Link>
           </p>
+
+          {/* L'ENCART PARRAINAGE, DISCRET, SOUS LE BLOC DES TARIFS (11/12/2026) : le composant de /tarifs, libellé d'Othman. */}
+          <EncartParrainage reglages={reglagesParrainage} authentifie={authentifie} variante="accueil" />
         </section>
 
         {/* PLACÉE JUSTE AVANT L'APPEL FINAL, et pas plus haut : les avis

@@ -13,6 +13,7 @@ import {
 } from '../lib/storage/modeTest';
 import Loader from './Loader';
 import EncartParrainage from './EncartParrainage';
+import { oublierParrain, parrainMemorise } from '../lib/storage/parrainLien';
 import { destinationPremierCours, heures as dureeQuota, accordDuree } from './Quota';
 import { accord } from '../lib/accord';
 import imageCalendrierEssai from '../assets/tarifs/calendrier-essai.webp';
@@ -449,7 +450,9 @@ export default function Tarifs() {
   // puis porté par la souscription ; le serveur le revérifie pour la formule cliquée et dit pourquoi s'il refuse.
   // LE CODE DU MAIL (Min's 4605, 05/12/2026) : le bouton du bloc « code promo » mène à /tarifs?code=NOEL20 ; la case est
   // pré-remplie, le parent n'a plus qu'à cliquer « Appliquer » (rien n'est vérifié ni appliqué sans lui).
-  const [saisieCode, setSaisieCode] = useState(() => codeDeLAdresse(window.location.search));
+  // LE CODE DU LIEN DE PARRAINAGE (11/12/2026) : sans `?code=`, le code retenu d'un lien `?parrain=` (30 jours).
+  const [codeDuParrain] = useState(() => (codeDeLAdresse(window.location.search) ? '' : parrainMemorise()));
+  const [saisieCode, setSaisieCode] = useState(() => codeDeLAdresse(window.location.search) || codeDuParrain);
   const [codeAccepte, setCodeAccepte] = useState(null);
   const [erreurCode, setErreurCode] = useState(null);
   const [verificationCode, setVerificationCode] = useState(false);
@@ -470,6 +473,22 @@ export default function Tarifs() {
       setVerificationCode(false);
     }
   };
+
+  // Le code du parrain est vérifié tout seul, une fois, pour un parent connecté : accepté, le prix barré apparaît ;
+  // refusé (code inconnu, déjà parrainé…), il est oublié SANS message — le parent n'a rien demandé.
+  useEffect(() => {
+    if (!authentifie || !codeDuParrain) return undefined;
+    let vivant = true;
+    verifierCode(codeDuParrain)
+      .then(({ data }) => { if (vivant) setCodeAccepte(data); })
+      .catch((echec) => {
+        // Seul un refus du serveur (400) efface le code ; une panne réseau le laisse dans la case, sans message.
+        if (echec?.response?.status !== 400) return;
+        oublierParrain();
+        if (vivant) setSaisieCode((s) => (s === codeDuParrain ? '' : s));
+      });
+    return () => { vivant = false; };
+  }, [authentifie, codeDuParrain]);
 
   const retirerCode = () => {
     setCodeAccepte(null);

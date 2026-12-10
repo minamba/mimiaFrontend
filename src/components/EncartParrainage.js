@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import './encartParrainage.css';
 
 /** L'onglet du code de parrainage dans l'espace parent (la route réelle : `/compte` n'existe pas). */
 export const LIEN_PARRAINAGE = '/profil?onglet=parrainage';
@@ -25,7 +26,7 @@ export function chiffresParrainage(reglages) {
  * L'ENCART PARRAINAGE DE /tarifs (validé par Min's, 06/12/2026) : sous les formules et l'essai, avant les recharges.
  * Discret : il parle aux parents déjà abonnés, pas au visiteur qui découvre les prix. Jamais le mot « gratuit ».
  */
-export default function EncartParrainage({ reglages, authentifie }) {
+export default function EncartParrainage({ reglages, authentifie, variante }) {
   const chiffres = chiffresParrainage(reglages);
   if (!chiffres) return null;
   const { x, y, n } = chiffres;
@@ -44,11 +45,20 @@ export default function EncartParrainage({ reglages, authentifie }) {
         <h2 id="tarifs-parrainage-titre" className="tarifs-parrainage__titre">
           Déjà abonné&nbsp;? Parrainez et réduisez votre facture
         </h2>
-        <p className="tarifs-parrainage__texte">
-          Chaque parent qui s'abonne avec votre code vous donne <b>−{x}&nbsp;% sur votre prochain mois d'abonnement</b>, et lui{' '}
-          <b>−{y}&nbsp;% sur son premier mois</b>. Les réductions s'additionnent&nbsp;:{' '}
-          <span className="tarifs-parrainage__or">{n}&nbsp;parents parrainés =&nbsp;1&nbsp;mois&nbsp;offert</span>.
-        </p>
+        {variante === 'accueil' ? (
+          // LE LIBELLÉ VALIDÉ PAR OTHMAN (accueil, oui de Min's 6391, 11/12/2026) : « l'équivalent d'un mois offert ».
+          <p className="tarifs-parrainage__texte">
+            Chaque parent parrainé&nbsp;: <b>−{x}&nbsp;% sur votre prochaine facture</b> (une fois par parent).
+            Réductions cumulables&nbsp;:{' '}
+            <span className="tarifs-parrainage__or">{n}&nbsp;parents parrainés = l'équivalent d'un mois offert</span>.
+          </p>
+        ) : (
+          <p className="tarifs-parrainage__texte">
+            Chaque parent qui s'abonne avec votre code vous donne <b>−{x}&nbsp;% sur votre prochain mois d'abonnement</b>, et lui{' '}
+            <b>−{y}&nbsp;% sur son premier mois</b>. Les réductions s'additionnent&nbsp;:{' '}
+            <span className="tarifs-parrainage__or">{n}&nbsp;parents parrainés =&nbsp;1&nbsp;mois&nbsp;offert</span>.
+          </p>
+        )}
         <Link className="tarifs-parrainage__lien" to={authentifie ? LIEN_PARRAINAGE : LIEN_PARRAINAGE_VISITEUR}>
           Mon code de parrainage <span aria-hidden="true">→</span>
         </Link>

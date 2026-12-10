@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { appliquerCode, getParrainage } from '../lib/api/abonnementApi';
+import { lienDeParrainage, partagerLienParrain } from '../lib/storage/parrainLien';
 
 /**
  * « MON FORFAIT » : LE PARRAINAGE ET LE CODE PROMO — Camara, le 05/12/2026.
@@ -13,6 +14,8 @@ import { appliquerCode, getParrainage } from '../lib/api/abonnementApi';
 export default function ParrainageEtCode() {
   const [parrainage, setParrainage] = useState(null);
   const [copie, setCopie] = useState(false);
+  const [lienCopie, setLienCopie] = useState(false);
+  const partageNatif = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const [saisie, setSaisie] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [resultat, setResultat] = useState(null);
@@ -32,6 +35,17 @@ export default function ParrainageEtCode() {
       setTimeout(() => setCopie(false), 2000);
     } catch {
       setCopie(false);
+    }
+  };
+
+  const partager = async () => {
+    const issue = await partagerLienParrain({
+      code: parrainage.code, pourcentageFilleul: parrainage.pourcentageFilleul,
+    });
+    // 'annule' (menu fermé) ou 'echec' : rien à dire au parent, le lien reste affiché juste à côté.
+    if (issue === 'copie') {
+      setLienCopie(true);
+      setTimeout(() => setLienCopie(false), 2000);
     }
   };
 
@@ -74,6 +88,16 @@ export default function ParrainageEtCode() {
               {copie ? 'Copié !' : 'Copier le code'}
             </button>
           </div>
+
+          {/* LE LIEN PARTAGEABLE (Min's 6391, 11/12/2026) : menu de partage du téléphone, sinon « Copier le lien ». */}
+          {lienDeParrainage(parrainage.code) && (
+            <div className="parrainage__lien">
+              <span className="parrainage__url">{lienDeParrainage(parrainage.code)}</span>
+              <button type="button" className="btn btn--compact btn--principal" onClick={partager}>
+                {lienCopie ? 'Lien copié !' : partageNatif ? 'Partager mon lien' : 'Copier le lien'}
+              </button>
+            </div>
+          )}
 
           <p className="parrainage__bilan">
             {parrainage.filleuls === 0
