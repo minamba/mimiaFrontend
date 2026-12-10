@@ -33,8 +33,24 @@ function sousOngletInitial() {
   } catch { return 'pubs_meta'; }
 }
 
-export default function ReseauxSociauxAdmin() {
-  const [sousOnglet, setSousOnglet] = useState(sousOngletInitial);
+/**
+ * LE SOUS-ONGLET DEMANDÉ PAR L'ADRESSE (`/admin?onglet=reseaux&sous=planning`, Min's 6344, 10/12/2026) : l'icône
+ * « Planning des publications » de la bulle en bas à gauche. Admin passe `demande = { sous, cle }`, la clé changeant
+ * à chaque clic : le calendrier est alors remonté (vue Mois, aujourd'hui), même s'il était déjà ouvert.
+ */
+export const SOUS_ONGLETS_ADRESSE = {
+  planning: 'calendrier', calendrier: 'calendrier', pubs_meta: 'pubs_meta', instagram: 'instagram', x: 'x', youtube: 'youtube', tiktok: 'tiktok',
+};
+
+export default function ReseauxSociauxAdmin({ demande = null }) {
+  const [sousOnglet, setSousOnglet] = useState(() => SOUS_ONGLETS_ADRESSE[demande?.sous] ?? sousOngletInitial());
+  const [cleCalendrier, setCleCalendrier] = useState(() => demande?.cle ?? 'initial');
+  useEffect(() => {
+    const cible = SOUS_ONGLETS_ADRESSE[demande?.sous];
+    if (!cible) return;
+    setSousOnglet(cible);
+    setCleCalendrier(demande.cle);
+  }, [demande]);
 
   return (
     <section className="reseaux">
@@ -59,7 +75,7 @@ export default function ReseauxSociauxAdmin() {
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
       {sousOnglet === 'instagram' && <Instagram />}
-      {sousOnglet === 'calendrier' && <CalendrierPublications />}
+      {sousOnglet === 'calendrier' && <CalendrierPublications key={cleCalendrier} />}
       {sousOnglet === 'x' && <ReseauxX />}
       {sousOnglet === 'youtube' && <ReseauxYoutube />}
       {sousOnglet === 'tiktok' && <ReseauxTiktok />}

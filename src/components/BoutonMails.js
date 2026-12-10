@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getCompteursMessagerie } from '../lib/api/adminApi';
 import iconeMails from '../assets/icone-mails2-160.png';
 import iconeAdmin from '../assets/icone-admin-160.png';
+// L'icône « Planning » de Réseaux sociaux (calendrier cerclé, 512 px), réduite à 160 px comme les autres.
+import iconePlanning from '../assets/icone-planning-160.png';
 import BoutonSignalementAdmin from './BoutonSignalementAdmin';
 
 /**
@@ -22,6 +24,9 @@ import BoutonSignalementAdmin from './BoutonSignalementAdmin';
  *
  * LE BOUCLIER À CÔTÉ (20/10/2026) : il mène à l'administration, pour les
  * mêmes personnes, avec les mêmes règles d'affichage.
+ *
+ * LE CALENDRIER AU BOUT (Min's 6344, 10/12/2026) : le planning des publications
+ * (Réseaux sociaux › Planning), par `/admin?onglet=reseaux&sous=planning`.
  *
  * CACHÉE PENDANT LE TRAVAIL D'UN ÉLÈVE — séance, jeu, contrôle, examen : un
  * administrateur qui essaie un cours ne doit pas voir une icône posée sur le
@@ -113,6 +118,17 @@ export default function BoutonMails() {
 
       {/* LE SIGNALEMENT D'UN ADMINISTRATEUR, relié aux jeux de test (05/11/2026). */}
       <BoutonSignalementAdmin />
+
+      {/* LE PLANNING DES PUBLICATIONS (Min's 6344, 10/12/2026) : Réseaux sociaux › Planning, vue Mois, aujourd'hui. */}
+      <button
+        type="button"
+        className="bouton-mails bouton-mails--planning"
+        aria-label="Planning des publications"
+        title="Planning des publications"
+        onClick={() => naviguer('/admin?onglet=reseaux&sous=planning')}
+      >
+        <img src={iconePlanning} alt="" width="64" height="64" />
+      </button>
     </div>
   );
 }

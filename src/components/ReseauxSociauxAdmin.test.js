@@ -153,6 +153,29 @@ test('sous-onglets : Calendrier (lot 3), X actif (relevés en base), YouTube act
   expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
 });
 
+test('adresse directe « sous=planning » (icône de la bulle, Min\'s 6344) : Planning ouvert, vue Mois, remonté à chaque clic', async () => {
+  getCalendrier.mockResolvedValue({ data: { publications: [] } });
+  getPubsMeta.mockResolvedValue({ data: { dernierReleve: null, essaisBase: 0, pubs: [] } });
+  const { rerender } = render(<ReseauxSociauxAdmin demande={{ sous: 'planning', cle: 'a' }} />);
+  expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Planning' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('button', { name: 'Mois' })).toHaveAttribute('aria-pressed', 'true');
+  expect(getPubsMeta).not.toHaveBeenCalled();
+  expect(getCalendrier).toHaveBeenCalledTimes(1);
+
+  // Passé en vue Semaine, puis nouveau clic sur l'icône : retour au Mois.
+  fireEvent.click(screen.getByRole('button', { name: 'Semaine' }));
+  expect(screen.getByRole('button', { name: 'Semaine' })).toHaveAttribute('aria-pressed', 'true');
+  rerender(<ReseauxSociauxAdmin demande={{ sous: 'planning', cle: 'b' }} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Mois' })).toHaveAttribute('aria-pressed', 'true'));
+
+  // Depuis un autre sous-onglet, la demande ramène au Planning.
+  fireEvent.click(screen.getByRole('tab', { name: 'Pubs Meta' }));
+  await screen.findByText('Aucune pub relevée pour l’instant.');
+  rerender(<ReseauxSociauxAdmin demande={{ sous: 'planning', cle: 'c' }} />);
+  expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
+});
+
 test('Pubs Meta : valeurs colorées selon les seuils (lignes et total), neutre sans valeur, légende et seuils au survol', async () => {
   getPubsMeta.mockResolvedValue({ data: reponse });
   const { container } = render(<ReseauxSociauxAdmin />);

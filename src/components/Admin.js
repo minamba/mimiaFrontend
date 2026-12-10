@@ -1233,9 +1233,17 @@ export default function Admin() {
   }, [search, cleNavigation]);
 
   // L'ADRESSE DIRECTE `/admin?onglet=reseaux` (07/12/2026), comme `onglet=jeux_tests`.
+  // `&sous=planning` (Min's 6344, 10/12/2026) : le sous-onglet à ouvrir, relu à chaque clic (clé de navigation).
+  const [demandeReseaux, setDemandeReseaux] = useState(null);
   useEffect(() => {
-    if (new URLSearchParams(search).get('onglet') === 'reseaux') setOnglet('reseaux');
+    const parametres = new URLSearchParams(search);
+    if (parametres.get('onglet') !== 'reseaux') return;
+    setOnglet('reseaux');
+    const sous = parametres.get('sous');
+    if (sous) setDemandeReseaux({ sous, cle: cleNavigation });
   }, [search, cleNavigation]);
+  // Quitter l'onglet oublie la demande : y revenir à la main rouvre le sous-onglet habituel.
+  useEffect(() => { if (onglet !== 'reseaux') setDemandeReseaux(null); }, [onglet]);
 
   useEffect(() => {
     const parametres = new URLSearchParams(search);
@@ -3574,7 +3582,7 @@ export default function Admin() {
 
       {onglet === 'fournisseurs' && <FournisseursIA />}
 
-      {onglet === 'reseaux' && <ReseauxSociauxAdmin />}
+      {onglet === 'reseaux' && <ReseauxSociauxAdmin demande={demandeReseaux} />}
     </section>
   );
 }

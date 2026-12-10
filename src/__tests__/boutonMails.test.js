@@ -74,3 +74,13 @@ it('le bouclier mène à l’administration', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Administration' }));
   expect(mockNaviguer).toHaveBeenCalledWith('/admin');
 });
+
+it('le calendrier mène au planning des publications (Min’s 6344)', async () => {
+  getCompteursMessagerie.mockResolvedValue({ data: { nonLus: 0 } });
+  render(<BoutonMails />);
+  const bouton = await screen.findByRole('button', { name: 'Planning des publications' });
+  expect(bouton).toHaveAttribute('title', 'Planning des publications');
+  expect(document.querySelectorAll('.raccourcis-admin > button, .raccourcis-admin > *')).toHaveLength(4);
+  fireEvent.click(bouton);
+  expect(mockNaviguer).toHaveBeenCalledWith('/admin?onglet=reseaux&sous=planning');
+});
