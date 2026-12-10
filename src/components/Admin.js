@@ -522,15 +522,25 @@ function FichierClients() {
 
   if (erreur || !donnees) return null;
 
-  const payants = (donnees.forfaits ?? []).reduce((n, f) => n + (f.total ?? 0), 0);
+  const total = donnees.total ?? 0;
+  const forfaits = donnees.forfaits ?? [];
+  const payants = forfaits.reduce((n, f) => n + (f.total ?? 0), 0);
+  const pourcent = (n) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
+  // Les six cases, dans l'ordre du cycle de vie : on paie, on essaie, on
+  // reçoit en cadeau, on suspend, on part, on n'est jamais venu. Chaque
+  // couleur sert à la fois au segment de la barre et à sa tuile.
   const cases = [
-    { cle: 'payants', libelle: 'abonnés payants', valeur: payants, fort: true },
+    { cle: 'payants', libelle: 'abonnés payants', valeur: payants },
     { cle: 'essais', libelle: 'en essai gratuit', valeur: donnees.essais ?? 0 },
+    // Les abonnements offerts par l'admin, à part des payants (Camara, 10/12/2026).
+    { cle: 'offerts', libelle: 'abonnements offerts', valeur: donnees.offerts ?? 0 },
     { cle: 'pause', libelle: 'en pause', valeur: donnees.enPause ?? 0 },
     { cle: 'resilies', libelle: 'désabonnés', valeur: donnees.resilies ?? 0 },
     { cle: 'jamais', libelle: 'jamais abonnés', valeur: donnees.jamaisAbonnes ?? 0 },
   ];
+
+  const plusGrosseFormule = Math.max(1, ...forfaits.map((f) => f.total ?? 0));
 
   return (
     <div className="fichier">
@@ -539,52 +549,76 @@ function FichierClients() {
         <span className="fichier__note">état du jour, indépendant de la période</span>
       </div>
 
-      <div className="fichier__corps">
+      <div className="fichier__haut">
         <div className="fichier__total">
-          <span className="fichier__total-valeur">{donnees.total ?? 0}</span>
+          <span className="fichier__total-valeur">{total}</span>
           <span className="fichier__total-libelle">
-            compte{(donnees.total ?? 0) > 1 ? 's' : ''} parent
-            {(donnees.total ?? 0) > 1 ? 's' : ''}
+            compte{total > 1 ? 's' : ''} parent{total > 1 ? 's' : ''}
+          </span>
+          <span className="fichier__total-payants">
+            dont <strong>{payants}</strong> payant{payants > 1 ? 's' : ''} · {pourcent(payants)} %
           </span>
         </div>
 
-        {/* Les cinq cases, dans le même ordre que le cycle de vie : on
-            paie, on essaie, on suspend, on part, on n'est jamais venu. */}
-        <ul className="fichier__cases">
-          {cases.map((c) => (
-            <li key={c.cle} className={c.fort ? 'fichier__case fichier__case--fort' : 'fichier__case'}>
-              <strong>{c.valeur}</strong>
-              <span>{c.libelle}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="fichier__repartition">
+          {/* LA BARRE : les six cases bout à bout, à l'échelle du total. */}
+          <div className="fichier__barre" role="img"
+               aria-label={cases.map((c) => `${c.valeur} ${c.libelle}`).join(', ')}>
+            {cases.filter((c) => c.valeur > 0).map((c) => (
+              <span key={c.cle}
+                    className={`fichier__segment fichier--${c.cle}`}
+                    style={{ flexGrow: c.valeur }}
+                    title={`${c.valeur} ${c.libelle} (${pourcent(c.valeur)} %)`} />
+            ))}
+          </div>
+
+          <ul className="fichier__cases">
+            {cases.map((c) => (
+              <li key={c.cle} className={`fichier__case fichier--${c.cle}${c.valeur === 0 ? ' fichier__case--vide' : ''}`}>
+                <span className="fichier__case-pastille" aria-hidden="true" />
+                <strong>{c.valeur}</strong>
+                <span className="fichier__case-libelle">{c.libelle}</span>
+                <span className="fichier__case-part">{pourcent(c.valeur)} %</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
-      {/* LE DÉTAIL PAR FORMULE ET PAR RYTHME. Le mensuel et l'annuel ne se
-          valent pas — un annuel encaisse onze mois d'avance et ne peut pas
-          partir le mois prochain — et les additionner effacerait justement
-          ce qui distingue les deux. */}
-      {(donnees.forfaits ?? []).length > 0 && (
-        <table className="fichier__forfaits">
-          <thead>
-            <tr>
-              <th>Formule</th>
-              <th>Mensuel</th>
-              <th>Annuel</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {donnees.forfaits.map((f) => (
-              <tr key={f.code}>
-                <td>{f.libelle ?? f.code}</td>
-                <td>{f.mensuel ?? 0}</td>
-                <td>{f.annuel ?? 0}</td>
-                <td className="fichier__forfaits-total">{f.total ?? 0}</td>
+      {/* LE DÉTAIL PAR FORMULE ET PAR RYTHME — abonnements PAYANTS et ACTIFS
+          seulement (Camara, 10/12/2026). Le mensuel et l'annuel ne se valent
+          pas — un annuel encaisse onze mois d'avance et ne peut pas partir le
+          mois prochain — et les additionner effacerait ce qui les distingue. */}
+      {forfaits.length > 0 && (
+        <div className="fichier__formules">
+          <div className="fichier__formules-titre">
+            Abonnements payants actifs, par formule
+          </div>
+          <table className="fichier__forfaits">
+            <thead>
+              <tr>
+                <th>Formule</th>
+                <th>Mensuel</th>
+                <th>Annuel</th>
+                <th>Total</th>
+                <th aria-label="Part" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {forfaits.map((f) => (
+                <tr key={f.code}>
+                  <td>{f.libelle ?? f.code}</td>
+                  <td>{f.mensuel ?? 0}</td>
+                  <td>{f.annuel ?? 0}</td>
+                  <td className="fichier__forfaits-total">{f.total ?? 0}</td>
+                  <td className="fichier__forfaits-jauge">
+                    <span style={{ width: `${((f.total ?? 0) / plusGrosseFormule) * 100}%` }} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

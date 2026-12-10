@@ -5171,58 +5171,85 @@ button.eleve-bandeau {
 
 /* Une surface distincte du bandeau de coût juste au-dessus, et non une
    section de plus dedans : l'un compte une période, l'autre décrit un état.
-   Les confondre ferait chercher pourquoi ces chiffres ne bougent pas quand
-   on change de période. */
+   REFAIT LE 10/12/2026 (Camara) : une barre de répartition à l'échelle du
+   total, des tuiles colorées, le tableau des formules avec une jauge. */
 .fichier {
+  /* Une couleur par case : la même pour le segment de la barre et la tuile. */
+  --fc-payants: #f59e0b;
+  --fc-essais: #2dd4bf;
+  --fc-offerts: #a78bfa;
+  --fc-pause: #60a5fa;
+  --fc-resilies: #f87171;
+  --fc-jamais: #94a3b8;
+
   margin-top: 14px;
-  padding: 16px 18px;
+  padding: 20px 22px;
   border: 1px solid var(--trait);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface);
 }
 
+:root:not([data-theme='light']) .fichier {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+}
 
-:root:not([data-theme='light']) .fichier { background: rgba(255, 255, 255, 0.03); }
+:root[data-theme='dark'] .fichier {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+}
 
-
-:root[data-theme='dark'] .fichier { background: rgba(255, 255, 255, 0.03); }
+.fichier--payants { --fc: var(--fc-payants); }
+.fichier--essais { --fc: var(--fc-essais); }
+.fichier--offerts { --fc: var(--fc-offerts); }
+.fichier--pause { --fc: var(--fc-pause); }
+.fichier--resilies { --fc: var(--fc-resilies); }
+.fichier--jamais { --fc: var(--fc-jamais); }
 
 .fichier__entete {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .fichier__titre {
   margin: 0;
   font-family: var(--display);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--encre);
 }
 
-.fichier__note { font-size: 12px; color: var(--encre-douce); }
+.fichier__note {
+  padding: 2px 9px;
+  border: 1px solid var(--trait);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--encre-douce);
+}
 
-.fichier__corps {
-  display: flex;
-  flex-wrap: wrap;
+.fichier__haut {
+  display: grid;
+  grid-template-columns: minmax(150px, auto) 1fr;
+  gap: 18px 32px;
   align-items: center;
-  gap: 12px 28px;
+}
+
+@media (max-width: 760px) {
+  .fichier__haut { grid-template-columns: 1fr; }
 }
 
 /* Le total en grand : la question posée est « combien de familles », le
    reste en est la décomposition. */
 .fichier__total {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .fichier__total-valeur {
   font-family: var(--display);
-  font-size: 30px;
+  font-size: 46px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -5231,55 +5258,126 @@ button.eleve-bandeau {
 
 .fichier__total-libelle { font-size: 13px; color: var(--encre-douce); }
 
-.fichier__cases {
+.fichier__total-payants {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.fichier__total-payants strong { color: var(--fc-payants); font-weight: 700; }
+
+.fichier__repartition {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 22px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.fichier__barre {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.15);
+}
+
+.fichier__segment {
+  flex-basis: 0;
+  min-width: 6px;
+  background: var(--fc);
+  transition: filter 0.15s;
+}
+
+.fichier__segment:hover { filter: brightness(1.2); }
+
+.fichier__cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Chaque case : le nombre au-dessus de son libellé, jamais dans la phrase.
-   Cinq nombres alignés sur une même ligne de base se comparent d'un coup
-   d’œil ; noyés dans du texte, il faut les lire un par un. */
+/* Chaque tuile : le nombre au-dessus de son libellé, jamais dans la phrase.
+   Six nombres alignés se comparent d'un coup d'œil. */
 .fichier__case {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fc) 8%, transparent);
+  overflow: hidden;
+}
+
+.fichier__case::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--fc);
+}
+
+.fichier__case-pastille {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fc);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc) 25%, transparent);
 }
 
 .fichier__case strong {
-  font-size: 18px;
+  font-family: var(--display);
+  font-size: 24px;
   font-weight: 600;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  color: var(--encre);
+  color: var(--fc);
 }
 
-.fichier__case span { font-size: 12px; color: var(--encre-douce); }
+.fichier__case-libelle { font-size: 12px; color: var(--encre); }
 
-/* Les payants portent la couleur ; les quatre autres restent en encre. Une
-   seule case colorée dit laquelle compte, là où cinq teintes obligeraient à
-   retenir une légende pour lire cinq nombres. */
-.fichier__case--fort strong { color: #b45309; }
+.fichier__case-part {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--encre-douce);
+}
 
+/* Une case à zéro reste là (les cases retombent sur le total), mais en retrait. */
+.fichier__case--vide { opacity: 0.5; }
 
-:root:not([data-theme='light']) .fichier__case--fort strong { color: #fbbf24; }
+.fichier__formules {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--trait);
+}
 
-
-:root[data-theme='dark'] .fichier__case--fort strong { color: #fbbf24; }
+.fichier__formules-titre {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
 
 .fichier__forfaits {
-  width: auto;
-  min-width: min(100%, 360px);
-  margin-top: 16px;
+  width: 100%;
+  max-width: 640px;
   border-collapse: collapse;
   font-size: 13px;
 }
 
 .fichier__forfaits th,
 .fichier__forfaits td {
-  padding: 7px 16px 7px 0;
+  padding: 8px 16px 8px 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--trait);
@@ -5288,6 +5386,7 @@ button.eleve-bandeau {
 .fichier__forfaits th:first-child,
 .fichier__forfaits td:first-child {
   text-align: left;
+  padding-left: 10px;
   padding-right: 28px;
 }
 
@@ -5301,9 +5400,26 @@ button.eleve-bandeau {
 
 .fichier__forfaits td { color: var(--encre-douce); }
 
-.fichier__forfaits td:first-child { color: var(--encre); font-weight: 500; }
+.fichier__forfaits td:first-child { color: var(--encre); font-weight: 600; }
 
-.fichier__forfaits-total { color: var(--encre); font-weight: 600; }
+.fichier__forfaits tbody tr { transition: background 0.15s; }
+
+.fichier__forfaits tbody tr:hover { background: rgba(148, 163, 184, 0.08); }
+
+.fichier__forfaits-total { color: var(--fc-payants) !important; font-weight: 700; }
+
+.fichier__forfaits-jauge {
+  width: 38%;
+  padding-right: 10px !important;
+}
+
+.fichier__forfaits-jauge span {
+  display: block;
+  height: 6px;
+  min-width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fc-payants), #fbbf24);
+}
 
 .fichier__forfaits tr:last-child th,
 .fichier__forfaits tr:last-child td { border-bottom: none; }
