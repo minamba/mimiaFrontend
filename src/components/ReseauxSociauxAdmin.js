@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Onglets from './Onglets';
 import Graphique from './Graphique';
 import CalendrierPublications from './CalendrierPublications';
+import iconePlanning from '../assets/reseaux/planning-manga-64.webp';
 import ReseauxYoutube from './ReseauxYoutube';
 import ReseauxTiktok from './ReseauxTiktok';
 import { BandeauLive, useLive } from './ReseauxLive';
@@ -51,7 +52,7 @@ export default function ReseauxSociauxAdmin() {
           // TIKTOK (09/12/2026, Min's 5943-5954) : stats en direct, API officielle, lecture seule.
           { cle: 'tiktok', libelle: 'TikTok', icone: <IconeTiktok /> },
           // Le calendrier vient après les réseaux (Camara, 08/12/2026).
-          { cle: 'calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
+          { cle: 'calendrier', libelle: 'Planning', icone: <IconeCalendrier /> },
         ]}
       />
       {sousOnglet === 'pubs_meta' && <PubsMeta />}
@@ -94,13 +95,13 @@ function IconeInstagram() {
   );
 }
 
+// PLANNING EN STYLE MANGA (10/12/2026, Min's 6103-6104) : l'icône « C shōnen orange » au lieu du trait.
+// Dans un <svg> de 22 px comme les logos ronds : mêmes règles CSS (survol, menu replié du téléphone).
+// Image de 64 px (nette en Retina jusqu'à 32 px affichés), WebP de 3,4 Ko.
 function IconeCalendrier() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"
-      strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="4.5" width="18" height="16.5" rx="3" />
-      <path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
-      <path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2" />
+    <svg viewBox="0 0 24 24" width="22" height="22">
+      <image href={iconePlanning} width="24" height="24" />
     </svg>
   );
 }

@@ -147,7 +147,7 @@ test('sous-onglets : Calendrier (lot 3), X grisé « Bientôt », YouTube actif'
   fireEvent.click(screen.getByRole('tab', { name: 'YouTube' }));
   expect(await screen.findByText('Aucune vidéo YouTube relevée pour l’instant.')).toBeInTheDocument();
   expect(screen.queryByText(/Bientôt : le suivi de YouTube/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'Calendrier' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Planning' }));
   expect(await screen.findByText('Aucune publication prévue sur cette période.')).toBeInTheDocument();
 });
 
