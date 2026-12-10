@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import BoutonMails from '../components/BoutonMails';
-import { getCompteursMessagerie } from '../lib/api/adminApi';
+import { getCompteursMessagerie, getMesOnglets } from '../lib/api/adminApi';
 
 const mockNaviguer = jest.fn();
 let mockChemin = '/eleves';
@@ -12,11 +12,15 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNaviguer,
   useLocation: () => ({ pathname: mockChemin }),
 }));
-jest.mock('../lib/api/adminApi', () => ({ getCompteursMessagerie: jest.fn() }));
+jest.mock('../lib/api/adminApi', () => ({ getCompteursMessagerie: jest.fn(), getMesOnglets: jest.fn() }));
+let mockAuth = { estSuperAdmin: false };
+jest.mock('react-redux', () => ({ useSelector: (choisir) => choisir({ auth: mockAuth }) }));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockChemin = '/eleves';
+  mockAuth = { estSuperAdmin: false };
+  getMesOnglets.mockResolvedValue({ data: { onglets: ['mails', 'reseaux'] } });
 });
 
 it('affiche le nombre de non lus et mène aux mails', async () => {
@@ -83,4 +87,32 @@ it('le calendrier mène au planning des publications (Min’s 6344)', async () =
   expect(document.querySelectorAll('.raccourcis-admin > button, .raccourcis-admin > *')).toHaveLength(4);
   fireEvent.click(bouton);
   expect(mockNaviguer).toHaveBeenCalledWith('/admin?onglet=reseaux&sous=planning');
+});
+
+describe('le calendrier suit le droit à l’onglet « Réseaux sociaux » (Min’s 6348)', () => {
+  it('absent pour un admin sans ce droit — pas d’icône grisée', async () => {
+    getCompteursMessagerie.mockResolvedValue({ data: { nonLus: 0 } });
+    getMesOnglets.mockResolvedValue({ data: { onglets: ['mails', 'stats'] } });
+    render(<BoutonMails />);
+    await waitFor(() => expect(getMesOnglets).toHaveBeenCalled());
+    await screen.findByRole('button', { name: 'Administration' });
+    expect(screen.queryByRole('button', { name: 'Planning des publications' })).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.raccourcis-admin > *')).toHaveLength(3);
+  });
+
+  it('absent si la lecture des droits échoue', async () => {
+    getCompteursMessagerie.mockResolvedValue({ data: { nonLus: 0 } });
+    getMesOnglets.mockRejectedValue(new Error('réseau'));
+    render(<BoutonMails />);
+    await waitFor(() => expect(getMesOnglets).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Planning des publications' })).not.toBeInTheDocument();
+  });
+
+  it('présent pour le super-admin, d’office, sans demander ses droits', async () => {
+    mockAuth = { estSuperAdmin: true };
+    getCompteursMessagerie.mockResolvedValue({ data: { nonLus: 0 } });
+    render(<BoutonMails />);
+    expect(await screen.findByRole('button', { name: 'Planning des publications' })).toBeInTheDocument();
+    expect(getMesOnglets).not.toHaveBeenCalled();
+  });
 });

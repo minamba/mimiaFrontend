@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getCompteursMessagerie } from '../lib/api/adminApi';
+import { getCompteursMessagerie, getMesOnglets } from '../lib/api/adminApi';
 import iconeMails from '../assets/icone-mails2-160.png';
 import iconeAdmin from '../assets/icone-admin-160.png';
 // L'icône « Planning » de Réseaux sociaux (calendrier cerclé, 512 px), réduite à 160 px comme les autres.
@@ -27,6 +28,10 @@ import BoutonSignalementAdmin from './BoutonSignalementAdmin';
  *
  * LE CALENDRIER AU BOUT (Min's 6344, 10/12/2026) : le planning des publications
  * (Réseaux sociaux › Planning), par `/admin?onglet=reseaux&sous=planning`.
+ * SEULEMENT POUR QUI A L'ONGLET « RÉSEAUX SOCIAUX » (Min's 6348) : le super-admin
+ * d'office, les autres si `/admin/mes-onglets` contient `reseaux` (mêmes droits
+ * que la barre d'Admin). Sinon rien, pas d'icône grisée ; rien non plus tant que
+ * le serveur n'a pas répondu. Le back refuse de toute façon (403) sans ce droit.
  *
  * CACHÉE PENDANT LE TRAVAIL D'UN ÉLÈVE — séance, jeu, contrôle, examen : un
  * administrateur qui essaie un cours ne doit pas voir une icône posée sur le
@@ -38,7 +43,19 @@ const PAGES_DE_TRAVAIL = [/\/chat$/, /\/jeux$/, /\/controles\/[^/]+$/, /\/examen
 export default function BoutonMails() {
   const naviguer = useNavigate();
   const { pathname } = useLocation();
+  const estSuperAdmin = useSelector((state) => state.auth?.estSuperAdmin);
   const [nonLus, setNonLus] = useState(null);
+  const [voitReseaux, setVoitReseaux] = useState(false);
+
+  // Le droit à l'onglet « Réseaux sociaux », lu une fois (Min's 6348).
+  useEffect(() => {
+    if (estSuperAdmin) { setVoitReseaux(true); return undefined; }
+    let vivant = true;
+    getMesOnglets()
+      .then(({ data }) => { if (vivant) setVoitReseaux((data?.onglets ?? []).includes('reseaux')); })
+      .catch(() => { if (vivant) setVoitReseaux(false); });
+    return () => { vivant = false; };
+  }, [estSuperAdmin]);
   const [nouveau, setNouveau] = useState(false);
 
   const lire = useCallback(async () => {
@@ -119,7 +136,9 @@ export default function BoutonMails() {
       {/* LE SIGNALEMENT D'UN ADMINISTRATEUR, relié aux jeux de test (05/11/2026). */}
       <BoutonSignalementAdmin />
 
-      {/* LE PLANNING DES PUBLICATIONS (Min's 6344, 10/12/2026) : Réseaux sociaux › Planning, vue Mois, aujourd'hui. */}
+      {/* LE PLANNING DES PUBLICATIONS (Min's 6344, 10/12/2026) : Réseaux sociaux › Planning, vue Mois, aujourd'hui.
+          Seulement avec le droit à l'onglet « Réseaux sociaux » (Min's 6348). */}
+      {voitReseaux && (
       <button
         type="button"
         className="bouton-mails bouton-mails--planning"
@@ -129,6 +148,7 @@ export default function BoutonMails() {
       >
         <img src={iconePlanning} alt="" width="64" height="64" />
       </button>
+      )}
     </div>
   );
 }
