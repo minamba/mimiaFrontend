@@ -47148,8 +47148,22 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   font-size: 11px; font-weight: 700; background: rgba(200, 210, 230, 0.16);
 }
 .historique-mails__plus { justify-self: center; }
+/* TABLETTE (Min's 6371, 10/12) : sur iPad, les champs date ont une largeur minimale propre (WebKit iOS) ;
+   une cellule de grille garde par défaut min-width:auto = la largeur de son contenu, donc « au » débordait
+   sur « Envoyé du » et sous « Formule ». Cellules et champs autorisés à rétrécir, rendu natif iOS neutralisé. */
+.historique-mails__entete .btn-ghost { flex-shrink: 0; white-space: nowrap; }
+.historique-mails__filtres { grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)); }
+.historique-mails__filtres .champ { min-width: 0; }
+.historique-mails__filtres .champ input,
+.historique-mails__filtres .champ select { display: block; min-width: 0; max-width: 100%; }
+.historique-mails__filtres .champ input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 47px; }
+.historique-mails__filtres .champ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+@media (max-width: 1100px) {
+  /* Parent sur toute la largeur, puis les deux dates côte à côte, puis Formule et État. */
+  .historique-mails__filtres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .historique-mails__filtres .champ:first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 900px) {
-  .historique-mails__filtres { grid-template-columns: 1fr 1fr; }
   .historique-mails__entete { flex-direction: column; }
 }
 
