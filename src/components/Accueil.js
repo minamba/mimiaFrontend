@@ -569,20 +569,21 @@ export default function Accueil() {
                 Les trois sont vrais : l'offre d'essai ne porte aucun
                 identifiant de paiement — donc aucune carte n'est demandée
                 pour essayer — et aucune formule n'engage sur la durée. */}
-            {/* LA PASTILLE DE L'INVITÉ (11/12/2026) : seulement avec un code de parrain retenu ET le parrainage ouvert. */}
+            <p className="heros__note">
+              30 minutes offertes · Sans carte bancaire · Du CP à la Terminale
+            </p>
+
+            {/* LA PASTILLE DE L'INVITÉ (11/12/2026) : seulement avec un code de parrain retenu ET le parrainage ouvert. Sous la ligne
+                « 30 minutes offertes », comme sur la planche validée (revues/2026-12-11-0045-…/source). */}
             {codeInvite && chiffresParrainage(reglagesParrainage) && (
               <p className="heros__invite" data-testid="pastille-invite">
-                <span aria-hidden="true">🎁</span>
+                <svg className="heros__invite-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFA51F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" /></svg>
                 <span>
                   Invité par un parent abonné&nbsp;:{' '}
                   <b>−{chiffresParrainage(reglagesParrainage).y}&nbsp;% sur votre 1er mois</b> après l'essai gratuit.
                 </span>
               </p>
             )}
-
-            <p className="heros__note">
-              30 minutes offertes · Sans carte bancaire · Du CP à la Terminale
-            </p>
           </div>
 
           <div className="heros__visuel">

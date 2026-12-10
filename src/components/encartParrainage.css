@@ -78,25 +78,28 @@
 .prix-apercu .tarifs-parrainage { margin-top: 18px; }
 
 /* ------------------------------------------------ la pastille de l'invité (accueil)
-   Sous « Commencer gratuitement », SEULEMENT pour un visiteur arrivé avec un lien de parrainage (11/12/2026). */
+   Sous « Commencer gratuitement » et la ligne « 30 minutes offertes », SEULEMENT pour un visiteur arrivé avec un lien de parrainage (11/12/2026). */
 .heros__invite {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  width: fit-content;
   max-width: 100%;
   margin: 14px 0 0;
-  padding: 7px 14px;
-  border-radius: 999px;
+  padding: 10px 16px;
+  border-radius: 22px;
   border: 1.5px solid rgba(255, 165, 31, 0.6);
-  background: rgba(255, 165, 31, 0.14);
-  color: inherit;
+  background: rgba(11, 34, 104, 0.55);
+  color: #fff;
   font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 1.4;
   text-align: left;
 }
 
-.heros__invite b { color: #FFA51F; font-weight: 800; white-space: nowrap; }
+.heros__invite-icone { flex: 0 0 auto; }
+
+.heros__invite b { font-weight: 800; }
 
 /* ------------------------------------------------ Mon compte › Parrainage : le lien à partager */
 .parrainage__lien {
@@ -114,4 +117,9 @@
   font-size: 14px;
   color: var(--encre-douce);
   user-select: all;
+}
+
+/* Héros centré (téléphone, tablette) : la pastille aussi. */
+@media (max-width: 900px) {
+  .heros__invite { margin-left: auto; margin-right: auto; }
 }
