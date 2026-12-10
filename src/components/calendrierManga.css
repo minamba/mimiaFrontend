@@ -1,0 +1,184 @@
+/* LE PLANNING EN « PLANCHE DE MANGA » (10/12/2026, Min's 6116) — CSS seulement, aucune donnée ni logique changée.
+   Cases = cases de BD (bord encré, ombre décalée pleine, gouttière entre les cases), trame de points (plus marquée
+   le week-end), « aujourd'hui » en éclat shōnen orange, publications en petites bulles encrées, en-têtes en bandeau
+   orange (police Lilita One, déjà chargée par le site).
+   Ce fichier est importé par CalendrierPublications.js, donc AVANT reseauxSociaux.css dans le bundle : chaque règle
+   commence par `.cal` + une 2e classe pour passer devant les règles de base sans toucher à reseauxSociaux.css
+   (fichier aussi modifié par Minsu). Contrastes mesurés pour le thème sombre ET le thème clair. */
+
+.cal {
+  --manga-encre: #02070f;          /* bords et ombres des cases */
+  --manga-gouttiere: #08142a;      /* fond entre les cases */
+  --manga-case: #15305a;           /* fond d'une case */
+  --manga-case-hors: #0d1d38;      /* case hors du mois */
+  --manga-point: rgba(255, 255, 255, 0.07);
+  --manga-point-we: rgba(255, 255, 255, 0.13);
+  --manga-texte: #f4f7fc;
+  --manga-orange: #ff8a1e;
+  --manga-orange-texte: #ff9a3c;   /* numéro du jour : 6,3:1 sur la case */
+  --manga-jaune: #ffd23f;
+  --manga-sakura: #ffb7c9;
+  --manga-bulle: #0f2445;          /* fond d'une bulle, mélangé avec la couleur du statut */
+}
+:root[data-theme='light'] .cal {
+  --manga-encre: #121826;
+  --manga-gouttiere: #e9e3d8;
+  --manga-case: #ffffff;
+  --manga-case-hors: #f1ede6;
+  --manga-point: rgba(18, 24, 38, 0.08);
+  --manga-point-we: rgba(18, 24, 38, 0.15);
+  --manga-texte: #121826;
+  --manga-orange-texte: #c2410c;   /* 5,2:1 sur blanc */
+  --manga-bulle: #ffffff;
+}
+
+/* --- La planche : gouttière + cases encrées ---------------------------------------------------------------- */
+.cal .cal__grille {
+  gap: 7px; padding: 7px;
+  border: 3px solid var(--manga-encre); border-radius: 10px;
+  background: var(--manga-gouttiere);
+  box-shadow: 5px 5px 0 var(--manga-encre);
+  overflow: visible;
+}
+.cal .cal__grille .cal__jour {
+  position: relative;
+  border: 2px solid var(--manga-encre);
+  border-radius: 4px 7px 5px 6px; /* coins légèrement irréguliers, comme tracés à la main */
+  background-color: var(--manga-case);
+  background-image: radial-gradient(var(--manga-point) 1px, transparent 1.4px);
+  background-size: 8px 8px;
+  box-shadow: 3px 3px 0 var(--manga-encre);
+  color: var(--manga-texte);
+}
+.cal .cal__grille .cal__jour:nth-child(7n + 1) { border-left: 2px solid var(--manga-encre); }
+/* Week-end (6e et 7e colonnes ; les 7 en-têtes précèdent les jours, le modulo 7 tombe juste) : trame plus serrée. */
+.cal .cal__grille .cal__jour:nth-child(7n + 6),
+.cal .cal__grille .cal__jour:nth-child(7n) {
+  background-image: radial-gradient(var(--manga-point-we) 1.1px, transparent 1.5px);
+  background-size: 6px 6px;
+}
+/* Jours hors du mois : case grisée en trame, sans transparence (le texte garde son contraste). */
+.cal .cal__grille .cal__jour.est-hors-mois {
+  opacity: 1;
+  background-color: var(--manga-case-hors);
+  background-image: repeating-linear-gradient(45deg, var(--manga-point) 0 1px, transparent 1px 6px);
+  background-size: auto;
+  box-shadow: 2px 2px 0 var(--manga-encre);
+}
+.cal .cal__grille .cal__jour.est-hors-mois .cal__date { color: var(--encre-douce); }
+.cal .cal__grille .cal__jour:hover,
+.cal .cal__grille .cal__jour:focus-visible {
+  background-color: color-mix(in srgb, var(--manga-case) 80%, var(--manga-orange) 20%);
+  outline: none;
+}
+.cal .cal__grille .cal__jour:focus-visible { box-shadow: 0 0 0 3px var(--manga-jaune), 3px 3px 0 var(--manga-encre); }
+
+/* --- Les en-têtes LUN…DIM : bandeau orange encré ------------------------------------------------------------- */
+.cal .cal__grille .cal__entete-jour {
+  padding: 5px 8px;
+  border: 2px solid var(--manga-encre); border-radius: 5px;
+  background: var(--manga-orange); color: #140a00; /* 8,6:1 */
+  font-family: 'Lilita One', var(--display); font-weight: 400; font-size: 15px; letter-spacing: 0.06em;
+  box-shadow: 2px 2px 0 var(--manga-encre);
+}
+
+/* --- Le numéro du jour ------------------------------------------------------------------------------------- */
+.cal .cal__grille .cal__date { font-family: 'Lilita One', var(--display); font-weight: 400; font-size: 16px; line-height: 1.2; }
+
+/* --- AUJOURD'HUI : éclat shōnen (rayons orange derrière le numéro) + badge onomatopée ------------------------- */
+.cal .cal__grille .cal__jour.est-aujourdhui {
+  border: 3px solid var(--manga-orange);
+  box-shadow: 4px 4px 0 var(--manga-encre);
+  background-image:
+    radial-gradient(circle at 20px 16px, transparent 16px, var(--manga-case) 100px),
+    repeating-conic-gradient(from 0deg at 20px 16px, rgba(255, 138, 30, 0.38) 0deg 5deg, transparent 5deg 16deg);
+  background-size: auto;
+}
+.cal .cal__grille .cal__jour.est-aujourdhui .cal__date {
+  display: flex; align-items: center; gap: 0 6px; flex-wrap: wrap;
+  color: var(--manga-orange-texte); font-size: 20px;
+  text-shadow: 1.5px 1.5px 0 var(--manga-encre);
+}
+.cal .cal__grille .cal__jour.est-aujourdhui .cal__date::after {
+  content: 'AUJOURD’HUI !';
+  margin-left: auto; padding: 1px 6px;
+  border: 2px solid var(--manga-encre); border-radius: 3px;
+  background: var(--manga-jaune); color: #140a00; /* 14:1 */
+  font-family: 'Lilita One', var(--display); font-size: 11px; letter-spacing: 0.04em; line-height: 1.3;
+  text-shadow: none; transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--manga-encre);
+}
+
+/* --- Les publications : petites bulles encrées, 2 lignes de texte ------------------------------------------- */
+.cal .cal__grille .cal__pastille {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  flex: 0 0 auto;
+  padding: 3px 6px 3px 7px;
+  border: 2px solid var(--manga-encre); border-left: 6px solid var(--pastille);
+  border-radius: 9px 9px 9px 3px; /* coin de bulle */
+  background: color-mix(in srgb, var(--pastille) 26%, var(--manga-bulle));
+  color: var(--manga-texte);
+  font-size: 12px; line-height: 1.3; word-break: break-word;
+  box-shadow: 2px 2px 0 var(--manga-encre);
+}
+.cal .cal__grille .cal__pastille:hover,
+.cal .cal__grille .cal__pastille:focus-visible {
+  background: color-mix(in srgb, var(--pastille) 40%, var(--manga-bulle));
+  transform: scale(1.03); box-shadow: 3px 3px 0 var(--manga-encre);
+  position: relative; z-index: 1; outline: none;
+}
+.cal .cal__grille .cal__pastille:focus-visible { box-shadow: 0 0 0 2px var(--manga-jaune), 3px 3px 0 var(--manga-encre); }
+.cal .cal__grille .cal__pastille--prevu { background: color-mix(in srgb, var(--pastille) 34%, var(--manga-bulle)); }
+.cal .cal__grille .cal__pastille--idee {
+  background: var(--manga-bulle); outline: 0;
+  border-style: dashed; border-color: var(--pastille); border-left-style: dashed;
+}
+.cal .cal__grille .cal__pastille--annule { opacity: 0.75; }
+.cal .cal__grille .cal__pastille > * { vertical-align: middle; }
+.cal .cal__grille .cal__titre-pub { overflow: visible; white-space: normal; text-overflow: clip; }
+.cal .cal__grille .cal__format { margin-right: 4px; color: inherit; opacity: 0.85; }
+.cal .cal__grille .cal__heure { margin-right: 4px; }
+
+/* Le sigle du réseau en pastille ronde encrée (comme les logos de la barre d'onglets). */
+.cal .cal__grille .cal__reseau,
+.cal .cal__legende .cal__reseau {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; margin-right: 4px; padding: 0 3px; box-sizing: border-box;
+  border: 1.5px solid var(--manga-encre); border-radius: 999px;
+  font-size: 9.5px; font-weight: 800; line-height: 1;
+  background: #e1306c; color: #fff; /* Instagram par défaut ; 4,6:1 */
+}
+.cal .cal__grille .cal__reseau--facebook { background: #1877f2; }
+.cal .cal__grille .cal__reseau--youtube { background: #cc0000; }
+.cal .cal__grille .cal__reseau--tiktok,
+.cal .cal__grille .cal__reseau--x { background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
+
+/* --- La légende des statuts : mêmes étiquettes ----------------------------------------------------------- */
+.cal .cal__legende .cal__pastille {
+  padding: 3px 10px 3px 8px;
+  border: 2px solid var(--manga-encre); border-left: 6px solid var(--pastille);
+  border-radius: 9px 9px 9px 3px;
+  background: color-mix(in srgb, var(--pastille) 26%, var(--manga-bulle));
+  color: var(--manga-texte);
+  font-family: 'Lilita One', var(--display); font-size: 13px; letter-spacing: 0.03em;
+  box-shadow: 2px 2px 0 var(--manga-encre);
+}
+.cal .cal__legende .cal__pastille--idee { background: var(--manga-bulle); outline: 0; border-style: dashed; border-color: var(--pastille); }
+.cal .cal__legende .cal__pastille--annule { opacity: 0.75; }
+
+/* --- Téléphone : la liste des jours garde le style planche ------------------------------------------------- */
+@media (max-width: 640px) {
+  .cal .cal__grille { gap: 8px; padding: 8px; box-shadow: 3px 3px 0 var(--manga-encre); }
+  .cal .cal__grille .cal__jour { border-left: 2px solid var(--manga-encre); }
+  .cal .cal__grille .cal__jour.est-aujourdhui { border: 3px solid var(--manga-orange); }
+  .cal .cal__grille .cal__pastille { font-size: 13px; padding: 6px 8px 6px 9px; }
+  .cal .cal__grille .cal__date { font-size: 17px; }
+}
+
+/* Aucune animation pour qui la refuse : le « pop » au survol devient un simple changement de fond. */
+@media (prefers-reduced-motion: no-preference) {
+  .cal .cal__grille .cal__pastille { transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, background-color 0.12s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal .cal__grille .cal__pastille:hover,
+  .cal .cal__grille .cal__pastille:focus-visible { transform: none; }
+}

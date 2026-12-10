@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ajouterPublication, getCalendrier, importerCalendrier, modifierPublication } from '../lib/api/reseauxApi';
+import './calendrierManga.css';
 
 /**
  * LE CALENDRIER DES PUBLICATIONS (Réseaux sociaux, lot 3, 07/12/2026, plan §2.3).
