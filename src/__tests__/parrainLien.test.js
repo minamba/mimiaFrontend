@@ -19,10 +19,12 @@ import {
 import ParrainageEtCode from '../components/ParrainageEtCode';
 import EncartParrainage from '../components/EncartParrainage';
 import Accueil from '../components/Accueil';
-import { getOffres, getParrainage } from '../lib/api/abonnementApi';
+import { getOffres, getParrainage, verifierCode } from '../lib/api/abonnementApi';
 
+// La session lue par Accueil : visiteur par défaut, remise à zéro avant chaque test.
+let mockAuth = { authentifie: false, error: null };
 jest.mock('react-redux', () => ({
-  useSelector: (selecteur) => selecteur({ auth: { authentifie: false, error: null }, eleves: { liste: [] } }),
+  useSelector: (selecteur) => selecteur({ auth: mockAuth, eleves: { liste: [] } }),
   useDispatch: () => jest.fn(),
 }));
 jest.mock('react-router-dom', () => ({
@@ -35,6 +37,7 @@ jest.mock('../lib/api/abonnementApi', () => ({
   getParrainage: jest.fn(),
   appliquerCode: jest.fn(),
   getMonQuota: jest.fn(),
+  verifierCode: jest.fn(),
 }));
 jest.mock('../lib/api/referentielApi', () => ({
   getEquipe: () => new Promise(() => {}),
@@ -47,6 +50,8 @@ const REGLAGES = { pourcentageParrain: 15, pourcentageFilleul: 10 };
 const texte = (el) => el.textContent.replace(/ /g, ' ');
 
 beforeEach(() => {
+  mockAuth = { authentifie: false, error: null };
+  verifierCode.mockReset();
   localStorage.clear();
   delete navigator.share;
 });
@@ -192,5 +197,62 @@ describe('accueil', () => {
     await act(async () => {});
     expect(screen.queryByTestId('pastille-invite')).toBeNull();
     expect(container.querySelector('.tarifs-parrainage')).toBeNull();
+  });
+
+  // CONTRÔLE D'OMAR (11/12/2026) : un parent CONNECTÉ ne voit la pastille que si le serveur accepte le code.
+  test('connecté + code refusé (400) : pas de pastille, code oublié', async () => {
+    mockAuth = { authentifie: true, loading: false, error: null };
+    memoriserParrain('ELODIE-7KQ2');
+    getOffres.mockResolvedValue({ data: { parrainage: REGLAGES } });
+    verifierCode.mockRejectedValue({ response: { status: 400, data: { message: 'Déjà abonné.' } } });
+    render(<Accueil />);
+    await waitFor(() => expect(parrainMemorise()).toBe(''));
+    await act(async () => {});
+    expect(verifierCode).toHaveBeenCalledTimes(1);
+    expect(verifierCode).toHaveBeenCalledWith('ELODIE-7KQ2');
+    expect(screen.queryByTestId('pastille-invite')).toBeNull();
+  });
+
+  test('connecté + code accepté : pastille', async () => {
+    mockAuth = { authentifie: true, loading: false, error: null };
+    memoriserParrain('ELODIE-7KQ2');
+    getOffres.mockResolvedValue({ data: { parrainage: REGLAGES } });
+    verifierCode.mockResolvedValue({ data: { code: 'ELODIE-7KQ2' } });
+    render(<Accueil />);
+    expect(await screen.findByTestId('pastille-invite')).toBeTruthy();
+    expect(verifierCode).toHaveBeenCalledTimes(1);
+    expect(parrainMemorise()).toBe('ELODIE-7KQ2');
+  });
+
+  test('connecté + panne réseau : pas de pastille, code gardé', async () => {
+    mockAuth = { authentifie: true, loading: false, error: null };
+    memoriserParrain('ELODIE-7KQ2');
+    getOffres.mockResolvedValue({ data: { parrainage: REGLAGES } });
+    verifierCode.mockRejectedValue(new Error('Network Error'));
+    render(<Accueil />);
+    await waitFor(() => expect(verifierCode).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(getOffres).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByTestId('pastille-invite')).toBeNull();
+    expect(parrainMemorise()).toBe('ELODIE-7KQ2');
+  });
+
+  test('session encore en lecture : pas de pastille ni de vérification', async () => {
+    mockAuth = { authentifie: false, loading: true, error: null };
+    memoriserParrain('ELODIE-7KQ2');
+    getOffres.mockResolvedValue({ data: { parrainage: REGLAGES } });
+    render(<Accueil />);
+    await waitFor(() => expect(getOffres).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByTestId('pastille-invite')).toBeNull();
+    expect(verifierCode).not.toHaveBeenCalled();
+  });
+
+  test('visiteur : aucune vérification (inchangé)', async () => {
+    memoriserParrain('ELODIE-7KQ2');
+    getOffres.mockResolvedValue({ data: { parrainage: REGLAGES } });
+    render(<Accueil />);
+    expect(await screen.findByTestId('pastille-invite')).toBeTruthy();
+    expect(verifierCode).not.toHaveBeenCalled();
   });
 });

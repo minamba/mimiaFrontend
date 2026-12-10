@@ -28,8 +28,8 @@ import BandeauPromo from './BandeauPromo';
 import CompteARebours from './CompteARebours';
 import ToutCompris from './ToutCompris';
 import EncartParrainage, { chiffresParrainage } from './EncartParrainage';
-import { getOffres } from '../lib/api/abonnementApi';
-import { parrainMemorise } from '../lib/storage/parrainLien';
+import { getOffres, verifierCode } from '../lib/api/abonnementApi';
+import { oublierParrain, parrainMemorise } from '../lib/storage/parrainLien';
 import iconeVoix from '../assets/voix.png';
 import iconeTableau from '../assets/tableau.png';
 import iconeCerveau from '../assets/cerveau.png';
@@ -363,7 +363,7 @@ function Remontee() {
 
 export default function Accueil() {
   const dispatch = useDispatch();
-  const { error, authentifie } = useSelector((state) => state.auth);
+  const { error, authentifie, loading: sessionEnCours } = useSelector((state) => state.auth);
   const besoinsOuverts = useBesoinsParticuliers();
 
   /**
@@ -415,7 +415,30 @@ export default function Accueil() {
   // LE PARRAINAGE (Min's 6391, 11/12/2026) : les réglages publics servis avec la grille (null = éteint, rien ne
   // s'affiche), et le code d'un visiteur arrivé par un lien `?parrain=` (retenu 30 jours, voir parrainLien.js).
   const [reglagesParrainage, setReglagesParrainage] = useState(null);
-  const [codeInvite] = useState(() => parrainMemorise());
+  const [codeInvite, setCodeInvite] = useState(() => parrainMemorise());
+  // PARENT CONNECTÉ (contrôle d'Omar, 11/12/2026) : un abonné qui ouvre un lien de parrainage ne doit pas lire une
+  // promesse qu'il ne peut pas obtenir. La pastille attend donc que le serveur accepte le code (le même appel unique
+  // que /tarifs) : refus (400) → code oublié, pas de pastille ; panne réseau → pas de pastille, code gardé. Un parent
+  // inscrit pour l'essai, pas encore abonné, est un vrai filleul : le serveur accepte son code et il voit la pastille.
+  const [inviteAccepte, setInviteAccepte] = useState(false);
+
+  useEffect(() => {
+    setInviteAccepte(false);
+    if (!authentifie || !codeInvite) return undefined;
+    let vivant = true;
+    verifierCode(codeInvite)
+      .then(() => { if (vivant) setInviteAccepte(true); })
+      .catch((echec) => {
+        if (echec?.response?.status !== 400) return;
+        oublierParrain();
+        if (vivant) setCodeInvite('');
+      });
+    return () => { vivant = false; };
+  }, [authentifie, codeInvite]);
+
+  // Visiteur : inchangé (pastille dès qu'un code est retenu), mais seulement une fois la session connue, pour ne pas
+  // montrer la pastille une fraction de seconde à un parent connecté avant que sa session soit relue.
+  const pastilleInvite = Boolean(codeInvite) && sessionEnCours !== true && (!authentifie || inviteAccepte);
 
   useEffect(() => {
     let vivant = true;
@@ -575,7 +598,7 @@ export default function Accueil() {
 
             {/* LA PASTILLE DE L'INVITÉ (11/12/2026) : seulement avec un code de parrain retenu ET le parrainage ouvert. Sous la ligne
                 « 30 minutes offertes », comme sur la planche validée (revues/2026-12-11-0045-…/source). */}
-            {codeInvite && chiffresParrainage(reglagesParrainage) && (
+            {pastilleInvite && chiffresParrainage(reglagesParrainage) && (
               <p className="heros__invite" data-testid="pastille-invite">
                 <svg className="heros__invite-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFA51F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" /></svg>
                 <span>
