@@ -64,6 +64,56 @@ export function FenetrePopup({ popup, onFermer, apercu = false }) {
 }
 
 /**
+ * UNE FENÊTRE À LA FOIS (relevé d'Omar, 11/12/2026) : les popups passent APRÈS toutes les autres fenêtres automatiques
+ * (conditions, cookies, tutoriel, demande d'avis, « Sur ton téléphone », scanner…). Toute fenêtre `role="dialog"` visible
+ * ou le bandeau des cookies qui n'est pas la nôtre compte comme « occupé ».
+ */
+const SELECTEUR_AUTRES_FENETRES = '[role="dialog"], .cookies';
+
+const visible = (el) => {
+  for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+    if (n.hidden) return false;
+    const style = window.getComputedStyle(n);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+  }
+  return true;
+};
+
+export const autreFenetreOuverte = () => Array.from(document.querySelectorAll(SELECTEUR_AUTRES_FENETRES))
+  .some((el) => !el.closest('.popup-connexion') && visible(el));
+
+/** Délai avant la 1re ouverture : laisse aux fenêtres montées avec la page le temps d'apparaître (elles passent avant). */
+export const DELAI_AVANT_POPUP_MS = 1200;
+
+/**
+ * Vrai tant qu'une autre fenêtre est ouverte. Ne surveille la page QUE s'il y a une popup en attente (`actif`), et au
+ * plus une fois par image : rien ne tourne pour un visiteur sans popup.
+ */
+function useAutreFenetreOuverte(actif) {
+  const [occupe, setOccupe] = useState(true);
+  useEffect(() => {
+    if (!actif) return undefined;
+    setOccupe(true);
+    let image = null;
+    const verifier = () => { image = null; setOccupe(autreFenetreOuverte()); };
+    const planifier = () => { if (image === null) image = window.requestAnimationFrame(verifier); };
+    const depart = window.setTimeout(() => {
+      verifier();
+      observateur.observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'role'],
+      });
+    }, DELAI_AVANT_POPUP_MS);
+    const observateur = new MutationObserver(planifier);
+    return () => {
+      window.clearTimeout(depart);
+      observateur.disconnect();
+      if (image !== null) window.cancelAnimationFrame(image);
+    };
+  }, [actif]);
+  return occupe;
+}
+
+/**
  * LES POPUPS À LA CONNEXION — Min's, le 11/12/2026 (Telegram 6551). Monté une fois pour tout le site, DERRIÈRE le
  * verrou des conditions (jamais par-dessus la fenêtre des CGV).
  *
@@ -92,6 +142,9 @@ export default function PopupConnexion() {
   }, [qui]);
 
   const courante = file[0];
+  // Une autre fenêtre ouverte → la popup attend, sans être marquée vue ; elle (ré)apparaît quand l'autre se ferme.
+  const occupe = useAutreFenetreOuverte(Boolean(qui && courante));
+  const affichee = Boolean(qui && courante && !occupe);
 
   const fermer = () => {
     if (!courante) return;
@@ -100,13 +153,13 @@ export default function PopupConnexion() {
   };
 
   useEffect(() => {
-    if (!courante) return undefined;
+    if (!affichee) return undefined;
     const echap = (e) => { if (e.key === 'Escape') fermer(); };
     document.addEventListener('keydown', echap);
     return () => document.removeEventListener('keydown', echap);
   });
 
-  if (!qui || !courante) return null;
+  if (!affichee) return null;
 
   return <FenetrePopup popup={courante} onFermer={fermer} />;
 }

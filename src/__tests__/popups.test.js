@@ -41,6 +41,10 @@ const DEUX = [
   { id: 9, titre: 'La suivante', texte: 'Deuxième', boutonLibelle: null, boutonLien: null },
 ];
 
+// La popup attend DELAI_AVANT_POPUP_MS (1,2 s) que les fenêtres montées avec la page apparaissent.
+const ATTENTE = { timeout: 4000 };
+const autres = []; // fenêtres « autres » posées par F13-F15, retirées après chaque test
+
 beforeEach(() => {
   jest.clearAllMocks();
   sessionStorage.clear();
@@ -53,13 +57,13 @@ describe('PopupConnexion', () => {
   test('F1 parent : une à la fois, la plus ancienne d’abord ; « vue » à la fermeture puis la suivante', async () => {
     connecte();
     render(<PopupConnexion />);
-    expect(await screen.findByRole('heading', { name: 'La plus ancienne' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
     expect(screen.queryByText('La suivante')).not.toBeInTheDocument();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(marquerPopupVue).toHaveBeenCalledWith(7));
-    expect(await screen.findByRole('heading', { name: 'La suivante' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'La suivante' }, ATTENTE)).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(marquerPopupVue).toHaveBeenCalledWith(9));
@@ -69,7 +73,7 @@ describe('PopupConnexion', () => {
   test('F2 le bouton du message est un lien interne, et le suivre la marque vue', async () => {
     connecte();
     render(<PopupConnexion />);
-    const lien = await screen.findByRole('link', { name: 'Voir les tarifs' });
+    const lien = await screen.findByRole('link', { name: 'Voir les tarifs' }, ATTENTE);
     expect(lien).toHaveAttribute('href', '/tarifs');
     fireEvent.click(lien);
     await waitFor(() => expect(marquerPopupVue).toHaveBeenCalledWith(7));
@@ -79,7 +83,7 @@ describe('PopupConnexion', () => {
     connecte(false);
     sessionEleve.mockReturnValue({ eleveId: 11 });
     render(<PopupConnexion />);
-    expect(await screen.findByRole('heading', { name: 'La plus ancienne' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
     expect(getPopupsAAfficher).toHaveBeenCalledTimes(1);
   });
 
@@ -115,7 +119,51 @@ describe('PopupConnexion', () => {
     await act(async () => { await Promise.resolve(); });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  // Relevé d'Omar (11/12) : jamais en même temps qu'une autre fenêtre automatique (CG, cookies, tuto, avis, téléphone).
+  const autreFenetre = (props = { role: 'dialog' }) => {
+    const el = document.createElement('div');
+    Object.entries(props).forEach(([k, v]) => (k === 'className' ? (el.className = v) : el.setAttribute(k, v)));
+    autres.push(el);
+    document.body.appendChild(el);
+    return el;
+  };
+
+  test('F13 une autre fenêtre est déjà ouverte (demande d’avis, cookies) : la popup attend sa fermeture, sans être marquée vue', async () => {
+    connecte();
+    const avis = autreFenetre();
+    const cookies = autreFenetre({ className: 'cookies', role: 'region' });
+    render(<PopupConnexion />);
+    await expect(screen.findByRole('heading', { name: 'La plus ancienne' }, { timeout: 2500 })).rejects.toThrow();
+    avis.remove();
+    await expect(screen.findByRole('heading', { name: 'La plus ancienne' }, { timeout: 500 })).rejects.toThrow();
+    cookies.remove();
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
+    expect(marquerPopupVue).not.toHaveBeenCalled();
+  });
+
+  test('F14 une fenêtre s’ouvre PAR-DESSUS la popup affichée : la popup s’efface (non vue), puis revient après', async () => {
+    connecte();
+    render(<PopupConnexion />);
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
+    const tuto = autreFenetre();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'La plus ancienne' })).not.toBeInTheDocument());
+    fireEvent.keyDown(document, { key: 'Escape' }); // Échap ferme l'autre fenêtre, pas la popup cachée
+    expect(marquerPopupVue).not.toHaveBeenCalled();
+    tuto.remove();
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
+  });
+
+  test('F15 une fenêtre cachée (display:none ou hidden) ne bloque pas', async () => {
+    connecte();
+    autreFenetre({ role: 'dialog', style: 'display:none' });
+    autreFenetre({ role: 'dialog', hidden: '' });
+    render(<PopupConnexion />);
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
+  });
 });
+
+afterEach(() => { autres.splice(0).forEach((el) => el.remove()); });
 
 describe('Mise en forme et lien', () => {
   test('F6 gras, paragraphes, retours à la ligne ; aucun HTML interprété', () => {
