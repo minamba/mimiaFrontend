@@ -52,6 +52,7 @@ import {
 } from '../../components';
 import RapportsOrientation from '../../components/RapportsOrientation';
 import NotificationsMail from '../../components/NotificationsMail';
+import PopupConnexion from '../../components/PopupConnexion';
 import BoutonMails from '../../components/BoutonMails';
 import MesFiches from '../../components/mesFiches/MesFiches';
 import NouveauCours from '../../components/mesFiches/NouveauCours';
@@ -142,6 +143,8 @@ export const BaseApp = () => {
           pas y rester. */}
       <VerrouEleve>
       <VerrouConditions>
+      {/* LES POPUPS À LA CONNEXION (11/12/2026) : DANS le verrou, donc jamais par-dessus la fenêtre des conditions. */}
+      <PopupConnexion />
       <main className="conteneur">
         <Routes>
           <Route path="/" element={<Accueil />} />

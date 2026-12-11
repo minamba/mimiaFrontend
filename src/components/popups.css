@@ -1,0 +1,78 @@
+/* LES POPUPS À LA CONNEXION (11/12/2026) — PopupConnexion.js (parent / enfant) et PopupsAdmin.js (onglet admin).
+   La fenêtre reprend `.modale` / `.modale__boite` du site (titre figé, corps qui défile, boutons figés). */
+
+/* ------------------------------------------------------------ la fenêtre */
+.popup-connexion { z-index: 70; }
+.popup-connexion__boite { max-width: 480px; gap: 12px; }
+.popup-connexion__titre { margin: 0; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.popup-connexion__paragraphe { margin: 0 0 12px; font-size: 15.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.popup-connexion__paragraphe:last-child { margin-bottom: 0; }
+.popup-connexion__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.popup-connexion__bouton { text-decoration: none; text-align: center; }
+
+@media (max-width: 480px) {
+  .popup-connexion { padding: 14px; }
+  .popup-connexion__boite { padding: 20px; }
+  .popup-connexion .modale__corps { margin: 0 -20px; padding: 0 20px; }
+  .popup-connexion__titre { font-size: 20px; }
+  /* Sur téléphone, le bouton du message passe en premier et prend toute la largeur ; « Fermer » dessous. */
+  .popup-connexion__actions { flex-direction: column-reverse; align-items: stretch; }
+  .popup-connexion__actions > * { width: 100%; }
+}
+
+/* ------------------------------------------------------------ l'onglet admin */
+.popups-admin__modeles { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.popups-admin__liste,
+.popups-admin__editeur,
+.popups-admin__envoi {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--trait-bouton, #5b7bab);
+  border-radius: 14px;
+  background: var(--surface, #102546);
+  min-width: 0;
+}
+.popups-admin__liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.popups-admin__modele {
+  display: grid; gap: 2px; width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--trait, #223d63);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.popups-admin__modele span { font-size: 13px; color: var(--encre-douce); overflow-wrap: anywhere; }
+.popups-admin__modele.est-actif,
+.popups-admin__modele:hover { border-color: var(--corail, #e8600c); background: var(--surface-2, #132b4c); }
+.popups-admin__editeur h3 { margin: 0; }
+.popups-admin__editeur .champ,
+.popups-admin__envoi .champ { margin: 0; min-width: 0; }
+.popups-admin__editeur .champ > span,
+.popups-admin__editeur .champ > label,
+.popups-admin__envoi .champ > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.popups-admin__editeur textarea { width: 100%; min-height: 160px; }
+.popups-admin__bouton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.popups-admin__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.popups-admin__ok { margin: 0; color: #7ee2a1; font-weight: 700; }
+.popups-admin__envoi { max-width: 760px; }
+.popups-admin__cible,
+.popups-admin__enfants { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--trait, #223d63); border-radius: 10px; }
+.popups-admin__cible legend,
+.popups-admin__enfants legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
+.popups-admin__parent { display: grid; gap: 12px; }
+.popups-admin__parent select { max-width: 100%; }
+.popups-admin__statut { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.popups-admin__statut--active { background: rgba(53, 179, 171, 0.18); color: #7ee2a1; }
+.popups-admin__statut--terminee { background: rgba(200, 210, 230, 0.16); }
+.popups-admin__statut--retiree { background: rgba(230, 80, 60, 0.18); color: #ff9a85; }
+.popups-admin__pas-vue { color: var(--encre-douce); font-style: italic; }
+.popups-admin__detail { display: grid; gap: 10px; }
+.popups-admin__detail h3 { margin: 0; }
+
+@media (max-width: 760px) {
+  .popups-admin__modeles { grid-template-columns: minmax(0, 1fr); }
+  .popups-admin__bouton { grid-template-columns: minmax(0, 1fr); }
+}
