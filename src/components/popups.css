@@ -93,3 +93,8 @@ html:has(.popups-admin__envoi :is(input, textarea, select):focus) .raccourcis-ad
   .popups-admin__envoi .diffusion__actions--barre { bottom: 80px; }
   html:has(.popups-admin__envoi) { scroll-padding-bottom: 240px; }
 }
+
+/* Relevé d'Omar (2200, capture Suivi 390) : les enfants de la grille `.popups-admin` gardaient `min-width: auto`, le
+   tableau du Suivi (≈ 740 px) élargissait sa colonne et était COUPÉ par la page au lieu de défiler dans son cadre
+   (`.historique-mails__tableau` a déjà `overflow-x: auto`). */
+.popups-admin > * { min-width: 0; }
