@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useSelector } from 'react-redux';
 import PopupConnexion, { TextePopup, lienInterne } from '../components/PopupConnexion';
-import PopupsAdmin from '../components/PopupsAdmin';
+import PopupsAdmin, { exemple } from '../components/PopupsAdmin';
 import {
   creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoisPopup, getModelesPopup, getPopupsAAfficher, marquerPopupVue,
   modifierModelePopup,
@@ -107,6 +107,23 @@ describe('PopupConnexion', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  test('F18 parent connecté sur la vue élève (/eleves/12/matieres, sans session enfant) : ni appel ni fenêtre ; reprise en sortant', async () => {
+    connecte();
+    mockChemin = '/eleves/12/matieres';
+    const { rerender } = render(<PopupConnexion />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
+    expect(getPopupsAAfficher).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(marquerPopupVue).not.toHaveBeenCalled();
+
+    mockChemin = '/';
+    rerender(<PopupConnexion />);
+    expect(await screen.findByRole('heading', { name: 'La plus ancienne' }, ATTENTE)).toBeInTheDocument();
+    expect(getPopupsAAfficher).toHaveBeenCalledTimes(1);
+
+    // « /eleves » seul (« Mes enfants ») est une page du parent : les popups y restent permises (F1 y tourne).
+  });
+
   test('F5 personne de connecté, ou panne du serveur : rien', async () => {
     connecte(false);
     const { unmount } = render(<PopupConnexion />);
@@ -186,6 +203,16 @@ describe('Mise en forme et lien', () => {
     // eslint-disable-next-line no-script-url -- c'est justement le lien qu'on refuse
     expect(lienInterne('javascript:alert(1)')).toBe(false);
     expect(lienInterne('tarifs')).toBe(false);
+  });
+});
+
+describe('Aperçu', () => {
+  test('F19 aperçu : {{prenomEnfant}} devient « votre enfant » pour la cible « parents », « Léa » sinon', () => {
+    const t = 'Bonjour {{prenom}}, {{prenomEnfant}} progresse';
+    expect(exemple(t, 'parents')).toBe('Bonjour Camille, votre enfant progresse');
+    expect(exemple(t, 'tous')).toBe('Bonjour Camille, Léa progresse');
+    expect(exemple(t, 'parent')).toBe('Bonjour Camille, Léa progresse');
+    expect(exemple(t)).toBe('Bonjour Camille, Léa progresse');
   });
 });
 

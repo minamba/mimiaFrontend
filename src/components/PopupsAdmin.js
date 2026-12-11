@@ -31,8 +31,13 @@ const date = (iso) => (iso
   ? new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   : '—');
 
-/** L'aperçu remplace les variables par des prénoms d'exemple, comme l'aperçu des mails. */
-const exemple = (t) => String(t ?? '').replaceAll('{{prenomEnfant}}', 'Léa').replaceAll('{{prenom}}', 'Camille');
+/**
+ * L'aperçu remplace les variables par des prénoms d'exemple, comme l'aperçu des mails. Cible « parents » (aucun enfant
+ * ne la reçoit) : le serveur écrit « votre enfant » à la place du prénom, l'aperçu montre donc la même chose.
+ */
+export const exemple = (t, cible) => String(t ?? '')
+  .replaceAll('{{prenomEnfant}}', cible === 'parents' ? 'votre enfant' : 'Léa')
+  .replaceAll('{{prenom}}', 'Camille');
 
 const STATUTS = { active: 'Active', terminee: 'Terminée', retiree: 'Retirée' };
 /** Les cibles : `parent` (un parent + enfants cochés), `tous` (parents + enfants), `parents` (parents seuls, aucun élève). */
@@ -515,7 +520,7 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
             type="button"
             className="btn btn--compact btn--fantome"
             disabled={!titre.trim() || !texte.trim()}
-            onClick={() => onApercu({ titre, texte, boutonLibelle, boutonLien })}
+            onClick={() => onApercu({ titre, texte, boutonLibelle, boutonLien, cible })}
           >
             Voir l’aperçu
           </button>
@@ -681,7 +686,7 @@ export default function PopupsAdmin({ parents = [] }) {
   useEffect(() => { chargerModeles(); chargerEnvois(); }, [chargerModeles, chargerEnvois]);
 
   const montrer = (m) => setApercu({
-    titre: exemple(m.titre), texte: exemple(m.texte), boutonLibelle: m.boutonLibelle, boutonLien: m.boutonLien,
+    titre: exemple(m.titre, m.cible), texte: exemple(m.texte, m.cible), boutonLibelle: m.boutonLibelle, boutonLien: m.boutonLien,
   });
 
   return (

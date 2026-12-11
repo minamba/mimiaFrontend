@@ -122,13 +122,20 @@ function useAutreFenetreOuverte(actif) {
  * - « Vue » à la fermeture (bouton Fermer, bouton du message ou Échap) : elle ne revient plus.
  * - En vue parent admin : rien, ni appel ni fenêtre (règle MEP 10n). Ni sur les pages /admin : l'admin y travaille (s'il
  *   est aussi parent, il la verra en revenant dans son espace).
+ * - Parent connecté sur les pages élève (/eleves/…) sans session enfant : rien non plus (l'enfant est devant l'écran).
  * - Une panne ne bloque personne : pas de fenêtre, c'est tout.
  */
 export default function PopupConnexion() {
   const { authentifie } = useSelector((state) => state.auth);
   const { pathname } = useLocation();
   const surAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  const qui = enVueParent() || surAdmin ? null : sessionEleve() ? 'enfant' : authentifie ? 'parent' : null;
+  // Vue élève ouverte avec le compte PARENT (/eleves/<id>/…, relevé d'Omar du 11/12) : l'enfant est devant l'écran, les
+  // popups du parent n'ont pas à s'y ouvrir (ni à y être marquées vues). Elles reprennent à la sortie des pages élève.
+  // « /eleves » seul = « Mes enfants », la page d'arrivée du PARENT : les popups y restent.
+  const surPagesEleve = pathname.startsWith('/eleves/');
+  const qui = enVueParent() || surAdmin ? null
+    : sessionEleve() ? 'enfant'
+      : authentifie && !surPagesEleve ? 'parent' : null;
   const [file, setFile] = useState([]);
 
   useEffect(() => {
