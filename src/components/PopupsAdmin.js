@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoiPopup, getEnvoisPopup, getModelesPopup,
+  chercherParentsPopup, creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoiPopup, getEnvoisPopup, getModelesPopup,
   modifierModelePopup, retirerEnvoiPopup, supprimerModelePopup,
 } from '../lib/api/popupsApi';
 import { lireBrouillonPopup, useModelePopup } from '../lib/hooks/useModelePopup';
@@ -184,6 +184,157 @@ function Modeles({ modeles, onRecharger, onApercu }) {
   );
 }
 
+// ------------------------------------------------------------------ chercher un parent
+export const ATTENTE_RECHERCHE = 250;
+const nomDe = (x) => [x?.prenom, x?.nom].filter(Boolean).join(' ');
+
+/**
+ * « CHERCHER UN PARENT » = UNE VRAIE AUTOCOMPLÉTION — Min's, le 12/12/2026 (Telegram 6763). Dès 2 caractères et après
+ * 250 ms sans frappe, le serveur propose au plus 10 parents (mail + nom ; ni majuscules ni accents ; mail, prénom ou
+ * nom). Clic ou Entrée choisit ; flèches, Échap ; la croix vide le champ ET la sélection. C'est le SEUL endroit où l'on
+ * choisit le parent (l'ancienne liste « Parent » n'existe plus). Taper à nouveau après un choix le défait : ce qui est
+ * écrit et le parent choisi ne peuvent pas se contredire.
+ */
+function ChercherParent({ choisi, onChoisir }) {
+  const [saisie, setSaisie] = useState(choisi?.mail ?? '');
+  const [propositions, setPropositions] = useState([]);
+  const [ouverte, setOuverte] = useState(false);
+  const [chargee, setChargee] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [erreur, setErreur] = useState(false);
+  const champ = useRef(null);
+
+  // Le parent du brouillon dont on apprend le mail après coup : le champ le montre.
+  useEffect(() => {
+    if (choisi?.mail && !saisie) setSaisie(choisi.mail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seulement quand le parent choisi change
+  }, [choisi?.id, choisi?.mail]);
+
+  const terme = saisie.trim();
+  const aChercher = !choisi && terme.length >= 2;
+
+  useEffect(() => {
+    setChargee(false);
+    setActive(-1);
+    if (!aChercher) { setPropositions([]); return undefined; }
+    const controleur = new AbortController();
+    const minuterie = setTimeout(() => {
+      chercherParentsPopup(terme, controleur.signal)
+        .then(({ data }) => {
+          setPropositions(Array.isArray(data) ? data : []);
+          setErreur(false);
+          setChargee(true);
+        })
+        .catch((e) => {
+          if (controleur.signal.aborted || e?.name === 'CanceledError') return;
+          setPropositions([]);
+          setErreur(true);
+          setChargee(true);
+        });
+    }, ATTENTE_RECHERCHE);
+    return () => { clearTimeout(minuterie); controleur.abort(); };
+  }, [terme, aChercher]);
+
+  const choisir = (x) => {
+    setSaisie(x.mail ?? nomDe(x));
+    setOuverte(false);
+    setPropositions([]);
+    onChoisir(x);
+  };
+
+  const vider = () => {
+    setSaisie('');
+    setPropositions([]);
+    setOuverte(false);
+    onChoisir(null);
+    champ.current?.focus();
+  };
+
+  const montrer = ouverte && aChercher && chargee;
+
+  const touche = (e) => {
+    if (e.key === 'Escape') { if (montrer) { e.preventDefault(); setOuverte(false); } return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setOuverte(true);
+      if (!propositions.length) return;
+      const pas = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((i) => (i + pas + propositions.length) % propositions.length);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (montrer && propositions.length) choisir(propositions[active >= 0 ? active : 0]);
+    }
+  };
+
+  return (
+    <div className="champ popups-admin__chercher">
+      <label htmlFor="popup-recherche">Chercher un parent</label>
+      <div className="popups-admin__combo">
+        <input
+          id="popup-recherche"
+          ref={champ}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={montrer}
+          aria-controls="popup-propositions"
+          aria-activedescendant={montrer && active >= 0 ? `popup-proposition-${propositions[active]?.id}` : undefined}
+          autoComplete="off"
+          value={saisie}
+          onChange={(e) => {
+            setSaisie(e.target.value);
+            setOuverte(true);
+            if (choisi) onChoisir(null);
+          }}
+          onFocus={() => setOuverte(true)}
+          onBlur={() => setOuverte(false)}
+          onKeyDown={touche}
+          placeholder="Début de l’adresse mail, nom ou prénom…"
+        />
+        {saisie && (
+          <button type="button" className="popups-admin__vider" aria-label="Vider la recherche" onMouseDown={(e) => e.preventDefault()} onClick={vider}>
+            ✕
+          </button>
+        )}
+        {montrer && (
+          <ul id="popup-propositions" role="listbox" aria-label="Parents trouvés" className="popups-admin__propositions">
+            {propositions.length === 0 && (
+              <li className="popups-admin__aucun" role="presentation">
+                {erreur ? 'La recherche n’a pas abouti : réessayez.' : `Aucun parent trouvé pour « ${terme} »`}
+              </li>
+            )}
+            {propositions.map((x, i) => (
+              <li
+                key={x.id}
+                id={`popup-proposition-${x.id}`}
+                role="option"
+                aria-selected={i === active}
+                className={`popups-admin__proposition${i === active ? ' popups-admin__proposition--active' : ''}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => choisir(x)}
+              >
+                <span className="popups-admin__proposition-mail">{x.mail || '(sans adresse)'}</span>
+                {nomDe(x) && <span className="popups-admin__proposition-nom">{nomDe(x)}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {choisi ? (
+        <p className="popups-admin__choisi" role="status" data-testid="popup-parent-choisi">
+          Parent choisi : <strong>{nomDe(choisi) || choisi.mail || `Parent n° ${choisi.id}`}</strong>
+          {choisi.mail && nomDe(choisi) ? ` — ${choisi.mail}` : ''}
+        </p>
+      ) : (
+        <span className="champ__aide">Tapez au moins 2 caractères, puis choisissez dans la liste.</span>
+      )}
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ envoi
 /**
  * L'ÉCRAN « ENVOYER » = LE MÊME SYSTÈME QUE LES MAILS — Min's, le 11/12/2026 (Telegram 6589) : « le même système de
@@ -195,8 +346,9 @@ function Modeles({ modeles, onRecharger, onApercu }) {
 function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles }) {
   const [brouillon] = useState(lireBrouillonPopup);
   const [cible, setCible] = useState(CIBLES.includes(brouillon?.cible) ? brouillon.cible : 'parent');
-  const [recherche, setRecherche] = useState('');
   const [parentId, setParentId] = useState(brouillon?.parentId ? String(brouillon.parentId) : '');
+  // Le parent choisi dans l'autocomplétion (id, prénom, nom, mail), pour l'afficher.
+  const [parentChoisi, setParentChoisi] = useState(null);
   const [enfants, setEnfants] = useState([]);
   const [coches, setCoches] = useState(Array.isArray(brouillon?.coches) ? brouillon.coches : []);
   const [finLe, setFinLe] = useState(brouillon?.finLe ?? '');
@@ -232,13 +384,17 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
     if (modele && !modeles.some((m) => m.id === modele.id)) oublierModele();
   }, [modelesCharges, modeles, modele, oublierModele]);
 
-  const trouves = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
-    const liste = q
-      ? parents.filter((x) => [x.prenom, x.nom, x.mail].filter(Boolean).join(' ').toLowerCase().includes(q))
-      : parents;
-    return liste.slice(0, 200);
-  }, [parents, recherche]);
+  // Le parent à afficher : celui choisi dans la liste, sinon (brouillon retrouvé) celui de la liste de l'admin, sinon son n°.
+  const choisi = useMemo(() => {
+    if (!parentId) return null;
+    if (parentChoisi && String(parentChoisi.id) === parentId) return parentChoisi;
+    return parents.find((x) => String(x.id) === parentId) ?? { id: Number(parentId) };
+  }, [parentId, parentChoisi, parents]);
+
+  const choisirParent = useCallback((x) => {
+    setParentChoisi(x);
+    setParentId(x ? String(x.id) : '');
+  }, []);
 
   useEffect(() => {
     setEnfants([]);
@@ -261,8 +417,6 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
   }, [parentId]);
 
   const basculer = (id) => setCoches((avant) => (avant.includes(id) ? avant.filter((x) => x !== id) : [...avant, id]));
-
-  const nomParent = (x) => [x.prenom, x.nom].filter(Boolean).join(' ') || x.mail;
 
   const signature = JSON.stringify({
     titre, texte, boutonLibelle, boutonLien, cible, parentId, coches: cible === 'parent' ? coches : [], finLe,
@@ -470,24 +624,7 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
 
           {cible === 'parent' && (
             <div className="popups-admin__parent">
-              <div className="champ">
-                <label htmlFor="popup-recherche">Chercher un parent</label>
-                <input
-                  id="popup-recherche"
-                  type="search"
-                  autoComplete="off"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Nom, prénom ou adresse…"
-                />
-              </div>
-              <div className="champ">
-                <label htmlFor="popup-parent">Parent</label>
-                <select id="popup-parent" value={parentId} onChange={(e) => setParentId(e.target.value)}>
-                  <option value="">— Choisir un parent —</option>
-                  {trouves.map((x) => <option key={x.id} value={x.id}>{`${nomParent(x)} — ${x.mail ?? ''}`}</option>)}
-                </select>
-              </div>
+              <ChercherParent choisi={choisi} onChoisir={choisirParent} />
               {parentId && (
                 <fieldset className="popups-admin__enfants">
                   <legend>Ses enfants qui la reçoivent aussi</legend>

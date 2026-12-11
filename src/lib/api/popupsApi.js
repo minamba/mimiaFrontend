@@ -10,6 +10,8 @@ export const getModelesPopup = () => httpClient.get('/admin/popups/modeles');
 export const creerModelePopup = (modele) => httpClient.post('/admin/popups/modeles', modele);
 export const modifierModelePopup = (id, modele) => httpClient.put(`/admin/popups/modeles/${id}`, modele);
 export const supprimerModelePopup = (id) => httpClient.delete(`/admin/popups/modeles/${id}`);
+/** « Chercher un parent » (Min's 12/12, 6763) : au plus 10 `{ id, prenom, nom, mail }`, dès 2 caractères, lecture seule. */
+export const chercherParentsPopup = (q, signal) => httpClient.get('/admin/popups/parents', { params: { q }, signal });
 export const getEnfantsPourPopup = (parentId) => httpClient.get(`/admin/popups/parents/${parentId}/enfants`);
 
 /** `cible` : « parent » (parentId + eleveIds), « tous » ou « parents » (parents seuls, aucun élève). `finLe` : ISO ou null. */

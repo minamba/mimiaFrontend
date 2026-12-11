@@ -66,7 +66,27 @@
 .popups-admin__cible legend,
 .popups-admin__enfants legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
 .popups-admin__parent { display: grid; gap: 12px; }
-.popups-admin__parent select { max-width: 100%; }
+/* « Chercher un parent » : vraie autocomplétion (Min's 12/12, 6763) — la liste s'ouvre juste sous le champ. */
+.popups-admin__combo { position: relative; }
+.popups-admin__combo input { width: 100%; padding-right: 40px; box-sizing: border-box; }
+.popups-admin__vider {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit;
+  font-size: 15px; cursor: pointer; opacity: 0.75;
+}
+.popups-admin__vider:hover, .popups-admin__vider:focus-visible { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.popups-admin__propositions {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0;
+  margin: 0; padding: 4px; list-style: none; max-height: 320px; overflow-y: auto;
+  background: var(--fond-carte, #10223d); border: 1px solid var(--trait, #223d63); border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.popups-admin__proposition { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.popups-admin__proposition--active { background: rgba(53, 179, 171, 0.22); }
+.popups-admin__proposition-mail { font-weight: 700; overflow-wrap: anywhere; }
+.popups-admin__proposition-nom { font-size: 13px; color: var(--encre-douce, #b9c6dc); }
+.popups-admin__aucun { padding: 10px; font-size: 14px; color: var(--encre-douce, #b9c6dc); }
+.popups-admin__choisi { margin: 6px 0 0; font-size: 14px; }
 .popups-admin__statut { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .popups-admin__statut--active { background: rgba(53, 179, 171, 0.18); color: #7ee2a1; }
 .popups-admin__statut--terminee { background: rgba(200, 210, 230, 0.16); }

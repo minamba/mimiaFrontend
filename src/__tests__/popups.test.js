@@ -6,7 +6,7 @@ import { useSelector } from 'react-redux';
 import PopupConnexion, { TextePopup, lienInterne } from '../components/PopupConnexion';
 import PopupsAdmin, { exemple } from '../components/PopupsAdmin';
 import {
-  creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoisPopup, getModelesPopup, getPopupsAAfficher, marquerPopupVue,
+  chercherParentsPopup, creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoisPopup, getModelesPopup, getPopupsAAfficher, marquerPopupVue,
   modifierModelePopup,
 } from '../lib/api/popupsApi';
 import { sessionEleve } from '../lib/storage/sessionEleve';
@@ -27,6 +27,7 @@ jest.mock('../lib/api/popupsApi', () => ({
   modifierModelePopup: jest.fn(),
   supprimerModelePopup: jest.fn(),
   getEnfantsPourPopup: jest.fn(),
+  chercherParentsPopup: jest.fn(),
   envoyerPopup: jest.fn(),
   getEnvoisPopup: jest.fn(),
   getEnvoiPopup: jest.fn(),
@@ -228,11 +229,20 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     getModelesPopup.mockResolvedValue({ data: [NOEL] });
     getEnvoisPopup.mockResolvedValue({ data: [] });
     getEnfantsPourPopup.mockResolvedValue({ data: [{ id: 11, prenom: 'Léa' }, { id: 12, prenom: 'Tom' }] });
+    chercherParentsPopup.mockImplementation((q) => Promise.resolve({
+      data: PARENTS.filter((x) => `${x.mail} ${x.prenom} ${x.nom}`.toLowerCase().includes(q.toLowerCase())),
+    }));
     envoyerPopup.mockResolvedValue({ data: { id: 1, destinataires: 2 } });
     jest.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   afterEach(() => window.confirm.mockRestore());
+
+  /** Le parent se choisit dans l'autocomplétion (Min's 6763) : on tape, la proposition apparaît, on clique. */
+  const choisirAlice = async () => {
+    fireEvent.change(screen.getByLabelText('Chercher un parent'), { target: { value: 'ali' } });
+    fireEvent.click(await screen.findByRole('option', { name: /alice@exemple\.invalid/ }));
+  };
 
   test('F8 de zéro, sans modèle : titre + texte + bouton saisis sur l’écran d’envoi ; l’envoi crée le modèle puis part (une seule fois)', async () => {
     creerModelePopup.mockImplementation((corps) => Promise.resolve({ data: { id: 40, ...corps, modifieLe: '2026-12-11T19:00:00Z' } }));
@@ -243,7 +253,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Bonjour {{prenom}},\n\n**Nouveau** : les fiches.' } });
     fireEvent.change(screen.getByLabelText('Bouton (facultatif) : libellé'), { target: { value: 'Voir' } });
     fireEvent.change(screen.getByLabelText('Lien interne'), { target: { value: '/mes-fiches' } });
-    fireEvent.change(screen.getByLabelText('Parent'), { target: { value: '1' } });
+    await choisirAlice();
     fireEvent.click(await screen.findByLabelText('Tom'));
     fireEvent.change(screen.getByLabelText(/Date de fin/), { target: { value: '2027-01-15T18:00' } });
 
@@ -301,7 +311,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     const { unmount } = render(<PopupsAdmin parents={PARENTS} />);
     fireEvent.change(screen.getByLabelText('Titre de la popup'), { target: { value: 'Brouillon' } });
     fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Un texte pas fini' } });
-    fireEvent.change(screen.getByLabelText('Parent'), { target: { value: '1' } });
+    await choisirAlice();
     fireEvent.click(await screen.findByLabelText('Léa'));
     expect(await screen.findByText(/^Brouillon enregistré à /, {}, { timeout: 2000 })).toBeInTheDocument();
     unmount();
@@ -309,7 +319,8 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     render(<PopupsAdmin parents={PARENTS} />);
     expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Brouillon');
     expect(screen.getByLabelText('Texte de la popup')).toHaveValue('Un texte pas fini');
-    expect(screen.getByLabelText('Parent')).toHaveValue('1');
+    expect(screen.getByTestId('popup-parent-choisi')).toHaveTextContent('Parent choisi : Alice Test — alice@exemple.invalid');
+    expect(screen.getByLabelText('Chercher un parent')).toHaveValue('alice@exemple.invalid');
     await waitFor(() => expect(screen.getByLabelText('Tom')).toBeChecked());
     expect(screen.getByLabelText('Léa')).not.toBeChecked();
   });
@@ -337,7 +348,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
     await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
     fireEvent.click(screen.getByLabelText('Tous les parents (sans les enfants)'));
-    expect(screen.queryByLabelText('Parent')).not.toBeInTheDocument(); // pas de parent ni d'enfants à cocher
+    expect(screen.queryByLabelText('Chercher un parent')).not.toBeInTheDocument(); // pas de parent ni d'enfants à cocher
     // modèle choisi : pas d'indicateur « Brouillon enregistré », mais le brouillon est bien écrit sur l'appareil
     await waitFor(() => expect(JSON.parse(localStorage.getItem('mimia-admin-popup-brouillon') || '{}').cible).toBe('parents'), { timeout: 2000 });
     unmount();
@@ -365,5 +376,87 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     expect(ligne('Popup 1')).toHaveTextContent('1 / 2');
     expect(ligne('Popup 2')).toHaveTextContent('Tous (parents et enfants)');
     expect(ligne('Popup 3')).toHaveTextContent('Alice Test');
+  });
+
+  // ---------------------------------------------------- « Chercher un parent » = vraie autocomplétion (Min's 6763)
+  const RAY = [
+    { id: 5, prenom: 'Rayan', nom: 'Dupont', mail: 'ray.dupont@exemple.invalid' },
+    { id: 6, prenom: 'Élodie', nom: 'Raymond', mail: 'elo@exemple.invalid' },
+  ];
+
+  test('F20 dès 2 caractères et après ~250 ms : la liste sous le champ montre mail + nom ; rien à 1 caractère ; plus de liste « Parent » séparée', async () => {
+    chercherParentsPopup.mockResolvedValue({ data: RAY });
+    render(<PopupsAdmin parents={PARENTS} />);
+    expect(screen.queryByLabelText('Parent')).not.toBeInTheDocument(); // l'ancienne liste séparée n'existe plus
+    const champ = screen.getByRole('combobox', { name: 'Chercher un parent' });
+
+    fireEvent.change(champ, { target: { value: 'r' } });
+    await expect(screen.findByRole('listbox', {}, { timeout: 600 })).rejects.toThrow();
+    expect(chercherParentsPopup).not.toHaveBeenCalled();
+
+    fireEvent.change(champ, { target: { value: 'ra' } });
+    fireEvent.change(champ, { target: { value: 'ray' } });
+    const options = await screen.findAllByRole('option');
+    expect(chercherParentsPopup).toHaveBeenCalledTimes(1); // l'attente regroupe la frappe
+    expect(chercherParentsPopup).toHaveBeenCalledWith('ray', expect.anything());
+    expect(options).toHaveLength(2);
+    expect(options[0]).toHaveTextContent('ray.dupont@exemple.invalid');
+    expect(options[0]).toHaveTextContent('Rayan Dupont');
+    expect(champ).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('F21 clic sur une proposition : liste fermée, parent choisi, ses enfants à cocher ; aucun résultat : message clair', async () => {
+    chercherParentsPopup.mockResolvedValue({ data: RAY });
+    render(<PopupsAdmin parents={PARENTS} />);
+    const champ = screen.getByLabelText('Chercher un parent');
+    fireEvent.change(champ, { target: { value: 'ray' } });
+    fireEvent.click(await screen.findByRole('option', { name: /elo@exemple/ }));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(champ).toHaveValue('elo@exemple.invalid');
+    expect(screen.getByTestId('popup-parent-choisi')).toHaveTextContent('Parent choisi : Élodie Raymond — elo@exemple.invalid');
+    await waitFor(() => expect(getEnfantsPourPopup).toHaveBeenCalledWith('6'));
+    expect(await screen.findByLabelText('Léa')).toBeChecked();
+
+    // retaper défait le choix (le texte et le parent choisi ne se contredisent jamais)
+    chercherParentsPopup.mockResolvedValue({ data: [] });
+    fireEvent.change(champ, { target: { value: 'zzz' } });
+    expect(screen.queryByTestId('popup-parent-choisi')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Léa')).not.toBeInTheDocument();
+    expect(await screen.findByText('Aucun parent trouvé pour « zzz »')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled();
+  });
+
+  test('F22 clavier : flèches bas/haut, Entrée choisit (sans envoyer), Échap ferme', async () => {
+    chercherParentsPopup.mockResolvedValue({ data: RAY });
+    render(<PopupsAdmin parents={PARENTS} />);
+    const champ = screen.getByLabelText('Chercher un parent');
+    fireEvent.change(champ, { target: { value: 'ray' } });
+    await screen.findAllByRole('option');
+    fireEvent.keyDown(champ, { key: 'ArrowDown' });
+    fireEvent.keyDown(champ, { key: 'ArrowDown' });
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(champ, { key: 'ArrowUp' });
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+    expect(champ).toHaveAttribute('aria-activedescendant', 'popup-proposition-5');
+    fireEvent.keyDown(champ, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.keyDown(champ, { key: 'ArrowDown' }); // rouvre
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    fireEvent.keyDown(champ, { key: 'ArrowDown' });
+    fireEvent.keyDown(champ, { key: 'ArrowDown' });
+    fireEvent.keyDown(champ, { key: 'Enter' });
+    expect(screen.getByTestId('popup-parent-choisi')).toHaveTextContent('Élodie Raymond');
+    expect(envoyerPopup).not.toHaveBeenCalled();
+  });
+
+  test('F23 la croix ✕ vide le champ ET la sélection', async () => {
+    render(<PopupsAdmin parents={PARENTS} />);
+    await choisirAlice();
+    expect(await screen.findByLabelText('Léa')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Vider la recherche' }));
+    expect(screen.getByLabelText('Chercher un parent')).toHaveValue('');
+    expect(screen.queryByTestId('popup-parent-choisi')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Léa')).not.toBeInTheDocument();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('mimia-admin-popup-brouillon') || '{}').parentId).toBeFalsy(), { timeout: 2000 });
   });
 });
