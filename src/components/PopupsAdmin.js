@@ -3,9 +3,12 @@ import {
   creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoiPopup, getEnvoisPopup, getModelesPopup,
   modifierModelePopup, retirerEnvoiPopup, supprimerModelePopup,
 } from '../lib/api/popupsApi';
+import { lireBrouillonPopup, useModelePopup } from '../lib/hooks/useModelePopup';
+import BandeauModele from './BandeauModele';
 import BarreOutilsTexte from './BarreOutilsTexte';
 import LegendeVariables from './LegendeVariables';
 import Onglets from './Onglets';
+import SectionMail from './SectionMail';
 import { FenetrePopup, lienInterne } from './PopupConnexion';
 import './popups.css';
 
@@ -174,38 +177,76 @@ function Modeles({ modeles, onRecharger, onApercu }) {
 }
 
 // ------------------------------------------------------------------ envoi
-function Envoi({ modeles, parents, onApercu, onEnvoye }) {
-  const [modeleId, setModeleId] = useState('');
-  const [cible, setCible] = useState('parent');
+/**
+ * L'ÉCRAN « ENVOYER » = LE MÊME SYSTÈME QUE LES MAILS — Min's, le 11/12/2026 (Telegram 6589) : « le même système de
+ * template que pour les mails avec sauvegarde auto, et un champ de saisie du texte de la popup ».
+ * Les champs sont sur l'écran : on écrit une popup de zéro, sans modèle. Les modèles, à droite comme les templates de
+ * mails : en choisir un remplit les champs, que l'on modifie ; ses modifications s'enregistrent toutes seules
+ * (`useModelePopup`). Tout l'écran est gardé sur cet appareil et retrouvé en revenant sur l'onglet.
+ */
+function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles }) {
+  const [brouillon] = useState(lireBrouillonPopup);
+  const [cible, setCible] = useState(brouillon?.cible === 'tous' ? 'tous' : 'parent');
   const [recherche, setRecherche] = useState('');
-  const [parentId, setParentId] = useState('');
+  const [parentId, setParentId] = useState(brouillon?.parentId ? String(brouillon.parentId) : '');
   const [enfants, setEnfants] = useState([]);
-  const [coches, setCoches] = useState([]);
-  const [finLe, setFinLe] = useState('');
+  const [coches, setCoches] = useState(Array.isArray(brouillon?.coches) ? brouillon.coches : []);
+  const [finLe, setFinLe] = useState(brouillon?.finLe ?? '');
   const [erreur, setErreur] = useState(null);
   const [info, setInfo] = useState(null);
   const [occupe, setOccupe] = useState(false);
+  const [creation, setCreation] = useState(false);
+  // CONTRE LE DOUBLE ENVOI (relevé d'Omar, 11/12) : la même popup aux mêmes destinataires ne repart pas d'un 2e clic.
+  const [dernierEnvoi, setDernierEnvoi] = useState(null);
+  // Les enfants cochés du brouillon, repris quand la liste des enfants du parent arrive.
+  const cochesRestaurees = useRef(brouillon?.parentId && Array.isArray(brouillon?.coches) ? brouillon.coches : null);
 
-  const modele = modeles.find((m) => String(m.id) === String(modeleId));
+  const p = useModelePopup({ autres: { cible, parentId, coches, finLe }, restaurer: brouillon });
+  const {
+    nom, setNom, titre, setTitre, texte, setTexte, boutonLibelle, setBoutonLibelle, boutonLien, setBoutonLien,
+    zoneTexte, insererEmoji, insererGras, insererTexte,
+    modele, etat, enregistreA, brouillonA, revision, manque,
+    enregistrer, selectionner, deselectionner, oublierModele, creer,
+  } = p;
+
+  // Une écriture du modèle : la liste (ici et dans « Modèles ») se relit.
+  const premiereRevision = useRef(revision);
+  useEffect(() => {
+    if (revision !== premiereRevision.current) onModeles();
+  }, [revision, onModeles]);
+
+  // Le modèle du brouillon retrouvé a été supprimé depuis : on garde ce qui est écrit, sans modèle. Vérifié UNE fois,
+  // à la 1re lecture de la liste (ensuite, un modèle qui vient d'être créé n'y est pas encore pendant la relecture).
+  const brouillonVerifie = useRef(false);
+  useEffect(() => {
+    if (!modelesCharges || brouillonVerifie.current) return;
+    brouillonVerifie.current = true;
+    if (modele && !modeles.some((m) => m.id === modele.id)) oublierModele();
+  }, [modelesCharges, modeles, modele, oublierModele]);
 
   const trouves = useMemo(() => {
     const q = recherche.trim().toLowerCase();
     const liste = q
-      ? parents.filter((p) => [p.prenom, p.nom, p.mail].filter(Boolean).join(' ').toLowerCase().includes(q))
+      ? parents.filter((x) => [x.prenom, x.nom, x.mail].filter(Boolean).join(' ').toLowerCase().includes(q))
       : parents;
     return liste.slice(0, 200);
   }, [parents, recherche]);
 
   useEffect(() => {
     setEnfants([]);
-    setCoches([]);
+    if (!cochesRestaurees.current) setCoches([]);
     if (!parentId) return undefined;
     let vivant = true;
     getEnfantsPourPopup(parentId)
       .then(({ data }) => {
         if (!vivant) return;
-        setEnfants(data ?? []);
-        setCoches((data ?? []).map((e) => e.id));
+        const liste = data ?? [];
+        setEnfants(liste);
+        const restaurees = cochesRestaurees.current;
+        cochesRestaurees.current = null;
+        setCoches(restaurees
+          ? liste.map((e) => e.id).filter((id) => restaurees.includes(id))
+          : liste.map((e) => e.id));
       })
       .catch(() => { if (vivant) setErreur('Les enfants de ce parent n’ont pas pu être chargés.'); });
     return () => { vivant = false; };
@@ -213,28 +254,71 @@ function Envoi({ modeles, parents, onApercu, onEnvoye }) {
 
   const basculer = (id) => setCoches((avant) => (avant.includes(id) ? avant.filter((x) => x !== id) : [...avant, id]));
 
-  const nomParent = (p) => [p.prenom, p.nom].filter(Boolean).join(' ') || p.mail;
+  const nomParent = (x) => [x.prenom, x.nom].filter(Boolean).join(' ') || x.mail;
+
+  const signature = JSON.stringify({
+    titre, texte, boutonLibelle, boutonLien, cible, parentId, coches: cible === 'parent' ? coches : [], finLe,
+  });
+  const dejaEnvoyee = dernierEnvoi === signature;
+
+  const choisir = (m) => {
+    setErreur(null);
+    setInfo(null);
+    selectionner(m).catch(() => setErreur('Le modèle n’a pas pu être ouvert.'));
+  };
+
+  const nouvelle = () => {
+    setErreur(null);
+    setInfo(null);
+    deselectionner().catch(() => {});
+  };
+
+  const enregistrerModele = async () => {
+    setErreur(null);
+    setInfo(null);
+    setCreation(true);
+    try {
+      await creer();
+      setInfo('Modèle enregistré : il est dans la liste de droite.');
+    } catch (err) {
+      setErreur(message(err, 'Le modèle n’a pas pu être enregistré.'));
+    } finally {
+      setCreation(false);
+    }
+  };
 
   const envoyer = async () => {
     setErreur(null);
     setInfo(null);
-    if (!modele) { setErreur('Choisissez un modèle.'); return; }
+    if (manque) { setErreur(`Il manque ${manque}.`); return; }
     if (cible === 'parent' && !parentId) { setErreur('Choisissez un parent.'); return; }
     const confirmation = cible === 'tous'
-      ? `Envoyer « ${modele.titre} » à TOUS les parents et TOUS les enfants ? Chacun la verra à sa prochaine connexion.`
-      : `Envoyer « ${modele.titre} » à ce parent${coches.length ? ` et à ${coches.length} enfant(s)` : ''} ?`;
+      ? `Envoyer « ${titre} » à TOUS les parents et TOUS les enfants ? Chacun la verra à sa prochaine connexion.`
+      : `Envoyer « ${titre} » à ce parent${coches.length ? ` et à ${coches.length} enfant(s)` : ''} ?`;
     // eslint-disable-next-line no-alert
     if (!window.confirm(confirmation)) return;
 
     setOccupe(true);
     try {
+      // UNE POPUP ENVOYÉE EST TOUJOURS UN MODÈLE, comme un mail : sans modèle choisi, elle en devient un ; avec, ce
+      // qui vient d'être tapé est enregistré avant de partir (l'envoi garde une copie du modèle).
+      let id = modele?.id;
+      if (id) {
+        if (!(await enregistrer())) {
+          setErreur('La popup n’a pas pu être enregistrée : elle n’est pas partie.');
+          return;
+        }
+      } else {
+        id = (await creer()).id;
+      }
       const { data } = await envoyerPopup({
-        modeleId: modele.id,
+        modeleId: id,
         cible,
         parentId: cible === 'parent' ? Number(parentId) : null,
         eleveIds: cible === 'parent' ? coches : [],
         finLe: finLe ? new Date(finLe).toISOString() : null,
       });
+      setDernierEnvoi(signature);
       setInfo(`Popup envoyée à ${data?.destinataires ?? 0} destinataire(s). Elle s’affichera à leur prochaine connexion.`);
       onEnvoye();
     } catch (err) {
@@ -244,67 +328,241 @@ function Envoi({ modeles, parents, onApercu, onEnvoye }) {
     }
   };
 
+  let etatBrouillon = null;
+  if (!modele && brouillonA) {
+    etatBrouillon = `Brouillon enregistré à ${new Date(brouillonA).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+
   return (
-    <div className="popups-admin__envoi">
-      <label className="champ">
-        <span>Modèle</span>
-        <select value={modeleId} onChange={(e) => setModeleId(e.target.value)}>
-          <option value="">— Choisir un modèle —</option>
-          {modeles.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
-        </select>
-      </label>
+    <div className="atelier-mails popups-admin__atelier">
+      <div className="diffusion popups-admin__envoi">
+        <BandeauModele modele={modele} etat={etat === 'incomplet' ? 'modifie' : etat} enregistreA={enregistreA} />
+        {modele && etat === 'incomplet' && (
+          <p className="popups-admin__incomplet" role="status">
+            {`Pas encore enregistré : il manque ${manque}.`}
+          </p>
+        )}
+        {!modele && (
+          <div className="bandeau-modele popups-admin__bandeau-brouillon" role="status">
+            <span><strong>Nouvelle popup</strong> — sans modèle.</span>
+            <span className="bandeau-modele__aide">
+              Ce que vous écrivez est gardé automatiquement sur cet appareil, et retrouvé en revenant sur l’onglet.
+            </span>
+            <span className="etat-enregistrement etat-enregistrement--enregistre" data-testid="popup-etat-brouillon">
+              {etatBrouillon ?? ''}
+            </span>
+          </div>
+        )}
 
-      <fieldset className="popups-admin__cible">
-        <legend>Destinataires</legend>
-        <label>
-          <input type="radio" name="popup-cible" checked={cible === 'parent'} onChange={() => setCible('parent')} />
-          {' '}Un parent et ses enfants choisis
-        </label>
-        <label>
-          <input type="radio" name="popup-cible" checked={cible === 'tous'} onChange={() => setCible('tous')} />
-          {' '}Tous les parents et tous les enfants
-        </label>
-      </fieldset>
+        <SectionMail
+          numero="1"
+          titre="Le modèle"
+          aide={modele
+            ? 'Son nom, tel qu’il apparaît dans la liste de droite.'
+            : 'Pour le retrouver dans la liste de droite. Sans nom, c’est le titre qui le nomme.'}
+          teinte="sarcelle"
+        >
+          <div className="champ">
+            <label htmlFor="popup-nom">Nom du modèle (pour vous)</label>
+            <input
+              id="popup-nom"
+              autoComplete="off"
+              maxLength={120}
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              placeholder={modele ? '' : '(le titre, si vous le laissez vide)'}
+            />
+          </div>
+        </SectionMail>
 
-      {cible === 'parent' && (
-        <div className="popups-admin__parent">
-          <label className="champ">
-            <span>Chercher un parent</span>
-            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom, prénom ou adresse…" />
-          </label>
-          <label className="champ">
-            <span>Parent</span>
-            <select value={parentId} onChange={(e) => setParentId(e.target.value)}>
-              <option value="">— Choisir un parent —</option>
-              {trouves.map((p) => <option key={p.id} value={p.id}>{`${nomParent(p)} — ${p.mail ?? ''}`}</option>)}
-            </select>
-          </label>
-          {parentId && (
-            <fieldset className="popups-admin__enfants">
-              <legend>Ses enfants qui la reçoivent aussi</legend>
-              {enfants.length === 0 && <p className="champ__aide">Aucun enfant : seul le parent la recevra.</p>}
-              {enfants.map((e) => (
-                <label key={e.id}>
-                  <input type="checkbox" checked={coches.includes(e.id)} onChange={() => basculer(e.id)} />
-                  {' '}{e.prenom || `Enfant n° ${e.id}`}
-                </label>
-              ))}
-            </fieldset>
+        <SectionMail
+          numero="2"
+          titre="La popup"
+          aide="Ce que voient le parent et ses enfants à leur prochaine connexion : un titre, un texte et un bouton facultatif."
+          teinte="corail"
+        >
+          <div className="champ">
+            <label htmlFor="popup-titre">Titre de la popup</label>
+            <input
+              id="popup-titre"
+              autoComplete="off"
+              maxLength={120}
+              value={titre}
+              onChange={(e) => setTitre(e.target.value)}
+              placeholder="Nouveau : les fiches de révision"
+            />
+          </div>
+          <div className="champ">
+            <label htmlFor="popup-texte">Texte de la popup</label>
+            <BarreOutilsTexte onGras={insererGras} onEmoji={insererEmoji} />
+            <textarea
+              id="popup-texte"
+              autoComplete="off"
+              ref={zoneTexte}
+              rows={8}
+              maxLength={4000}
+              value={texte}
+              onChange={(e) => setTexte(e.target.value)}
+              placeholder={'Bonjour {{prenom}},\n\nUne ligne vide sépare deux paragraphes.'}
+            />
+            <span className="champ__aide">
+              Une ligne vide crée un paragraphe. <strong>**Ainsi**</strong> devient du gras.
+            </span>
+          </div>
+          <LegendeVariables variables={VARIABLES} onInserer={insererTexte} />
+          <div className="popups-admin__bouton">
+            <div className="champ">
+              <label htmlFor="popup-bouton-libelle">Bouton (facultatif) : libellé</label>
+              <input
+                id="popup-bouton-libelle"
+                autoComplete="off"
+                maxLength={60}
+                value={boutonLibelle}
+                onChange={(e) => setBoutonLibelle(e.target.value)}
+                placeholder="Voir les fiches"
+              />
+            </div>
+            <div className="champ">
+              <label htmlFor="popup-bouton-lien">Lien interne</label>
+              <input
+                id="popup-bouton-lien"
+                autoComplete="off"
+                maxLength={300}
+                value={boutonLien}
+                onChange={(e) => setBoutonLien(e.target.value)}
+                placeholder="/tarifs"
+              />
+            </div>
+          </div>
+        </SectionMail>
+
+        <SectionMail
+          numero="3"
+          titre="Les destinataires"
+          aide="Un parent et les enfants que vous cochez, ou tout le monde. Chacun la voit une fois."
+          teinte="bleu"
+        >
+          <fieldset className="popups-admin__cible">
+            <legend>Destinataires</legend>
+            <label>
+              <input type="radio" name="popup-cible" checked={cible === 'parent'} onChange={() => setCible('parent')} />
+              {' '}Un parent et ses enfants choisis
+            </label>
+            <label>
+              <input type="radio" name="popup-cible" checked={cible === 'tous'} onChange={() => setCible('tous')} />
+              {' '}Tous les parents et tous les enfants
+            </label>
+          </fieldset>
+
+          {cible === 'parent' && (
+            <div className="popups-admin__parent">
+              <div className="champ">
+                <label htmlFor="popup-recherche">Chercher un parent</label>
+                <input
+                  id="popup-recherche"
+                  type="search"
+                  autoComplete="off"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Nom, prénom ou adresse…"
+                />
+              </div>
+              <div className="champ">
+                <label htmlFor="popup-parent">Parent</label>
+                <select id="popup-parent" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+                  <option value="">— Choisir un parent —</option>
+                  {trouves.map((x) => <option key={x.id} value={x.id}>{`${nomParent(x)} — ${x.mail ?? ''}`}</option>)}
+                </select>
+              </div>
+              {parentId && (
+                <fieldset className="popups-admin__enfants">
+                  <legend>Ses enfants qui la reçoivent aussi</legend>
+                  {enfants.length === 0 && <p className="champ__aide">Aucun enfant : seul le parent la recevra.</p>}
+                  {enfants.map((e) => (
+                    <label key={e.id}>
+                      <input type="checkbox" checked={coches.includes(e.id)} onChange={() => basculer(e.id)} />
+                      {' '}{e.prenom || `Enfant n° ${e.id}`}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+            </div>
           )}
+
+          <div className="champ">
+            <label htmlFor="popup-fin">Date de fin (facultatif) : au-delà, elle ne s’affiche plus</label>
+            <input id="popup-fin" type="datetime-local" value={finLe} onChange={(e) => setFinLe(e.target.value)} />
+          </div>
+        </SectionMail>
+
+        {erreur && <div className="alert" role="alert">{erreur}</div>}
+        {info && <p className="popups-admin__ok" role="status">{info}</p>}
+        {dejaEnvoyee && !occupe && (
+          <p className="champ__aide">Déjà envoyée à ces destinataires : modifiez la popup ou les destinataires pour l’envoyer encore.</p>
+        )}
+
+        <div className="diffusion__actions diffusion__actions--barre">
+          <button
+            type="button"
+            className="btn btn--compact btn--fantome"
+            disabled={!titre.trim() || !texte.trim()}
+            onClick={() => onApercu({ titre, texte, boutonLibelle, boutonLien })}
+          >
+            Voir l’aperçu
+          </button>
+          {modele && (
+            <button
+              type="button"
+              className="btn btn--compact btn--fantome"
+              disabled={etat !== 'modifie' && etat !== 'erreur'}
+              onClick={() => enregistrer()}
+            >
+              {etat === 'enregistrement' ? 'Enregistrement…' : 'Enregistrer les modifications'}
+            </button>
+          )}
+          {!modele && (
+            <button
+              type="button"
+              className="btn btn--compact btn--fantome"
+              disabled={Boolean(manque) || creation}
+              onClick={enregistrerModele}
+            >
+              {creation ? 'Enregistrement…' : 'Enregistrer comme modèle'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn--compact diffusion__envoi"
+            disabled={occupe || Boolean(manque) || dejaEnvoyee || (cible === 'parent' && !parentId)}
+            onClick={envoyer}
+          >
+            {occupe ? 'Envoi…' : 'Envoyer'}
+          </button>
         </div>
-      )}
-
-      <label className="champ">
-        <span>Date de fin (facultatif) : au-delà, elle ne s’affiche plus</span>
-        <input type="datetime-local" value={finLe} onChange={(e) => setFinLe(e.target.value)} />
-      </label>
-
-      {erreur && <div className="alert" role="alert">{erreur}</div>}
-      {info && <p className="popups-admin__ok" role="status">{info}</p>}
-      <div className="popups-admin__actions">
-        <button type="button" className="btn-ghost" disabled={!modele} onClick={() => onApercu(modele)}>Aperçu</button>
-        <button type="button" className="btn btn--compact" disabled={occupe || !modele} onClick={envoyer}>Envoyer</button>
       </div>
+
+      <aside className="modeles" aria-label="Modèles de popup">
+        <div className="modeles__entete">
+          <h3 className="modeles__titre">Modèles</h3>
+          <button type="button" className="btn btn--compact btn--fantome" onClick={nouvelle}>Nouvelle popup</button>
+        </div>
+        {!modelesCharges && <p className="modeles__vide">Chargement…</p>}
+        {modelesCharges && modeles.length === 0 && (
+          <p className="modeles__vide">Aucun modèle. « Enregistrer comme modèle » garde la popup écrite ici.</p>
+        )}
+        {modeles.length > 0 && (
+          <ul className="modeles__liste">
+            {modeles.map((m) => (
+              <li key={m.id} className={`modeles__item${m.id === modele?.id ? ' est-choisi' : ''}`}>
+                <button type="button" className="modeles__choisir" onClick={() => choisir(m)}>
+                  <span className="modeles__nom">{m.nom}</span>
+                  <span className="modeles__description">{m.titre}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
     </div>
   );
 }
@@ -397,14 +655,15 @@ function Suivi({ envois, onRecharger }) {
 }
 
 export default function PopupsAdmin({ parents = [] }) {
-  const [sousOnglet, setSousOnglet] = useState('modeles');
+  const [sousOnglet, setSousOnglet] = useState('envoyer');
   const [modeles, setModeles] = useState([]);
+  const [modelesCharges, setModelesCharges] = useState(false);
   const [envois, setEnvois] = useState([]);
   const [apercu, setApercu] = useState(null);
   const [erreur, setErreur] = useState(null);
 
   const chargerModeles = useCallback(() => {
-    getModelesPopup().then(({ data }) => setModeles(data ?? [])).catch(() => setErreur('Les modèles n’ont pas pu être chargés.'));
+    getModelesPopup().then(({ data }) => { setModeles(data ?? []); setModelesCharges(true); }).catch(() => setErreur('Les modèles n’ont pas pu être chargés.'));
   }, []);
   const chargerEnvois = useCallback(() => {
     getEnvoisPopup().then(({ data }) => setEnvois(data ?? [])).catch(() => setErreur('Les envois n’ont pas pu être chargés.'));
@@ -423,7 +682,8 @@ export default function PopupsAdmin({ parents = [] }) {
           <h2>Popups</h2>
           <p className="champ__aide">
             Une fenêtre qui s’ouvre à la prochaine connexion du parent ou de l’enfant, une seule fois chacun. Comme les
-            mails : on écrit un modèle, puis on l’envoie à un parent (et ses enfants choisis) ou à tout le monde.
+            mails : on l’écrit (ou on part d’un modèle), puis on l’envoie à un parent (et ses enfants choisis) ou à tout
+            le monde.
           </p>
         </div>
       </div>
@@ -434,8 +694,8 @@ export default function PopupsAdmin({ parents = [] }) {
         actif={sousOnglet}
         onChoisir={setSousOnglet}
         items={[
-          { cle: 'modeles', libelle: `Modèles (${modeles.length})` },
           { cle: 'envoyer', libelle: 'Envoyer' },
+          { cle: 'modeles', libelle: `Modèles (${modeles.length})` },
           { cle: 'suivi', libelle: `Suivi (${envois.length})` },
         ]}
       />
@@ -445,6 +705,8 @@ export default function PopupsAdmin({ parents = [] }) {
       {sousOnglet === 'envoyer' && (
         <Envoi
           modeles={modeles}
+          modelesCharges={modelesCharges}
+          onModeles={chargerModeles}
           parents={parents}
           onApercu={montrer}
           onEnvoye={() => { chargerEnvois(); }}

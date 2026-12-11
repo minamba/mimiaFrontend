@@ -1,12 +1,13 @@
 /**
- * LES POPUPS À LA CONNEXION — Min's, le 11/12/2026 (Telegram 6551). Cas figés F1 à F8 du compte rendu.
+ * LES POPUPS À LA CONNEXION — Min's, le 11/12/2026 (Telegram 6551). Cas figés F1 à F8 du compte rendu ; F8 à F12 refaits pour l’écran « Envoyer » comme les mails (6589).
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useSelector } from 'react-redux';
 import PopupConnexion, { TextePopup, lienInterne } from '../components/PopupConnexion';
 import PopupsAdmin from '../components/PopupsAdmin';
 import {
-  envoyerPopup, getEnfantsPourPopup, getEnvoisPopup, getModelesPopup, getPopupsAAfficher, marquerPopupVue,
+  creerModelePopup, envoyerPopup, getEnfantsPourPopup, getEnvoisPopup, getModelesPopup, getPopupsAAfficher, marquerPopupVue,
+  modifierModelePopup,
 } from '../lib/api/popupsApi';
 import { sessionEleve } from '../lib/storage/sessionEleve';
 import { CLE_VUE_PARENT } from '../lib/storage/vueParent';
@@ -140,37 +141,119 @@ describe('Mise en forme et lien', () => {
   });
 });
 
-describe('PopupsAdmin', () => {
-  test('F8 envoi à un parent et aux enfants cochés (un décoché), avec date de fin', async () => {
-    getModelesPopup.mockResolvedValue({ data: [{ id: 3, nom: 'Noël', titre: 'Joyeux Noël', texte: 'Bonjour {{prenom}}' }] });
+describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', () => {
+  const PARENTS = [{ id: 1, prenom: 'Alice', nom: 'Test', mail: 'alice@exemple.invalid' }];
+  const NOEL = {
+    id: 3, nom: 'Noël', titre: 'Joyeux Noël', texte: 'Bonjour {{prenom}}', boutonLibelle: null, boutonLien: null,
+    modifieLe: '2026-12-11T17:00:00Z',
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    getModelesPopup.mockResolvedValue({ data: [NOEL] });
     getEnvoisPopup.mockResolvedValue({ data: [] });
     getEnfantsPourPopup.mockResolvedValue({ data: [{ id: 11, prenom: 'Léa' }, { id: 12, prenom: 'Tom' }] });
     envoyerPopup.mockResolvedValue({ data: { id: 1, destinataires: 2 } });
     jest.spyOn(window, 'confirm').mockReturnValue(true);
+  });
 
-    render(<PopupsAdmin parents={[{ id: 1, prenom: 'Alice', nom: 'Test', mail: 'alice@exemple.invalid' }]} />);
-    await waitFor(() => expect(getModelesPopup).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('tab', { name: 'Envoyer' }));
+  afterEach(() => window.confirm.mockRestore());
 
-    fireEvent.change(await screen.findByLabelText('Modèle'), { target: { value: '3' } });
+  test('F8 de zéro, sans modèle : titre + texte + bouton saisis sur l’écran d’envoi ; l’envoi crée le modèle puis part (une seule fois)', async () => {
+    creerModelePopup.mockImplementation((corps) => Promise.resolve({ data: { id: 40, ...corps, modifieLe: '2026-12-11T19:00:00Z' } }));
+    render(<PopupsAdmin parents={PARENTS} />);
+    // L'onglet s'ouvre sur « Envoyer », les champs sont là, vides et saisissables.
+    expect(screen.getByRole('tab', { name: 'Envoyer' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.change(screen.getByLabelText('Titre de la popup'), { target: { value: 'Les fiches sont là' } });
+    fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Bonjour {{prenom}},\n\n**Nouveau** : les fiches.' } });
+    fireEvent.change(screen.getByLabelText('Bouton (facultatif) : libellé'), { target: { value: 'Voir' } });
+    fireEvent.change(screen.getByLabelText('Lien interne'), { target: { value: '/mes-fiches' } });
     fireEvent.change(screen.getByLabelText('Parent'), { target: { value: '1' } });
     fireEvent.click(await screen.findByLabelText('Tom'));
     fireEvent.change(screen.getByLabelText(/Date de fin/), { target: { value: '2027-01-15T18:00' } });
 
-    // l'aperçu remplace les variables par des prénoms d'exemple
-    fireEvent.click(screen.getByRole('button', { name: 'Aperçu' }));
-    expect(screen.getByRole('heading', { name: 'Joyeux Noël' })).toBeInTheDocument();
-    expect(screen.getByText('Bonjour Camille')).toBeInTheDocument();
+    // l'aperçu montre ce qui est tapé, variables remplacées
+    fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
+    expect(screen.getByRole('heading', { name: 'Les fiches sont là' })).toBeInTheDocument();
+    expect(screen.getByText('Camille', { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
     await waitFor(() => expect(envoyerPopup).toHaveBeenCalledWith({
-      modeleId: 3,
-      cible: 'parent',
-      parentId: 1,
-      eleveIds: [11],
-      finLe: new Date('2027-01-15T18:00').toISOString(),
+      modeleId: 40, cible: 'parent', parentId: 1, eleveIds: [11], finLe: new Date('2027-01-15T18:00').toISOString(),
     }));
+    expect(creerModelePopup).toHaveBeenCalledWith({
+      nom: 'Les fiches sont là', titre: 'Les fiches sont là', texte: 'Bonjour {{prenom}},\n\n**Nouveau** : les fiches.',
+      boutonLibelle: 'Voir', boutonLien: '/mes-fiches',
+    });
     expect(await screen.findByText(/Popup envoyée à 2 destinataire/)).toBeInTheDocument();
+    // contre le double envoi : le bouton reste gris tant que rien ne change
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Tom'));
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeEnabled();
+  });
+
+  test('F9 un modèle choisi remplit les champs ; une modification s’enregistre toute seule (pause de 800 ms), indicateur « Enregistré »', async () => {
+    modifierModelePopup.mockImplementation((id, corps) => Promise.resolve({ data: { id, ...corps, modifieLe: '2026-12-11T19:30:00Z' } }));
+    render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
+    expect(screen.getByLabelText('Texte de la popup')).toHaveValue('Bonjour {{prenom}}');
+    expect(screen.getByText('Vous avez choisi un template')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Bonjour {{prenom}}, bonnes fêtes' } });
+    expect(screen.getByText('Modifications en attente…')).toBeInTheDocument();
+    expect(modifierModelePopup).not.toHaveBeenCalled();
+    await waitFor(() => expect(modifierModelePopup).toHaveBeenCalledWith(3, {
+      nom: 'Noël', titre: 'Joyeux Noël', texte: 'Bonjour {{prenom}}, bonnes fêtes', boutonLibelle: null, boutonLien: null,
+    }), { timeout: 2000 });
+    expect(await screen.findByText(/^Enregistré à /)).toBeInTheDocument();
+    expect(modifierModelePopup).toHaveBeenCalledTimes(1);
+  });
+
+  test('F10 incomplet (libellé sans lien) : rien n’est envoyé au serveur, l’écran dit ce qui manque', async () => {
+    render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
+    fireEvent.change(screen.getByLabelText('Bouton (facultatif) : libellé'), { target: { value: 'Voir' } });
+    expect(await screen.findByText('Pas encore enregistré : il manque le lien du bouton.')).toBeInTheDocument();
+    await act(() => new Promise((r) => { setTimeout(r, 1000); }));
+    expect(modifierModelePopup).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled();
+  });
+
+  test('F11 le brouillon est gardé sur l’appareil et retrouvé en revenant sur l’onglet (champs, destinataires, date de fin)', async () => {
+    const { unmount } = render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.change(screen.getByLabelText('Titre de la popup'), { target: { value: 'Brouillon' } });
+    fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Un texte pas fini' } });
+    fireEvent.change(screen.getByLabelText('Parent'), { target: { value: '1' } });
+    fireEvent.click(await screen.findByLabelText('Léa'));
+    expect(await screen.findByText(/^Brouillon enregistré à /, {}, { timeout: 2000 })).toBeInTheDocument();
+    unmount();
+
+    render(<PopupsAdmin parents={PARENTS} />);
+    expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Brouillon');
+    expect(screen.getByLabelText('Texte de la popup')).toHaveValue('Un texte pas fini');
+    expect(screen.getByLabelText('Parent')).toHaveValue('1');
+    await waitFor(() => expect(screen.getByLabelText('Tom')).toBeChecked());
+    expect(screen.getByLabelText('Léa')).not.toBeChecked();
+  });
+
+  test('F12 « Nouvelle popup » vide les champs ; « Enregistrer comme modèle » crée le modèle et le choisit', async () => {
+    creerModelePopup.mockImplementation((corps) => Promise.resolve({ data: { id: 41, ...corps, modifieLe: '2026-12-11T19:00:00Z' } }));
+    render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
+    fireEvent.click(screen.getByRole('button', { name: 'Nouvelle popup' }));
+    await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue(''));
+    fireEvent.change(screen.getByLabelText('Nom du modèle (pour vous)'), { target: { value: 'Rentrée' } });
+    fireEvent.change(screen.getByLabelText('Titre de la popup'), { target: { value: 'Bonne rentrée' } });
+    fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Bonjour' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer comme modèle' }));
+    await waitFor(() => expect(creerModelePopup).toHaveBeenCalledWith({
+      nom: 'Rentrée', titre: 'Bonne rentrée', texte: 'Bonjour', boutonLibelle: null, boutonLien: null,
+    }));
+    expect(await screen.findByText('Vous avez choisi un template')).toBeInTheDocument();
+    expect(getModelesPopup.mock.calls.length).toBeGreaterThan(1);
   });
 });

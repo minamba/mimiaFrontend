@@ -23,8 +23,7 @@
 /* ------------------------------------------------------------ l'onglet admin */
 .popups-admin__modeles { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .popups-admin__liste,
-.popups-admin__editeur,
-.popups-admin__envoi {
+.popups-admin__editeur {
   display: grid;
   gap: 12px;
   padding: 16px;
@@ -48,16 +47,20 @@
 .popups-admin__modele.est-actif,
 .popups-admin__modele:hover { border-color: var(--corail, #e8600c); background: var(--surface-2, #132b4c); }
 .popups-admin__editeur h3 { margin: 0; }
-.popups-admin__editeur .champ,
-.popups-admin__envoi .champ { margin: 0; min-width: 0; }
+.popups-admin__editeur .champ { margin: 0; min-width: 0; }
 .popups-admin__editeur .champ > span,
-.popups-admin__editeur .champ > label,
-.popups-admin__envoi .champ > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.popups-admin__editeur .champ > label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
 .popups-admin__editeur textarea { width: 100%; min-height: 160px; }
 .popups-admin__bouton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .popups-admin__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .popups-admin__ok { margin: 0; color: #7ee2a1; font-weight: 700; }
-.popups-admin__envoi { max-width: 760px; }
+/* L'ÉCRAN « ENVOYER » = L'ATELIER DES MAILS (Min's 6589) : `.atelier-mails` (formulaire à gauche, modèles à droite),
+   `.diffusion` et ses cartes `SectionMail`. Ici, seulement ce qui est propre aux popups. */
+.popups-admin__envoi { min-width: 0; }
+.popups-admin__envoi .popups-admin__cible { margin-bottom: 12px; }
+.popups-admin__envoi .popups-admin__parent { margin-bottom: 12px; }
+.popups-admin__incomplet { margin: -6px 0 0; font-size: 13px; color: #ffcf8a; }
+.popups-admin__bandeau-brouillon .etat-enregistrement:empty { display: none; }
 .popups-admin__cible,
 .popups-admin__enfants { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--trait, #223d63); border-radius: 10px; }
 .popups-admin__cible legend,
@@ -75,4 +78,18 @@
 @media (max-width: 760px) {
   .popups-admin__modeles { grid-template-columns: minmax(0, 1fr); }
   .popups-admin__bouton { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* RIEN NE GÊNE LA SAISIE (Min's 6589 : la bulle des 4 raccourcis admin, fixe en bas à gauche — BoutonMails.js —
+   couvrait le champ de recherche du parent). Sur cet écran seulement : la barre d'actions collante se pose AU-DESSUS
+   de la bulle (sinon elle cachait « Voir l'aperçu »), et la bulle s'efface tant qu'un champ de l'écran a le curseur.
+   Et le champ qui prend le curseur (clic, Tab) défile AU-DESSUS de la bulle, du bouton « Signaler » et de la barre
+   (`scroll-padding-bottom`, respecté par le navigateur quand il amène un champ à l'écran). */
+.popups-admin__envoi .diffusion__actions--barre { bottom: 104px; }
+html:has(.popups-admin__envoi) { scroll-padding-bottom: 200px; }
+html:has(.popups-admin__envoi :is(input, textarea, select):focus) .raccourcis-admin { visibility: hidden; }
+
+@media (max-width: 640px) {
+  .popups-admin__envoi .diffusion__actions--barre { bottom: 80px; }
+  html:has(.popups-admin__envoi) { scroll-padding-bottom: 240px; }
 }
