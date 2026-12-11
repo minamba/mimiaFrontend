@@ -272,32 +272,34 @@ function ChercherParent({ choisi, onChoisir }) {
     <div className="champ popups-admin__chercher">
       <label htmlFor="popup-recherche">Chercher un parent</label>
       <div className="popups-admin__combo">
-        <input
-          id="popup-recherche"
-          ref={champ}
-          type="text"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={montrer}
-          aria-controls="popup-propositions"
-          aria-activedescendant={montrer && active >= 0 ? `popup-proposition-${propositions[active]?.id}` : undefined}
-          autoComplete="off"
-          value={saisie}
-          onChange={(e) => {
-            setSaisie(e.target.value);
-            setOuverte(true);
-            if (choisi) onChoisir(null);
-          }}
-          onFocus={() => setOuverte(true)}
-          onBlur={() => setOuverte(false)}
-          onKeyDown={touche}
-          placeholder="Début de l’adresse mail, nom ou prénom…"
-        />
-        {saisie && (
-          <button type="button" className="popups-admin__vider" aria-label="Vider la recherche" onMouseDown={(e) => e.preventDefault()} onClick={vider}>
-            ✕
-          </button>
-        )}
+        <div className="popups-admin__saisie">
+          <input
+            id="popup-recherche"
+            ref={champ}
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={montrer}
+            aria-controls="popup-propositions"
+            aria-activedescendant={montrer && active >= 0 ? `popup-proposition-${propositions[active]?.id}` : undefined}
+            autoComplete="off"
+            value={saisie}
+            onChange={(e) => {
+              setSaisie(e.target.value);
+              setOuverte(true);
+              if (choisi) onChoisir(null);
+            }}
+            onFocus={() => setOuverte(true)}
+            onBlur={() => setOuverte(false)}
+            onKeyDown={touche}
+            placeholder="Début de l’adresse mail, nom ou prénom…"
+          />
+          {saisie && (
+            <button type="button" className="popups-admin__vider" aria-label="Vider la recherche" onMouseDown={(e) => e.preventDefault()} onClick={vider}>
+              ✕
+            </button>
+          )}
+        </div>
         {montrer && (
           <ul id="popup-propositions" role="listbox" aria-label="Parents trouvés" className="popups-admin__propositions">
             {propositions.length === 0 && (
