@@ -14,8 +14,8 @@ import './popups.css';
 
 /**
  * L'ONGLET ADMIN « POPUPS » — Min's, le 11/12/2026 (Telegram 6551) : comme les mails, des MODÈLES, puis un ENVOI qui
- * s'affiche en fenêtre à la prochaine connexion, à un parent et aux enfants choisis, ou à tous les parents et tous les
- * enfants. Chacun la voit une fois ; le suivi dit qui l'a vue. Aperçu avant envoi, date de fin facultative, « Retirer ».
+ * s'affiche en fenêtre à la prochaine connexion, à un parent et aux enfants choisis, à tous les parents et tous les
+ * enfants, ou à tous les parents SANS les enfants (popup commerciale, Min's 11/12, Telegram 6640). Chacun la voit une fois ; le suivi dit qui l'a vue. Aperçu avant envoi, date de fin facultative, « Retirer ».
  */
 
 const VARIABLES = [
@@ -35,6 +35,9 @@ const date = (iso) => (iso
 const exemple = (t) => String(t ?? '').replaceAll('{{prenomEnfant}}', 'Léa').replaceAll('{{prenom}}', 'Camille');
 
 const STATUTS = { active: 'Active', terminee: 'Terminée', retiree: 'Retirée' };
+/** Les cibles : `parent` (un parent + enfants cochés), `tous` (parents + enfants), `parents` (parents seuls, aucun élève). */
+const CIBLES = ['parent', 'tous', 'parents'];
+const LIBELLES_CIBLE = { tous: 'Tous (parents et enfants)', parents: 'Tous les parents (sans les enfants)' };
 
 // ------------------------------------------------------------------ modèles
 function Modeles({ modeles, onRecharger, onApercu }) {
@@ -186,7 +189,7 @@ function Modeles({ modeles, onRecharger, onApercu }) {
  */
 function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles }) {
   const [brouillon] = useState(lireBrouillonPopup);
-  const [cible, setCible] = useState(brouillon?.cible === 'tous' ? 'tous' : 'parent');
+  const [cible, setCible] = useState(CIBLES.includes(brouillon?.cible) ? brouillon.cible : 'parent');
   const [recherche, setRecherche] = useState('');
   const [parentId, setParentId] = useState(brouillon?.parentId ? String(brouillon.parentId) : '');
   const [enfants, setEnfants] = useState([]);
@@ -294,7 +297,9 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
     if (cible === 'parent' && !parentId) { setErreur('Choisissez un parent.'); return; }
     const confirmation = cible === 'tous'
       ? `Envoyer « ${titre} » à TOUS les parents et TOUS les enfants ? Chacun la verra à sa prochaine connexion.`
-      : `Envoyer « ${titre} » à ce parent${coches.length ? ` et à ${coches.length} enfant(s)` : ''} ?`;
+      : cible === 'parents'
+        ? `Envoyer « ${titre} » à TOUS les parents, SANS les enfants ? Chaque parent la verra à sa prochaine connexion ; aucun élève ne la verra.`
+        : `Envoyer « ${titre} » à ce parent${coches.length ? ` et à ${coches.length} enfant(s)` : ''} ?`;
     // eslint-disable-next-line no-alert
     if (!window.confirm(confirmation)) return;
 
@@ -439,7 +444,7 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
         <SectionMail
           numero="3"
           titre="Les destinataires"
-          aide="Un parent et les enfants que vous cochez, ou tout le monde. Chacun la voit une fois."
+          aide="Un parent et les enfants que vous cochez, tous les parents seuls (aucun élève : pour une offre commerciale), ou tout le monde. Chacun la voit une fois."
           teinte="bleu"
         >
           <fieldset className="popups-admin__cible">
@@ -451,6 +456,10 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
             <label>
               <input type="radio" name="popup-cible" checked={cible === 'tous'} onChange={() => setCible('tous')} />
               {' '}Tous les parents et tous les enfants
+            </label>
+            <label>
+              <input type="radio" name="popup-cible" checked={cible === 'parents'} onChange={() => setCible('parents')} />
+              {' '}Tous les parents (sans les enfants)
             </label>
           </fieldset>
 
@@ -609,7 +618,7 @@ function Suivi({ envois, onRecharger }) {
                 <tr key={e.id}>
                   <td className="historique-mails__date">{date(e.envoyeLe)}</td>
                   <td>{e.titre}</td>
-                  <td>{e.cible === 'tous' ? 'Tous' : (e.parent || `Parent n° ${e.parentId}`)}</td>
+                  <td>{LIBELLES_CIBLE[e.cible] ?? (e.parent || `Parent n° ${e.parentId}`)}</td>
                   <td>{`${e.vues} / ${e.total}`}</td>
                   <td>
                     <span className={`popups-admin__statut popups-admin__statut--${e.statut}`}>{STATUTS[e.statut] ?? e.statut}</span>

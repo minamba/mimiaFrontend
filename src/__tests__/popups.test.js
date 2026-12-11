@@ -304,4 +304,39 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     expect(await screen.findByText('Vous avez choisi un template')).toBeInTheDocument();
     expect(getModelesPopup.mock.calls.length).toBeGreaterThan(1);
   });
+
+  test('F16 « Tous les parents (sans les enfants) » (Min’s 6640) : cible « parents », aucun parent ni enfant à choisir, confirmation claire, gardée au brouillon', async () => {
+    const { unmount } = render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
+    fireEvent.click(screen.getByLabelText('Tous les parents (sans les enfants)'));
+    expect(screen.queryByLabelText('Parent')).not.toBeInTheDocument(); // pas de parent ni d'enfants à cocher
+    // modèle choisi : pas d'indicateur « Brouillon enregistré », mais le brouillon est bien écrit sur l'appareil
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('mimia-admin-popup-brouillon') || '{}').cible).toBe('parents'), { timeout: 2000 });
+    unmount();
+
+    render(<PopupsAdmin parents={PARENTS} />);
+    expect(screen.getByLabelText('Tous les parents (sans les enfants)')).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    await waitFor(() => expect(envoyerPopup).toHaveBeenCalledWith(expect.objectContaining({
+      modeleId: 3, cible: 'parents', parentId: null, eleveIds: [],
+    })));
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/TOUS les parents, SANS les enfants.*aucun élève/));
+    expect(envoyerPopup).toHaveBeenCalledTimes(1);
+  });
+
+  test('F17 suivi : chaque cible a son libellé (« Tous les parents (sans les enfants) », « Tous (parents et enfants) », le parent)', async () => {
+    const envoi = (id, cible, parent = null) => ({
+      id, titre: `Popup ${id}`, cible, parentId: parent ? 1 : null, parent, envoyeLe: '2026-12-11T20:00:00Z',
+      finLe: null, retireLe: null, statut: 'active', total: 2, vues: 1,
+    });
+    getEnvoisPopup.mockResolvedValue({ data: [envoi(1, 'parents'), envoi(2, 'tous'), envoi(3, 'parent', 'Alice Test')] });
+    render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Suivi (3)' }));
+    const ligne = (titre) => screen.getByText(titre).closest('tr');
+    expect(ligne('Popup 1')).toHaveTextContent('Tous les parents (sans les enfants)');
+    expect(ligne('Popup 1')).toHaveTextContent('1 / 2');
+    expect(ligne('Popup 2')).toHaveTextContent('Tous (parents et enfants)');
+    expect(ligne('Popup 3')).toHaveTextContent('Alice Test');
+  });
 });

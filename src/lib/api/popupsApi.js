@@ -12,7 +12,7 @@ export const modifierModelePopup = (id, modele) => httpClient.put(`/admin/popups
 export const supprimerModelePopup = (id) => httpClient.delete(`/admin/popups/modeles/${id}`);
 export const getEnfantsPourPopup = (parentId) => httpClient.get(`/admin/popups/parents/${parentId}/enfants`);
 
-/** `cible` : « parent » (parentId + eleveIds) ou « tous ». `finLe` : ISO ou null. */
+/** `cible` : « parent » (parentId + eleveIds), « tous » ou « parents » (parents seuls, aucun élève). `finLe` : ISO ou null. */
 export const envoyerPopup = (envoi) => httpClient.post('/admin/popups/envois', envoi);
 export const getEnvoisPopup = () => httpClient.get('/admin/popups/envois');
 export const getEnvoiPopup = (id) => httpClient.get(`/admin/popups/envois/${id}`);
