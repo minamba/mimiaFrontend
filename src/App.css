@@ -46461,17 +46461,20 @@ html:has(
    Camara, le 02/12/2026 : quand la vidéo promo est rendue INVISIBLE, le thème classique (Blue Sky sans saison) montre
    en haut de l'accueil l'affiche « Académie Mimia » (classique.png) : le personnage à gauche, l'académie à droite, le
    héros de l'accueil posé dessous, comme sur sa maquette. Un calque qui défile avec la page, posé sur le fond habituel,
-   son bas fondu en transparence. Bandeau visible ou autre saison : rien ne change. 0,5628 = 941 / 1672 (classique4.png). */
+   son bas fondu en transparence. Bandeau visible ou autre saison : rien ne change. 0,4705 = 860 / 1828 (classique7 et 8, 11/12/2026). */
 @media (min-width: 901px) and (hover: hover) {
   :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible)::before {
     content: "";
     position: absolute;
-    top: calc(-10vw + var(--decalage-offre, 0px));
+    /* PLUS DE DÉCALAGE VERS LE HAUT (Camara, 11/12/2026 : « trop zoomé, on voit pas tout le fond ») : le -10vw d'avant
+       coupait le haut de classique6 (le ciel, les icônes, le toit de l'académie). L'affiche part du haut de la page. */
+    top: var(--decalage-offre, 0px);
     left: 0;
     z-index: -1;
     width: 100%;
-    height: calc(100vw * 0.5628);
-    /* classique4.png (03/12/2026, après classique2 et 3) : les deux élèves passent derrière le titre ; le bas de l'affiche est assombri en
+    height: calc(100vw * 0.4705);
+    /* classique8.png depuis le 11/12/2026 (après classique5, 6 et 7), converti en saisons/classique_bg.webp ; 1828 × 860, plus panoramique.
+       classique4.png (03/12/2026, après classique2 et 3) : les deux élèves passent derrière le titre ; le bas de l'affiche est assombri en
        douceur pour que le texte posé dessus se lise, le haut (visages, académie) reste éclatant. */
     /* Un voile uni léger sur toute l'affiche — Camara, le 06/12/2026 : « assombris un tout petit peu le fond du héros ». */
     background:
@@ -46499,9 +46502,9 @@ html:has(
     left: 0;
     z-index: -1;
     width: 100%;
-    height: calc(52px + 100vw * 0.5628 + var(--decalage-offre, 0px));
+    height: calc(52px + 100vw * 0.4705 + var(--decalage-offre, 0px));
     background:
-      linear-gradient(rgba(4, 12, 48, 0.16), rgba(4, 12, 48, 0.16)) center calc(52px + var(--decalage-offre, 0px)) / 100% calc(100vw * 0.5628) no-repeat,
+      linear-gradient(rgba(4, 12, 48, 0.16), rgba(4, 12, 48, 0.16)) center calc(52px + var(--decalage-offre, 0px)) / 100% calc(100vw * 0.4705) no-repeat,
       url('./assets/saisons/classique_bg.webp') center calc(52px + var(--decalage-offre, 0px)) / 100% auto no-repeat;
     -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
@@ -46510,7 +46513,7 @@ html:has(
 
   :root[data-da='blue-sky']:not([data-saison]) .promo.promo--invisible { display: none; }
   :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child {
-    margin-top: calc(100vw * 0.5628 - 90px);
+    margin-top: calc(100vw * 0.4705 - 90px);
   }
 }
 
@@ -46728,7 +46731,7 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   :root[data-da='blue-sky'] body:has(.landing) .heros__pitch { margin-top: 10px; font-size: 15px; }
   :root[data-da='blue-sky'] body:has(.landing) .heros__pitch-suite { display: none; }
   :root[data-da='blue-sky'] body:has(.landing) .heros__actions { margin-top: 12px; gap: 10px; }
-  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child { margin-top: calc(100vw * 0.5628 - 110px); }
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child { margin-top: calc(100vw * 0.4705 - 110px); }
 }
 @media (max-width: 900px), (hover: none) {
   :root[data-da='blue-sky'] body:has(.landing) .heros .etiquette { padding-top: 7px; padding-bottom: 7px; }
@@ -46815,7 +46818,7 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
    background ») ; et plus d'air autour du badge « Programmes officiels ». */
 @media (max-width: 900px), (hover: none) {
   :root[data-da='blue-sky'][data-saison='cyber-week'] body:has(.landing) .landing > :first-child { margin-top: calc(19.9vw + 95px); }
-  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child { margin-top: calc(100vw * 0.5628 - 62px); }
+  :root[data-da='blue-sky']:not([data-saison]) body:has(.promo--invisible) .landing > :first-child { margin-top: calc(100vw * 0.4705 - 62px); }
   :root[data-da='blue-sky'] body:has(.landing) .promo:not(.promo--invisible) + .landing > :first-child { margin-top: 0; }
   :root[data-da='blue-sky'] body:has(.landing) .hero__programmes { margin-top: 20px; margin-bottom: 8px; }
   :root[data-da='blue-sky'] body:has(.landing) .heros__atouts { margin-top: 16px; }
