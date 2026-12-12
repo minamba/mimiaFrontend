@@ -214,6 +214,11 @@ describe('Aperçu', () => {
     expect(exemple(t, 'tous')).toBe('Bonjour Camille, Léa progresse');
     expect(exemple(t, 'parent')).toBe('Bonjour Camille, Léa progresse');
     expect(exemple(t)).toBe('Bonjour Camille, Léa progresse');
+    // vrais prénoms (Min's 6769) ; un prénom absent garde l'exemple ; la cible « parents » garde « votre enfant »
+    expect(exemple(t, 'parent', { prenom: 'Alice', prenomEnfant: 'Tom' })).toBe('Bonjour Alice, Tom progresse');
+    expect(exemple(t, 'parent', { prenom: null, prenomEnfant: 'Tom' })).toBe('Bonjour Camille, Tom progresse');
+    expect(exemple(t, 'parent', { prenom: 'Alice', prenomEnfant: null })).toBe('Bonjour Alice, Léa progresse');
+    expect(exemple(t, 'parents', { prenom: 'Alice', prenomEnfant: 'Tom' })).toBe('Bonjour Alice, votre enfant progresse');
   });
 });
 
@@ -260,7 +265,9 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     // l'aperçu montre ce qui est tapé, variables remplacées
     fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
     expect(screen.getByRole('heading', { name: 'Les fiches sont là' })).toBeInTheDocument();
-    expect(screen.getByText('Camille', { exact: false })).toBeInTheDocument();
+    // parent choisi (Min's 6769) : SON prénom, plus l'exemple
+    expect(screen.getByText('Bonjour Alice,', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('Camille', { exact: false })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
@@ -341,6 +348,28 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     }));
     expect(await screen.findByText('Vous avez choisi un template')).toBeInTheDocument();
     expect(getModelesPopup.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  test('F24 aperçu (Min’s 6769) : vrais prénoms du parent choisi et du 1er enfant coché ; exemple sans parent ou pour « Tous… »', async () => {
+    render(<PopupsAdmin parents={PARENTS} />);
+    fireEvent.change(screen.getByLabelText('Titre de la popup'), { target: { value: 'Bravo' } });
+    fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Bonjour {{prenom}}, {{prenomEnfant}} progresse' } });
+    const apercu = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
+      const texte = screen.getByRole('dialog').textContent;
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+      return texte;
+    };
+    // aucun parent choisi : l'exemple
+    expect(apercu()).toContain('Bonjour Camille, Léa progresse');
+    // Alice choisie, Léa décochée : Alice + Tom (1er enfant coché)
+    await choisirAlice();
+    fireEvent.click(await screen.findByLabelText('Léa'));
+    expect(apercu()).toContain('Bonjour Alice, Tom progresse');
+    // « Tous les parents et tous les enfants » : retour à l'exemple, même avec un parent choisi avant
+    fireEvent.click(screen.getByLabelText('Tous les parents et tous les enfants'));
+    expect(apercu()).toContain('Bonjour Camille, Léa progresse');
+    expect(envoyerPopup).not.toHaveBeenCalled();
   });
 
   test('F16 « Tous les parents (sans les enfants) » (Min’s 6640) : cible « parents », aucun parent ni enfant à choisir, confirmation claire, gardée au brouillon', async () => {

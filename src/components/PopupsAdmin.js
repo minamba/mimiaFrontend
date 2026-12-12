@@ -34,10 +34,12 @@ const date = (iso) => (iso
 /**
  * L'aperçu remplace les variables par des prénoms d'exemple, comme l'aperçu des mails. Cible « parents » (aucun enfant
  * ne la reçoit) : le serveur écrit « votre enfant » à la place du prénom, l'aperçu montre donc la même chose.
+ * Cible « parent » avec un parent choisi (Min's 6769) : `vrais` porte SES prénoms (le sien, celui du 1er enfant coché) ;
+ * un prénom absent garde l'exemple.
  */
-export const exemple = (t, cible) => String(t ?? '')
-  .replaceAll('{{prenomEnfant}}', cible === 'parents' ? 'votre enfant' : 'Léa')
-  .replaceAll('{{prenom}}', 'Camille');
+export const exemple = (t, cible, vrais) => String(t ?? '')
+  .replaceAll('{{prenomEnfant}}', cible === 'parents' ? 'votre enfant' : (vrais?.prenomEnfant || 'Léa'))
+  .replaceAll('{{prenom}}', vrais?.prenom || 'Camille');
 
 const STATUTS = { active: 'Active', terminee: 'Terminée', retiree: 'Retirée' };
 /** Les cibles : `parent` (un parent + enfants cochés), `tous` (parents + enfants), `parents` (parents seuls, aucun élève). */
@@ -393,6 +395,13 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
     return parents.find((x) => String(x.id) === parentId) ?? { id: Number(parentId) };
   }, [parentId, parentChoisi, parents]);
 
+  // L'aperçu avec les VRAIS prénoms (Min's 6769) : seulement « Un parent… » avec un parent choisi ; sinon l'exemple.
+  const vraisPrenoms = useMemo(() => {
+    if (cible !== 'parent' || !choisi) return null;
+    const premier = enfants.find((e) => coches.includes(e.id));
+    return { prenom: choisi.prenom?.trim() || null, prenomEnfant: premier?.prenom?.trim() || null };
+  }, [cible, choisi, enfants, coches]);
+
   const choisirParent = useCallback((x) => {
     setParentChoisi(x);
     setParentId(x ? String(x.id) : '');
@@ -659,7 +668,7 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
             type="button"
             className="btn btn--compact btn--fantome"
             disabled={!titre.trim() || !texte.trim()}
-            onClick={() => onApercu({ titre, texte, boutonLibelle, boutonLien, cible })}
+            onClick={() => onApercu({ titre, texte, boutonLibelle, boutonLien, cible, vrais: vraisPrenoms })}
           >
             Voir l’aperçu
           </button>
@@ -825,7 +834,7 @@ export default function PopupsAdmin({ parents = [] }) {
   useEffect(() => { chargerModeles(); chargerEnvois(); }, [chargerModeles, chargerEnvois]);
 
   const montrer = (m) => setApercu({
-    titre: exemple(m.titre, m.cible), texte: exemple(m.texte, m.cible), boutonLibelle: m.boutonLibelle, boutonLien: m.boutonLien,
+    titre: exemple(m.titre, m.cible, m.vrais), texte: exemple(m.texte, m.cible, m.vrais), boutonLibelle: m.boutonLibelle, boutonLien: m.boutonLien,
   });
 
   return (
