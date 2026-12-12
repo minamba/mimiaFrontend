@@ -11,6 +11,7 @@ import { chargerEleves, submitEleve } from '../lib/actions/elevesActions';
 import { chargerReferentiel } from '../lib/actions/referentielActions';
 import { getCapaciteEnfants } from '../lib/api/abonnementApi';
 import MonAvis from './MonAvis';
+import { lireNoteAvis } from './DonnerAvis';
 import Onglets from './Onglets';
 import ChampMotDePasse from './ChampMotDePasse';
 import CodeEnfant from './CodeEnfant';
@@ -1064,7 +1065,7 @@ export default function MonProfil() {
             Il apparaîtra sur la page d’accueil, signé de votre prénom et de
             votre rôle (Parent ou Étudiant), après relecture.
           </p>
-          <MonAvis />
+          <MonAvis noteInitiale={lireNoteAvis(new URLSearchParams(window.location.search).get('note'))} />
         </div>
       )}
 

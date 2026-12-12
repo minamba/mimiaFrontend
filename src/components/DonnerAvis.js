@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { login } from '../lib/actions/authActions';
 import Loader from './Loader';
 
@@ -8,7 +8,27 @@ import Loader from './Loader';
  */
 export const CLE_RETOUR_APRES_CONNEXION = 'mimia-retour-apres-connexion';
 
-const FORMULAIRE_AVIS = '/profil?onglet=avis';
+/**
+ * La note cliquée dans le courriel (`?note=N`, les 5 étoiles du modèle 19) —
+ * Mins, le 12/12/2026. Un entier de 1 à 5, sinon `null` (ignorée : on garde le
+ * parcours habituel, formulaire sans note).
+ */
+export function lireNoteAvis(valeur) {
+  return /^[1-5]$/.test(String(valeur ?? '').trim()) ? Number(String(valeur).trim()) : null;
+}
+
+/**
+ * L'adresse du formulaire, avec la note du courriel et les UTM s'il y en a.
+ * Sans note valide : exactement `/profil?onglet=avis`, comme avant.
+ */
+export function adresseFormulaireAvis(recherche) {
+  const entree = new URLSearchParams(recherche || '');
+  const sortie = new URLSearchParams({ onglet: 'avis' });
+  const note = lireNoteAvis(entree.get('note'));
+  if (note) sortie.set('note', String(note));
+  entree.forEach((valeur, cle) => { if (cle.startsWith('utm_')) sortie.set(cle, valeur); });
+  return `/profil?${sortie.toString()}`; // sans note ni UTM : '/profil?onglet=avis', comme avant
+}
 
 /**
  * « Donner mon avis », la page des liens de courriel — Camara, le 15/09/2026.
@@ -27,12 +47,14 @@ const FORMULAIRE_AVIS = '/profil?onglet=avis';
 export default function DonnerAvis() {
   const dispatch = useDispatch();
   const { authentifie, loading } = useSelector((state) => state.auth);
+  // La note (et les UTM) survivent à la connexion : on les garde dans l'adresse de retour.
+  const destination = adresseFormulaireAvis(useLocation().search);
 
-  if (authentifie) return <Navigate to={FORMULAIRE_AVIS} replace />;
+  if (authentifie) return <Navigate to={destination} replace />;
   if (loading) return <Loader texte="Un instant…" />;
 
   const seConnecter = () => {
-    sessionStorage.setItem(CLE_RETOUR_APRES_CONNEXION, FORMULAIRE_AVIS);
+    sessionStorage.setItem(CLE_RETOUR_APRES_CONNEXION, destination);
     dispatch(login());
   };
 

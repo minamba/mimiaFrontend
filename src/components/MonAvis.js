@@ -25,7 +25,7 @@ const LONGUEUR_AVIS = 2000;
  * ajustement, et les longueurs maximales cesseraient d'être les mêmes des deux
  * côtés sans que rien ne le signale.
  */
-export default function MonAvis({ surEnvoi }) {
+export default function MonAvis({ surEnvoi, noteInitiale = null }) {
   const dispatch = useDispatch();
   const { authentifie } = useSelector((state) => state.auth);
 
@@ -84,12 +84,18 @@ export default function MonAvis({ surEnvoi }) {
           setNote(sien.note ?? 0);
           setTitre(sien.titre ?? '');
           setCommentaire(sien.commentaire ?? '');
+        } else if (noteInitiale >= 1 && noteInitiale <= 5) {
+          // LA NOTE CLIQUÉE DANS LE COURRIEL (modèle 19, Min's 12/12/2026) : c'est le choix
+          // du parent, pas une note imposée ; formulaire ouvert, étoiles posées, modifiables.
+          // Avis déjà déposé : on ne touche à rien (branche du dessus, pas de doublon).
+          setNote(noteInitiale);
+          setOuvert(true);
         }
       })
       .catch(() => { if (vivant) setMien(null); });
 
     return () => { vivant = false; };
-  }, [connecte]);
+  }, [connecte, noteInitiale]);
 
   const envoyer = async (evenement) => {
     evenement.preventDefault();
