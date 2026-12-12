@@ -1127,18 +1127,18 @@ const LLCA_GREC = [
 
 /** Arts plastiques. */
 const ARTS_PLASTIQUES = [
-  { cle: 'artspla-perspective', titre: 'Perspective linéaire et point de fuite', niveau: '1re' },
-  { cle: 'artspla-cercle-chromatique', titre: 'Couleurs primaires, secondaires et complémentaires', niveau: '1re' },
-  { cle: 'artspla-ready-made', titre: 'Fontaine de Marcel Duchamp, un ready-made', niveau: '1re' },
+  { cle: 'artspla-perspective', titre: 'Perspective linéaire et point de fuite', niveau: '6e' },
+  { cle: 'artspla-cercle-chromatique', titre: 'Couleurs primaires, secondaires et complémentaires', niveau: '6e' },
+  { cle: 'artspla-ready-made', titre: 'Fontaine de Marcel Duchamp, un ready-made', niveau: '6e' },
   { cle: 'artspla-frise-mouvements', titre: 'Frise des mouvements artistiques du XXe siècle', niveau: '1re' },
   { cle: 'artspla-vernet-toulon', titre: 'La ville et la rade de Toulon de Joseph Vernet (1756)', niveau: 'Tle' },
   { cle: 'artspla-giambologna-apennin', titre: 'Le Colosse de l’Apennin de Giambologna', niveau: 'Tle' },
   // D’APRÈS LE RÉFÉRENTIEL (13/10/2026) : les notions qu’un schéma sert vraiment
   // et que rien ne couvrait encore. Chacune aura sa version muette.
-  { cle: 'artspla-composition', titre: 'La composition d’une œuvre : lignes de force et plans', niveau: '1re' },
-  { cle: 'artspla-systemes-perspectifs', titre: 'Les autres façons de représenter l’espace', niveau: '1re' },
-  { cle: 'artspla-ombre-lumiere', titre: 'Lumière et ombre sur un volume', niveau: '1re' },
-  { cle: 'artspla-dispositifs-presentation', titre: 'Cadre, socle, cimaise : présenter une œuvre', niveau: '1re' },
+  { cle: 'artspla-composition', titre: 'La composition d’une œuvre : lignes de force et plans', niveau: '6e' },
+  { cle: 'artspla-systemes-perspectifs', titre: 'Les autres façons de représenter l’espace', niveau: '6e' },
+  { cle: 'artspla-ombre-lumiere', titre: 'Lumière et ombre sur un volume', niveau: '6e' },
+  { cle: 'artspla-dispositifs-presentation', titre: 'Cadre, socle, cimaise : présenter une œuvre', niveau: '6e' },
   { cle: 'artspla-plan-exposition', titre: 'Le plan d’une exposition', niveau: 'Tle' },
   { cle: 'artspla-maman-bourgeois', titre: 'Maman de Louise Bourgeois', niveau: 'Tle' },
   { cle: 'artspla-gursky-99-cent', titre: 'La composition de 99 Cent d’Andreas Gursky', niveau: 'Tle' },
