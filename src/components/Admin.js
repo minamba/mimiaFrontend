@@ -2233,7 +2233,8 @@ export default function Admin() {
             voirRevenu={estSuperAdmin || (ongletsAutorises ?? []).includes('revenu')}
           />
 
-          <FichierClients />
+          {/* Droit « Fichier clients » (Min's, 12/12/2026) : sans lui, ni bloc ni appel. */}
+          {(estSuperAdmin || (ongletsAutorises ?? []).includes('fichier_clients')) && <FichierClients />}
 
           <Bannis version={versionBannis} />
 

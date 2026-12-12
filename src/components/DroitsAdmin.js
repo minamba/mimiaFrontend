@@ -45,6 +45,7 @@ export const LIBELLES = {
   reseaux: 'Réseaux sociaux',
   cout: 'Ce que le produit me coûte',
   revenu: 'Ce que le produit me rapporte',
+  fichier_clients: 'Fichier clients',
   creation_enfant: 'Création d’enfant',
 };
 
@@ -56,7 +57,9 @@ export const LIBELLES = {
  */
 // ET UN GESTE (16/10/2026) : « Création d'enfant », le bouton qui crée un
 // enfant pour un parent depuis sa ligne. Décoché, le bouton n'existe pas.
-export const BLOCS = ['cout', 'revenu', 'creation_enfant'];
+// ET LE FICHIER CLIENTS (Min's, 12/12/2026) : décoché, le bloc n'existe pas
+// et le serveur refuse sa route.
+export const BLOCS = ['cout', 'revenu', 'fichier_clients', 'creation_enfant'];
 
 export default function DroitsAdmin({ parent, onFermer, onEnregistre }) {
   const [toutes, setToutes] = useState([]);

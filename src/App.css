@@ -5189,13 +5189,10 @@ button.eleve-bandeau {
   background: var(--surface);
 }
 
-:root:not([data-theme='light']) .fichier {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-}
-
-:root[data-theme='dark'] .fichier {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-}
+/* OPAQUE EN THÈME SOMBRE AUSSI (Min's, 12/12/2026) : le dégradé blanc
+   translucide qui remplaçait ici `var(--surface)` laissait voir la grille du
+   fond. Plus de surcharge : le bloc garde le fond plein de `.fichier`, le même
+   que le bandeau de coût et les adresses bannies. */
 
 .fichier--payants { --fc: var(--fc-payants); }
 .fichier--essais { --fc: var(--fc-essais); }
