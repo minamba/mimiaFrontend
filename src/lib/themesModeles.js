@@ -39,9 +39,16 @@ const comparer = (a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' });
 
 /** [{ theme, modeles }] : thèmes dans l'ordre alphabétique, « Autres » en dernier, aucun groupe vide. */
 export function grouper(modeles) {
+  // Complément 7066 : « noël » (saisi par l'API ou l'écran) rejoint « Noël » ; « autres » rejoint « Autres ».
+  // Le groupe garde la 1re écriture rencontrée.
   const groupes = new Map();
+  const ecriture = new Map();
   modeles.forEach((m) => {
-    const t = themeDe(m);
+    let t = themeDe(m);
+    if (normaliser(t) === normaliser(AUTRES)) t = AUTRES;
+    const cle = normaliser(t);
+    if (!ecriture.has(cle)) ecriture.set(cle, t);
+    t = ecriture.get(cle);
     if (!groupes.has(t)) groupes.set(t, []);
     groupes.get(t).push(m);
   });

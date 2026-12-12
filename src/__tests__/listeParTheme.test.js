@@ -44,6 +44,17 @@ describe('themesModeles (fonctions pures)', () => {
   });
 });
 
+describe('themesModeles : complément 7066 (thème par l’API)', () => {
+  test('grouper fusionne casse / accents et « autres » écrit en toutes lettres', () => {
+    const g = grouper([
+      { id: 1, theme: 'Noël' }, { id: 2, theme: 'noel' }, { id: 3, theme: 'autres' }, { id: 4, theme: '' },
+    ]);
+    expect(g.map((x) => x.theme)).toEqual(['Noël', AUTRES]);
+    expect(g[0].modeles.map((m) => m.id)).toEqual([1, 2]);
+    expect(g[1].modeles.map((m) => m.id)).toEqual([3, 4]);
+  });
+});
+
 describe('ListeParTheme', () => {
   const rendre = (m) => <li key={m.id}>{m.nom}</li>;
 
