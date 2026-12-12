@@ -811,7 +811,8 @@ button.eleve-ajout { width: 100%; font: inherit; font-weight: 700; cursor: point
   color: rgba(255, 255, 255, 0.92);
   font-family: Outfit, Arial, sans-serif;
 }
-.essai-carte__titre { margin: 0 0 8px; font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; }
+/* Sélecteur doublé : les h2 de la page prennent la serif ; la maquette met ces titres en Outfit. */
+.essai-carte .essai-carte__titre { margin: 0 0 8px; font-family: Outfit, Arial, sans-serif; font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; }
 .essai-carte__texte { margin: 0 0 14px; font-size: 15.5px; line-height: 1.5; }
 .essai-carte__texte strong { color: #fff; }
 .essai-carte__rapport { margin: 0 0 12px; padding-left: 20px; font-size: 15.5px; line-height: 1.5; }
