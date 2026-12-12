@@ -245,8 +245,10 @@ const DUREE_CONSEILLEE_CALME = 15;
 const DUREE_MAX_ESSAI = 35;
 
 export function ChoixDuree({
-  matiere, onValider, onAnnuler, estAdmin, calme = false, essai = false,
+  matiere, onValider, onAnnuler, estAdmin, calme = false, essai = false, conseillee = null,
 }) {
+  // LA DURÉE CONSEILLÉE (bandeau d'essai, 12/12/2026) : « Préparer son contrôle » conseille 25 min ; sinon le calme, 15.
+  const dureeConseillee = conseillee ?? (calme ? DUREE_CONSEILLEE_CALME : null);
   return (
     <div className="modale duree-illu" role="dialog" aria-modal="true" aria-labelledby="titre-duree">
       <div className="modale__boite modale__boite--duree">
@@ -265,14 +267,14 @@ export function ChoixDuree({
             <button
               key={duree.minutes}
               type="button"
-              className={`duree${calme && duree.minutes === DUREE_CONSEILLEE_CALME ? ' duree--conseillee' : ''}${essai && duree.minutes > DUREE_MAX_ESSAI ? ' duree--grisee' : ''}`}
+              className={`duree${duree.minutes === dureeConseillee ? ' duree--conseillee' : ''}${essai && duree.minutes > DUREE_MAX_ESSAI ? ' duree--grisee' : ''}`}
               style={{ '--ton': `var(--duree-${duree.ton})` }}
               disabled={essai && duree.minutes > DUREE_MAX_ESSAI}
               title={essai && duree.minutes > DUREE_MAX_ESSAI ? 'Pas pendant l’essai gratuit' : undefined}
               onClick={() => onValider(duree.minutes)}
             >
               {/* TDAH (11/10/2026) : une séance courte, conseillée, jamais imposée. */}
-              {calme && duree.minutes === DUREE_CONSEILLEE_CALME && (
+              {duree.minutes === dureeConseillee && (
                 <span className="conseille-pour-toi">Conseillé pour toi</span>
               )}
               <CadranDuree minutes={duree.minutes} />
@@ -347,7 +349,7 @@ export function ChoixDuree({
  * `onOuvrir(duree, casque)` reçoit les deux réponses ; `onAnnuler` ferme tout.
  */
 export default function OuvertureSeance({
-  matiere, onOuvrir, onAnnuler, calme = false, eleveId = null,
+  matiere, onOuvrir, onAnnuler, calme = false, eleveId = null, conseillee = null,
 }) {
   const [duree, setDuree] = useState(null);
 
@@ -365,6 +367,7 @@ export default function OuvertureSeance({
       <ChoixDuree
         matiere={matiere}
         calme={calme}
+        conseillee={conseillee}
         estAdmin={estAdmin}
         essai={motif === 'essai'}
         onValider={setDuree}

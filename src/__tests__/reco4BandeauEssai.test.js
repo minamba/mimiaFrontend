@@ -2,7 +2,7 @@
  * RECO 4 (Min's, 07/12/2026) — le bandeau « Vos enfants » d'un parent en essai
  * et l'encart « Votre formule Essai couvre 1 enfant… » masqué.
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ResteForfait from '../components/ResteForfait';
 import ListeEleves from '../components/ListeEleves';
 
@@ -71,10 +71,12 @@ describe('Reco 4 — bandeau', () => {
     expect(await screen.findByRole('link', { name: /Lancer le 1er cours/ })).toHaveAttribute('href', '/eleves');
   });
 
-  test('essai épuisé : bandeau actuel, pas de 1er cours', async () => {
+  // Remplacé le 12/12/2026 (bandeau d'essai refait, point d) : la carte « Essai terminé » au lieu de « Voir mon forfait ».
+  test('essai épuisé : carte Essai terminé + Choisir sa formule, pas de 1er cours', async () => {
     mockQuota = { ...ESSAI, minutesRestantes: 0, partConsommee: 1 };
     render(<ResteForfait />);
-    expect(await screen.findByRole('link', { name: /Voir mon forfait/ })).toHaveAttribute('href', '/profil?onglet=forfait');
+    expect(await screen.findByRole('link', { name: /Choisir sa formule/ })).toHaveAttribute('href', '/tarifs');
+    expect(screen.queryByText(/Voir mon forfait/)).toBeNull();
     expect(screen.queryByText(/Lancer le 1er cours/)).toBeNull();
   });
 
@@ -125,12 +127,13 @@ describe('Reco 4 — encart de formule sur « Vos enfants »', () => {
     expect(screen.queryByRole('button', { name: /Ajouter un enfant/ })).toBeNull();
   });
 
-  test('essai épuisé : encart affiché comme avant', async () => {
+  // Remplacé le 12/12/2026 (point d) : l'encart « formule plus large » est masqué, la carte Essai terminé le remplace.
+  test('essai épuisé : encart masqué, carte Essai terminé', async () => {
     mockEleves = [ENFANT];
     mockCapacite = PLEIN_ESSAI;
     mockQuota = { ...ESSAI, minutesRestantes: 0, partConsommee: 1 };
     render(<ListeEleves />);
-    await screen.findByRole('link', { name: /Voir mon forfait/ });
-    expect(screen.getByText(/Votre formule Essai couvre 1 enfant/)).toBeInTheDocument();
+    expect(await screen.findByText('Essai terminé : Léa a utilisé ses 30 minutes offertes')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/Votre formule Essai couvre 1 enfant/)).toBeNull());
   });
 });

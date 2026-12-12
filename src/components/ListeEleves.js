@@ -9,7 +9,7 @@ import QuotaEnfants from './QuotaEnfants';
 import CodeEnfant from './CodeEnfant';
 import BoutonAvis from './BoutonAvis';
 import DemandeAvis from './DemandeAvis';
-import ResteForfait, { estEssaiActif } from './ResteForfait';
+import ResteForfait, { estEssaiActif, estEssaiTermine } from './ResteForfait';
 import { avatarEnfant } from '../lib/avatarEnfant';
 import Tutoriel from './tutoriel/Tutoriel';
 import { ETAPES_ENFANTS } from '../lib/tutoriel/etapes';
@@ -90,7 +90,8 @@ export default function ListeEleves() {
   const [ajoutDemande, setAjoutDemande] = useState(false);
   const encartMasque = complet
     && !ajoutDemande
-    && estEssaiActif(quota)
+    // ESSAI TERMINÉ AUSSI (point d, 12/12/2026) : la carte « Essai terminé » remplace l'encart de formule.
+    && (estEssaiActif(quota) || estEssaiTermine(quota))
     && !capacite.droitRetire
     && capacite.actuels > 0
     && capacite.actuels <= capacite.maximum;
@@ -217,7 +218,7 @@ export default function ListeEleves() {
       {error && <div className="alert">{error}</div>}
 
       {/* LE TEMPS QUI RESTE, VISIBLE DÈS L'ARRIVÉE — voir ResteForfait.js. */}
-      <ResteForfait onEtat={setQuota} />
+      <ResteForfait onEtat={setQuota} eleves={liste} />
 
       {complet && !encartMasque && (
         <div ref={encartRef}>

@@ -14,6 +14,16 @@ export const getMonQuota = () => httpClient.get('/abonnements/mon-quota');
 export const getCapaciteEnfants = () => httpClient.get('/abonnements/capacite-enfants');
 
 /**
+ * LE SUIVI DE L'ESSAI (bandeau « Vos enfants », 12/12/2026) : dernier rapport de séance, minutes, heure choisie
+ * pour le 1er cours. Contrat : cerveau/revues/2026-12-12-prospects-clients/CONTRAT-JSON-bandeau-essai.md.
+ */
+export const getSuiviEssai = () => httpClient.get('/abonnements/essai/suivi');
+
+/** L'heure choisie par le parent pour le 1er cours (ISO UTC) : le serveur s'en sert pour le rappel. */
+export const enregistrerHeurePremierCours = (heure) =>
+  httpClient.post('/abonnements/essai/heure-premier-cours', { heure });
+
+/**
  * Souscrit une formule, à un rythme de facturation DONNÉ.
  *
  * La périodicité est exigée par le serveur, jamais déduite : un défaut

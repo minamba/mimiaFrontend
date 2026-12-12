@@ -109,7 +109,10 @@ export default function ControlesEleve() {
   // Le contrôle et le mode de la séance qu'on s'apprête à ouvrir, le temps
   // de la durée et du casque.
   const [ouverture, setOuverture] = useState(null);
-  const [formulaire, setFormulaire] = useState(false);
+  // « PRÉPARER SON CONTRÔLE » DEPUIS LE BANDEAU D'ESSAI (12/12/2026) : `?ajouter=1` ouvre tout de suite le
+  // formulaire (l'enfant dit la date et le chapitre), puis la séance conseille 25 minutes. Même chemin qu'ici.
+  const depuisEssai = parametres.get('ajouter') === '1';
+  const [formulaire, setFormulaire] = useState(depuisEssai);
   const [erreur, setErreur] = useState(null);
 
   // LES EXAMENS BLANCS SUR CETTE PAGE AUSSI (Camara, le 23/11/2026) : leur groupe en tête de chaque onglet (à venir,
@@ -212,6 +215,7 @@ export default function ControlesEleve() {
         <OuvertureSeance
           eleveId={eleveId}
           calme={calme}
+          conseillee={depuisEssai && ouverture.mode === 'controle' ? 25 : null}
           matiere={matieres.find((m) => m.id === ouverture.controle.matiereId)
             ?? { id: ouverture.controle.matiereId, profPrenom: 'Ton professeur' }}
           onAnnuler={() => setOuverture(null)}

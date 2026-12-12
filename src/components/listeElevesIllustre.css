@@ -797,3 +797,49 @@ button.eleve-ajout { width: 100%; font: inherit; font-weight: 700; cursor: point
     text-align: center;
   }
 }
+
+/* ------------------------------------------------------------------ le bandeau d'essai refait (Min's 6820, 12/12/2026)
+   Cartes sous le bandeau (maquettes avant-apres_1 à 4 de Slimane) : rapport du 1er cours, « Préparer son contrôle »,
+   heure du 1er cours, « Essai terminé ». Fond nuit, bord lumineux #7AB8FF, boutons pilule orange du site. */
+.essai-carte {
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border: 1.5px solid rgba(122, 184, 255, 0.75);
+  border-radius: 22px;
+  background: rgba(6, 16, 52, 0.86);
+  box-shadow: 0 0 18px rgba(122, 184, 255, 0.28), inset 0 0 22px rgba(122, 184, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: Outfit, Arial, sans-serif;
+}
+.essai-carte__titre { margin: 0 0 8px; font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; }
+.essai-carte__texte { margin: 0 0 14px; font-size: 15.5px; line-height: 1.5; }
+.essai-carte__texte strong { color: #fff; }
+.essai-carte__rapport { margin: 0 0 12px; padding-left: 20px; font-size: 15.5px; line-height: 1.5; }
+.essai-carte__rapport strong { font-weight: 600; }
+.essai-carte__jauge { height: 10px; margin: 4px 0 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.essai-carte__jauge span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffc83d, #e6723b); }
+.essai-carte__boutons { display: flex; flex-wrap: wrap; gap: 10px; }
+.essai-carte .essai-carte__bouton { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.essai-carte__note { margin: 12px 0 0; font-size: 14px; color: rgba(205, 224, 255, 0.85); }
+.essai-carte__remise { margin: 12px 0 0; font-size: 15px; color: #ffc83d; }
+
+.essai-creneaux { display: flex; flex-wrap: wrap; gap: 10px; }
+.essai-creneau {
+  padding: 10px 18px;
+  border: 1.5px solid rgba(122, 184, 255, 0.7);
+  border-radius: 99px;
+  background: rgba(10, 30, 80, 0.7);
+  color: #fff;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.essai-creneau:hover { border-color: #ffc83d; }
+.essai-creneau:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.essai-creneau--choisi { border-color: #ffc83d; background: #ffc83d; color: #10204a; }
+
+@media (max-width: 720px) {
+  .essai-carte { padding: 16px; }
+  .essai-carte__titre { font-size: 18px; }
+}
