@@ -29,7 +29,29 @@ import { heures, destinationPremierCours } from './Quota';
  * Les données du rapport viennent de `/abonnements/essai/suivi` (contrat avec Mins) ; sans elles, rien ne casse :
  * pas de carte de rapport, le reste s'affiche.
  */
-export const ESSAI_MINUTES = 30;
+/**
+ * LE TOTAL OFFERT N'EST PAS FIXE (contrôle Ismail F3, 12/12/2026) : 30 min de base, mais des essais ont 90 min
+ * (recharge offerte, AVIS_CADEAU). Total = minutes utilisées + minutes restantes du foyer, lues au serveur
+ * (`/essai/suivi`), sinon `minutesAllouees` de `/mon-quota` (même calcul serveur). Inconnu = null : aucun chiffre affiché.
+ */
+export const totalEssai = (etat, suivi) => {
+  const e = (suivi?.enfants ?? []).find((x) => typeof x?.minutesUtilisees === 'number' && typeof x?.minutesRestantes === 'number');
+  if (e && e.minutesUtilisees + e.minutesRestantes > 0) return e.minutesUtilisees + e.minutesRestantes;
+  if (typeof etat?.minutesAllouees === 'number' && etat.minutesAllouees > 0) return etat.minutesAllouees;
+  if (typeof etat?.minutesConsommees === 'number' && typeof etat?.minutesRestantes === 'number'
+    && etat.minutesConsommees + etat.minutesRestantes > 0) return etat.minutesConsommees + etat.minutesRestantes;
+  return null;
+};
+
+/** Ismail F6 : en prod, une route inconnue répond 200 avec la page HTML. Tout ce qui n'est pas un objet JSON = route absente. */
+export const estObjetJson = (data) => data !== null && typeof data === 'object' && !Array.isArray(data);
+
+/** Ismail F7 : une heure déjà passée (ou illisible) n'est jamais présélectionnée. */
+export const heureFuture = (valeur, maintenant = new Date()) => {
+  if (!valeur) return null;
+  const d = new Date(valeur);
+  return Number.isNaN(d.getTime()) || d <= maintenant ? null : d.toISOString();
+};
 
 /** Essai en cours avec du temps : le seul cas où le bandeau change (reco 4). */
 export const estEssaiActif = (etat) =>
@@ -42,15 +64,17 @@ export const estEssaiTermine = (etat) =>
 const CLE_HEURE = 'mimia.essai.heurePremierCours';
 
 const lireHeureLocale = () => {
-  try { return localStorage.getItem(CLE_HEURE); } catch { return null; }
+  try { return heureFuture(localStorage.getItem(CLE_HEURE)); } catch { return null; }
 };
 
 /** Un cours a-t-il déjà eu lieu ? Le serveur le dit (`nombreCours`), sinon l'activité des enfants ou le temps consommé. */
-export const aDejaEuUnCours = (etat, suivi, eleves) =>
-  (suivi?.enfants ?? []).some((e) => (e.nombreCours ?? 0) > 0 || e.dateDernierCours)
-  || (eleves ?? []).some((e) => e.derniereActivite)
-  || (typeof etat?.minutesRestantes === 'number' && etat.minutesRestantes < ESSAI_MINUTES)
-  || (etat?.partConsommee ?? 0) > 0;
+export const aDejaEuUnCours = (etat, suivi, eleves) => {
+  const total = totalEssai(etat, suivi);
+  return (suivi?.enfants ?? []).some((e) => (e.nombreCours ?? 0) > 0 || e.dateDernierCours)
+    || (eleves ?? []).some((e) => e.derniereActivite)
+    || (total !== null && typeof etat?.minutesRestantes === 'number' && etat.minutesRestantes < total)
+    || (etat?.partConsommee ?? 0) > 0;
+};
 
 const aUnRapport = (e) => Boolean(e?.travaille || e?.a_revoir);
 
@@ -64,27 +88,32 @@ function LignesRapport({ enfant }) {
 }
 
 /** a) La carte du 1er cours : seulement avec un rapport de séance. */
-function CarteCours({ enfant, minutesRestantes }) {
-  const utilisees = Math.max(0, ESSAI_MINUTES - minutesRestantes);
+function CarteCours({ enfant, minutesRestantes, total }) {
+  const utilisees = total !== null ? Math.max(0, total - minutesRestantes) : null;
   const titre = (enfant.nombreCours ?? 1) > 1 ? `Le dernier cours de ${enfant.prenom}` : `Le 1er cours de ${enfant.prenom}`;
 
   return (
     <div className="essai-carte essai-carte--cours">
-      <h2 className="essai-carte__titre">{titre} : ce qui a été travaillé</h2>
+      <h2 className="essai-carte__titre">{titre}{'\u00A0'}: ce qui a été travaillé</h2>
       <LignesRapport enfant={enfant} />
-      <div
-        className="essai-carte__jauge"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={ESSAI_MINUTES}
-        aria-valuenow={utilisees}
-        aria-label="Minutes d’essai utilisées"
-      >
-        <span style={{ width: `${(utilisees / ESSAI_MINUTES) * 100}%` }} />
-      </div>
+      {utilisees !== null && (
+        <div
+          className="essai-carte__jauge"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={utilisees}
+          aria-label="Minutes d’essai utilisées"
+        >
+          <span style={{ width: `${Math.min(100, (utilisees / total) * 100)}%` }} />
+        </div>
+      )}
       <p className="essai-carte__texte">
-        <strong>{utilisees} min utilisées sur {ESSAI_MINUTES} : il reste {heures(minutesRestantes)} offertes.</strong>
-        {' '}Le bon moment pour le cours suivant : avant le prochain contrôle.
+        <strong>
+          {utilisees !== null && `${utilisees} min utilisées sur ${total}\u00A0: `}
+          {utilisees !== null ? 'il' : 'Il'} reste {heures(minutesRestantes)} offertes.
+        </strong>
+        {' '}Le bon moment pour le cours suivant{'\u00A0'}: avant le prochain contrôle.
       </p>
       <Link to={`/eleves/${enfant.eleveId}/matieres`} className="btn btn--principal essai-carte__bouton">
         Continuer avec son professeur <span aria-hidden="true">→</span>
@@ -98,8 +127,10 @@ function CarteControle({ enfants }) {
   return (
     <div className="essai-carte essai-carte--controle">
       <p className="essai-carte__texte">
-        <strong>Un contrôle arrive ?</strong> Son 1er cours peut servir à le préparer : il dit la date et le
-        chapitre, son professeur s’organise.
+        <strong>Un contrôle arrive{'\u00A0'}?</strong>{' '}
+        {enfants.length > 1
+          ? 'Leur 1er cours peut servir à le préparer\u00A0: chacun dit la date et le chapitre, son professeur s’organise.'
+          : 'Son 1er cours peut servir à le préparer\u00A0: il dit la date et le chapitre, son professeur s’organise.'}
       </p>
       <div className="essai-carte__boutons">
         {enfants.map((e) => (
@@ -121,14 +152,15 @@ function CarteControle({ enfants }) {
 function CarteCreneaux({ enfants, heureChoisie, onChoisir }) {
   const [creneaux] = useState(() => creneauxPremierCours(new Date()));
   const titre = enfants.length === 1
-    ? `${enfants[0].prenom} n’est pas là maintenant ?`
-    : 'Vos enfants ne sont pas là maintenant ?';
+    ? `${enfants[0].prenom} n’est pas là maintenant\u00A0?`
+    : 'Vos enfants ne sont pas là maintenant\u00A0?';
 
   return (
     <div className="essai-carte essai-carte--creneaux">
       <h2 className="essai-carte__titre">{titre}</h2>
       <p className="essai-carte__texte">
-        Choisissez l’heure de son 1er cours : nous vous enverrons un rappel à ce moment-là, avec le lien direct.
+        Choisissez l’heure de {enfants.length > 1 ? 'leur' : 'son'} 1er cours{'\u00A0'}: nous vous enverrons un rappel
+        à ce moment-là, avec le lien direct.
       </p>
       <div className="essai-creneaux" role="group" aria-label="Heure du 1er cours">
         {creneaux.map((c) => {
@@ -153,7 +185,7 @@ function CarteCreneaux({ enfants, heureChoisie, onChoisir }) {
 }
 
 /** d) Essai épuisé : ce qui a été travaillé, puis un seul bouton. */
-function CarteFinEssai({ suivi, eleves }) {
+function CarteFinEssai({ suivi, eleves, total }) {
   const avecRapport = (suivi?.enfants ?? [])
     .filter(aUnRapport)
     .sort((x, y) => new Date(y.dateDernierCours ?? 0) - new Date(x.dateDernierCours ?? 0));
@@ -163,9 +195,9 @@ function CarteFinEssai({ suivi, eleves }) {
   return (
     <div className="essai-carte essai-carte--fin">
       <h2 className="essai-carte__titre">
-        {prenomUnique
-          ? `Essai terminé : ${prenomUnique} a utilisé ses ${ESSAI_MINUTES} minutes offertes`
-          : `Essai terminé : les ${ESSAI_MINUTES} minutes offertes sont utilisées`}
+        {/* Ismail F3 : le vrai total (jamais 30 en dur) ; plusieurs enfants = le pot du foyer. */}
+        {`Essai terminé\u00A0: ${prenomUnique ? `${prenomUnique} a utilisé ses` : 'vos enfants ont utilisé les'}`
+          + `${total !== null ? ` ${total}` : ''} minutes offertes`}
       </h2>
       {dernier && <LignesRapport enfant={dernier} />}
       <p className="essai-carte__texte">
@@ -220,9 +252,10 @@ export default function ResteForfait({ onEtat, eleves = null }) {
     Promise.resolve()
       .then(() => getSuiviEssai())
       .then(({ data, status }) => {
-        if (!actif || status === 204 || !data) return;
+        if (!actif || status === 204 || !estObjetJson(data)) return;
         setSuivi(data);
-        if (data.heurePremierCours) setHeureChoisie(new Date(data.heurePremierCours).toISOString());
+        const heure = heureFuture(data.heurePremierCours);
+        if (heure) setHeureChoisie(heure);
       })
       .catch(() => {});
     return () => { actif = false; };
@@ -238,7 +271,7 @@ export default function ResteForfait({ onEtat, eleves = null }) {
 
   // d) ESSAI TERMINÉ : la carte remplace « Essai 0 h : plus d'heures / Voir mon forfait ».
   if (estEssaiTermine(etat)) {
-    return <CarteFinEssai suivi={suivi} eleves={eleves} />;
+    return <CarteFinEssai suivi={suivi} eleves={eleves} total={totalEssai(etat, suivi)} />;
   }
 
   // Les mêmes trois états que l'onglet du forfait : l'ambre prévient avant la
@@ -259,6 +292,9 @@ export default function ResteForfait({ onEtat, eleves = null }) {
     const dejaUnCours = aDejaEuUnCours(etat, suivi, eleves);
     const enfantsConnus = (eleves ?? []).filter((e) => e?.id);
     const cartesCours = dejaUnCours ? (suivi?.enfants ?? []).filter(aUnRapport) : [];
+    const total = totalEssai(etat, suivi);
+    // Ismail F2 : le bloc promet un rappel ; il n'apparaît que si le serveur dit que le rappel part (champ absent = masqué).
+    const rappelActif = suivi?.rappelActif === true;
 
     return (
       <>
@@ -266,7 +302,7 @@ export default function ResteForfait({ onEtat, eleves = null }) {
           <span className="reste-forfait__offre reste-forfait__offre--essai">
             <span className="reste-forfait__essai-titre">
               <strong>Essai gratuit</strong>
-              <small>30 min offertes · sans engagement</small>
+              <small>{total !== null ? `${heures(total)} offertes` : 'Offert'} · sans engagement</small>
             </span>
           </span>
 
@@ -289,13 +325,15 @@ export default function ResteForfait({ onEtat, eleves = null }) {
         </div>
 
         {cartesCours.map((e) => (
-          <CarteCours key={e.eleveId} enfant={e} minutesRestantes={etat.minutesRestantes} />
+          <CarteCours key={e.eleveId} enfant={e} minutesRestantes={etat.minutesRestantes} total={total} />
         ))}
 
         {!dejaUnCours && enfantsConnus.length > 0 && (
           <>
             <CarteControle enfants={enfantsConnus} />
-            <CarteCreneaux enfants={enfantsConnus} heureChoisie={heureChoisie} onChoisir={choisirHeure} />
+            {rappelActif && (
+              <CarteCreneaux enfants={enfantsConnus} heureChoisie={heureChoisie} onChoisir={choisirHeure} />
+            )}
           </>
         )}
       </>

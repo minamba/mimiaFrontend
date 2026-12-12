@@ -38,7 +38,7 @@ jest.mock('../lib/api/elevesApi', () => ({
 }));
 
 const ESSAI = {
-  offreLibelle: 'Essai', estEssai: true, minutesRestantes: 30, partConsommee: 0, enPause: false,
+  offreLibelle: 'Essai', estEssai: true, minutesAllouees: 30, minutesRestantes: 30, partConsommee: 0, enPause: false,
   enfants: [{ eleveId: 7 }],
 };
 const ABONNE = { offreLibelle: 'Famille', estEssai: false, minutesRestantes: 1424, partConsommee: 0.01, enfants: [] };
