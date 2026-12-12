@@ -275,7 +275,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
       modeleId: 40, cible: 'parent', parentId: 1, eleveIds: [11], finLe: new Date('2027-01-15T18:00').toISOString(),
     }));
     expect(creerModelePopup).toHaveBeenCalledWith({
-      nom: 'Les fiches sont là', titre: 'Les fiches sont là', texte: 'Bonjour {{prenom}},\n\n**Nouveau** : les fiches.',
+      nom: 'Les fiches sont là', theme: '', titre: 'Les fiches sont là', texte: 'Bonjour {{prenom}},\n\n**Nouveau** : les fiches.',
       boutonLibelle: 'Voir', boutonLien: '/mes-fiches',
     });
     expect(await screen.findByText(/Popup envoyée à 2 destinataire/)).toBeInTheDocument();
@@ -297,7 +297,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     expect(screen.getByText('Modifications en attente…')).toBeInTheDocument();
     expect(modifierModelePopup).not.toHaveBeenCalled();
     await waitFor(() => expect(modifierModelePopup).toHaveBeenCalledWith(3, {
-      nom: 'Noël', titre: 'Joyeux Noël', texte: 'Bonjour {{prenom}}, bonnes fêtes', boutonLibelle: null, boutonLien: null,
+      nom: 'Noël', theme: '', titre: 'Joyeux Noël', texte: 'Bonjour {{prenom}}, bonnes fêtes', boutonLibelle: null, boutonLien: null,
     }), { timeout: 2000 });
     expect(await screen.findByText(/^Enregistré à /)).toBeInTheDocument();
     expect(modifierModelePopup).toHaveBeenCalledTimes(1);
@@ -344,7 +344,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     fireEvent.change(screen.getByLabelText('Texte de la popup'), { target: { value: 'Bonjour' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer comme modèle' }));
     await waitFor(() => expect(creerModelePopup).toHaveBeenCalledWith({
-      nom: 'Rentrée', titre: 'Bonne rentrée', texte: 'Bonjour', boutonLibelle: null, boutonLien: null,
+      nom: 'Rentrée', theme: '', titre: 'Bonne rentrée', texte: 'Bonjour', boutonLibelle: null, boutonLien: null,
     }));
     expect(await screen.findByText('Vous avez choisi un template')).toBeInTheDocument();
     expect(getModelesPopup.mock.calls.length).toBeGreaterThan(1);

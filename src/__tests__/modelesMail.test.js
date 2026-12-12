@@ -97,6 +97,7 @@ test('une modification s’enregistre 800 ms après la dernière frappe, une seu
   expect(api.modifierModeleMail).toHaveBeenCalledWith(7, {
     nom: 'Rentrée',
     description: 'Le message de septembre',
+    theme: '',
     sujet: 'La rentrée',
     titre: 'Bonne rentrée',
     texte: 'Nouveau texte',

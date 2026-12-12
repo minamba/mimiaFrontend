@@ -7,6 +7,8 @@ import { lireBrouillonPopup, useModelePopup } from '../lib/hooks/useModelePopup'
 import BandeauModele from './BandeauModele';
 import BarreOutilsTexte from './BarreOutilsTexte';
 import LegendeVariables from './LegendeVariables';
+import ListeParTheme, { ChampTheme } from './ListeParTheme';
+import { themesConnus } from '../lib/themesModeles';
 import Onglets from './Onglets';
 import SectionMail from './SectionMail';
 import { FenetrePopup, lienInterne } from './PopupConnexion';
@@ -23,7 +25,7 @@ const VARIABLES = [
   { cle: 'prenomEnfant', description: 'prénom de l’enfant (côté parent : ceux des enfants qui la reçoivent aussi)' },
 ];
 
-const VIDE = { id: null, nom: '', titre: '', texte: '', boutonLibelle: '', boutonLien: '' };
+const VIDE = { id: null, nom: '', theme: '', titre: '', texte: '', boutonLibelle: '', boutonLien: '' };
 
 const message = (e, defaut) => e?.response?.data?.message ?? defaut;
 
@@ -57,7 +59,7 @@ function Modeles({ modeles, onRecharger, onApercu }) {
   const choisir = (m) => {
     setErreur(null);
     setInfo(null);
-    setEdite(m ? { ...VIDE, ...m, boutonLibelle: m.boutonLibelle ?? '', boutonLien: m.boutonLien ?? '' } : VIDE);
+    setEdite(m ? { ...VIDE, ...m, theme: m.theme ?? '', boutonLibelle: m.boutonLibelle ?? '', boutonLien: m.boutonLien ?? '' } : VIDE);
   };
 
   const champ = (cle) => (e) => setEdite((avant) => ({ ...avant, [cle]: e.target.value }));
@@ -84,7 +86,7 @@ function Modeles({ modeles, onRecharger, onApercu }) {
     }
     setOccupe(true);
     const corps = {
-      nom: edite.nom, titre: edite.titre, texte: edite.texte,
+      nom: edite.nom, theme: edite.theme.trim(), titre: edite.titre, texte: edite.texte,
       boutonLibelle: edite.boutonLibelle || null, boutonLien: edite.boutonLien || null,
     };
     try {
@@ -116,8 +118,12 @@ function Modeles({ modeles, onRecharger, onApercu }) {
       <aside className="popups-admin__liste" aria-label="Modèles de popup">
         <button type="button" className="btn btn--compact" onClick={() => choisir(null)}>+ Nouveau modèle</button>
         {modeles.length === 0 && <p className="champ__aide">Aucun modèle pour l’instant.</p>}
-        <ul>
-          {modeles.map((m) => (
+        <ListeParTheme
+          modeles={modeles}
+          champs={['nom', 'titre']}
+          classeListe="popups-admin__groupe-liste"
+          etiquette="modèles de popup"
+          rendre={(m) => (
             <li key={m.id}>
               <button
                 type="button"
@@ -128,8 +134,8 @@ function Modeles({ modeles, onRecharger, onApercu }) {
                 <span>{m.titre}</span>
               </button>
             </li>
-          ))}
-        </ul>
+          )}
+        />
       </aside>
 
       <form className="popups-admin__editeur" onSubmit={enregistrer}>
@@ -138,6 +144,12 @@ function Modeles({ modeles, onRecharger, onApercu }) {
           <span>Nom du modèle (pour vous)</span>
           <input value={edite.nom} onChange={champ('nom')} maxLength={120} required />
         </label>
+        <ChampTheme
+          id="popup-modele-theme"
+          valeur={edite.theme}
+          onChange={(v) => setEdite((avant) => ({ ...avant, theme: v }))}
+          themes={themesConnus(modeles)}
+        />
         <label className="champ">
           <span>Titre de la popup</span>
           <input value={edite.titre} onChange={champ('titre')} maxLength={120} required />
@@ -367,7 +379,7 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
 
   const p = useModelePopup({ autres: { cible, parentId, coches, finLe }, restaurer: brouillon });
   const {
-    nom, setNom, titre, setTitre, texte, setTexte, boutonLibelle, setBoutonLibelle, boutonLien, setBoutonLien,
+    nom, setNom, theme, setTheme, titre, setTitre, texte, setTexte, boutonLibelle, setBoutonLibelle, boutonLien, setBoutonLien,
     zoneTexte, insererEmoji, insererGras, insererTexte,
     modele, etat, enregistreA, brouillonA, revision, manque,
     enregistrer, selectionner, deselectionner, oublierModele, creer,
@@ -548,6 +560,7 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
               placeholder={modele ? '' : '(le titre, si vous le laissez vide)'}
             />
           </div>
+          <ChampTheme id="popup-theme" valeur={theme} onChange={setTheme} themes={themesConnus(modeles)} />
         </SectionMail>
 
         <SectionMail
@@ -713,16 +726,19 @@ function Envoi({ modeles, modelesCharges, parents, onApercu, onEnvoye, onModeles
           <p className="modeles__vide">Aucun modèle. « Enregistrer comme modèle » garde la popup écrite ici.</p>
         )}
         {modeles.length > 0 && (
-          <ul className="modeles__liste">
-            {modeles.map((m) => (
+          <ListeParTheme
+            modeles={modeles}
+            champs={['nom', 'titre']}
+            etiquette="modèles de popup"
+            rendre={(m) => (
               <li key={m.id} className={`modeles__item${m.id === modele?.id ? ' est-choisi' : ''}`}>
                 <button type="button" className="modeles__choisir" onClick={() => choisir(m)}>
                   <span className="modeles__nom">{m.nom}</span>
                   <span className="modeles__description">{m.titre}</span>
                 </button>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </aside>
     </div>

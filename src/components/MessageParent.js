@@ -21,6 +21,8 @@ import CarteExpediteur from './CarteExpediteur';
 import ChampAdresses, { adressesValides, lireAdresses } from './ChampAdresses';
 import useContactsEquipe from '../lib/hooks/useContactsEquipe';
 import ColonneModeles from './ColonneModeles';
+import { ChampTheme } from './ListeParTheme';
+import { THEMES_MAILS, themesConnus } from '../lib/themesModeles';
 import {
   AIDE_CODE_PROMO, PROMOTION_AVEC_CODE, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
 } from '../lib/codePromo';
@@ -119,9 +121,14 @@ export default function MessageParent({
   const [cciVisible, setCciVisible] = useState(false);
   const equipe = useContactsEquipe();
 
+  // Les thèmes proposés dans le champ « Thème » : ceux de la liste de droite + ceux de départ (12/12/2026).
+  const [themes, setThemes] = useState(THEMES_MAILS);
+  const recevoirThemes = useCallback((liste) => setThemes(themesConnus(liste, THEMES_MAILS)), []);
+
   const {
     nom, setNom,
     description, setDescription,
+    theme, setTheme,
     sujet, setSujet,
     titre, setTitre,
     // LE CODE PROMO VIT DANS LE TEMPLATE (05/12/2026) : enregistré avec lui, retrouvé à la réouverture.
@@ -505,6 +512,8 @@ export default function MessageParent({
               placeholder="À quoi sert ce message, en une ou deux phrases."
             />
           </div>
+
+          <ChampTheme id="mp-theme" valeur={theme} onChange={setTheme} themes={themes} />
         </SectionMail>
 
         {/* ② LE DESTINATAIRE — qui va le recevoir. */}
@@ -870,6 +879,7 @@ export default function MessageParent({
         onNouveau={async () => { setConfirme(false); await nouveauBrouillon(); deselectionner(); }}
         onSupprime={(id) => { if (modele?.id === id) deselectionner({ sansEnregistrer: true }); }}
         revision={revision}
+        onThemes={recevoirThemes}
       />
 
       {apercu !== null && <ApercuCourriel html={apercu} onFermer={() => setApercu(null)} />}

@@ -47339,3 +47339,67 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   border-bottom: 1px solid rgba(255, 122, 92, 0.7);
 }
 .tableau tbody tr.ligne-choisie > td:first-child { box-shadow: inset 4px 0 0 #ff7a5c; }
+
+/* ------------------------------------------------------------------
+   LE FILTRE ET LES THÈMES DES LISTES DE MODÈLES (Min's, 12/12/2026, 7061)
+   Templates mails, mails automatiques, Popups : champ « Filtrer… » + groupes repliables.
+   ------------------------------------------------------------------ */
+.liste-themes__filtre { position: relative; }
+.liste-themes__saisie {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 32px 8px 10px;
+  border: 1px solid var(--trait);
+  border-radius: 10px;
+  background: var(--surface-2, var(--surface));
+  color: var(--encre);
+  font: inherit;
+  font-size: 13.5px;
+}
+.liste-themes__saisie::-webkit-search-cancel-button { display: none; }
+.liste-themes__vider {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre-douce);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.liste-themes__vider:hover { color: var(--encre); background: color-mix(in srgb, var(--encre-douce) 14%, transparent); }
+.liste-themes__groupes { display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; min-width: 0; }
+.liste-themes__groupe { display: grid; gap: 6px; min-width: 0; }
+.liste-themes__groupe .modeles__liste { max-height: none; overflow: visible; }
+.liste-themes__entete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--encre);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+.liste-themes__chevron { width: 12px; color: var(--encre-douce); }
+.liste-themes__titre { flex: 1; min-width: 0; }
+.liste-themes__nombre {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--encre-douce) 14%, transparent);
+  color: var(--encre-douce);
+  font-size: 11.5px;
+  font-weight: 600;
+}

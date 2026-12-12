@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getModelesMail, supprimerModeleMail } from '../lib/api/adminApi';
 import { dateUtc } from '../lib/storage/dateUtc';
 import { formaterProchainEnvoi } from '../lib/storage/planificationMail';
+import ListeParTheme from './ListeParTheme';
 import Onglets from './Onglets';
 
 const NATURES = [
@@ -67,6 +68,7 @@ export default function ColonneModeles({
   onSelectionner,
   onNouveau,
   onSupprime,
+  onThemes,
   revision = 0,
 }) {
   const [modeles, setModeles] = useState(null);
@@ -90,6 +92,11 @@ export default function ColonneModeles({
 
     return () => { vivant = false; };
   }, [nature, revision]);
+
+  // Les thèmes de la liste, proposés dans le champ « Thème » du formulaire (12/12/2026).
+  useEffect(() => {
+    if (modeles) onThemes?.(modeles);
+  }, [modeles, onThemes]);
 
   const supprimer = async (id) => {
     try {
@@ -132,8 +139,10 @@ export default function ColonneModeles({
       {modeles?.length === 0 && <p className="modeles__vide">{vide}</p>}
 
       {modeles?.length > 0 && (
-        <ul className="modeles__liste">
-          {modeles.map((m) => (
+        <ListeParTheme
+          modeles={modeles}
+          etiquette="templates"
+          rendre={(m) => (
             <li key={m.id} className={`modeles__item${m.id === selectionId ? ' est-choisi' : ''}`}>
               <button
                 type="button"
@@ -176,8 +185,8 @@ export default function ColonneModeles({
                 )
               )}
             </li>
-          ))}
-        </ul>
+          )}
+        />
       )}
     </aside>
   );

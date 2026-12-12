@@ -8,7 +8,8 @@ export { DELAI_ENREGISTREMENT };
 /** Le brouillon de l'écran « Envoyer » des popups, gardé sur cet appareil (Min's 6589, 11/12/2026). */
 export const CLE_BROUILLON_POPUP = 'mimia-admin-popup-brouillon';
 
-const CHAMPS = ['nom', 'titre', 'texte', 'boutonLibelle', 'boutonLien'];
+// LE THÈME (Min's, 12/12/2026) : regroupe les modèles dans la liste ; enregistré comme les autres champs.
+const CHAMPS = ['nom', 'theme', 'titre', 'texte', 'boutonLibelle', 'boutonLien'];
 
 const identiques = (a, b) => Boolean(a && b) && CHAMPS.every((c) => (a[c] ?? '') === (b[c] ?? ''));
 
@@ -32,6 +33,7 @@ export function manquePourEnregistrer(v) {
 
 const corps = (v) => ({
   nom: v.nom.trim() || v.titre.trim(),
+  theme: (v.theme ?? '').trim(),
   titre: v.titre,
   texte: v.texte,
   boutonLibelle: v.boutonLibelle.trim() || null,
@@ -62,6 +64,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
 
   const depart = useRef(restaurer);
   const [nom, setNom] = useState(depart.current?.nom ?? '');
+  const [theme, setTheme] = useState(depart.current?.theme ?? '');
   const [titre, setTitre] = useState(depart.current?.titre ?? '');
   const [boutonLibelle, setBoutonLibelle] = useState(depart.current?.boutonLibelle ?? '');
   const [boutonLien, setBoutonLien] = useState(depart.current?.boutonLien ?? '');
@@ -79,7 +82,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
 
   const modeleId = modele?.id ?? null;
   const valeurs = useRef(null);
-  valeurs.current = { nom, titre, texte, boutonLibelle, boutonLien };
+  valeurs.current = { nom, theme, titre, texte, boutonLibelle, boutonLien };
 
   const idCourant = useRef(modeleId);
   idCourant.current = modeleId;
@@ -166,7 +169,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
     setEtat('modifie');
     clearTimeout(minuteur.current);
     minuteur.current = setTimeout(enregistrer, DELAI_ENREGISTREMENT);
-  }, [modeleId, nom, titre, texte, boutonLibelle, boutonLien, enregistrer]);
+  }, [modeleId, nom, theme, titre, texte, boutonLibelle, boutonLien, enregistrer]);
 
   // La même pause : tout l'écran, sur cet appareil.
   const cleAutres = JSON.stringify(autres);
@@ -176,7 +179,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
     clearTimeout(minuteurBrouillon.current);
     minuteurBrouillon.current = setTimeout(ecrireBrouillon, DELAI_ENREGISTREMENT);
     return undefined;
-  }, [nom, titre, texte, boutonLibelle, boutonLien, modeleId, cleAutres, ecrireBrouillon]);
+  }, [nom, theme, titre, texte, boutonLibelle, boutonLien, modeleId, cleAutres, ecrireBrouillon]);
 
   // Quitter l'onglet pendant la pause ne perd pas la dernière phrase (ni sur le serveur, ni sur l'appareil).
   useEffect(() => () => {
@@ -195,6 +198,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
   const appliquer = (m) => {
     const v = {
       nom: m.nom ?? '',
+      theme: m.theme ?? '',
       titre: m.titre ?? '',
       texte: m.texte ?? '',
       boutonLibelle: m.boutonLibelle ?? '',
@@ -202,6 +206,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
     };
     dernierEnregistre.current = v;
     setNom(v.nom);
+    setTheme(v.theme);
     setTitre(v.titre);
     setTexte(v.texte);
     setBoutonLibelle(v.boutonLibelle);
@@ -224,6 +229,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
     dernierEnregistre.current = null;
     setModele(null);
     setNom('');
+    setTheme('');
     setTitre('');
     setTexte('');
     setBoutonLibelle('');
@@ -253,6 +259,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
   return {
     ...composition,
     nom, setNom,
+    theme, setTheme,
     titre, setTitre,
     boutonLibelle, setBoutonLibelle,
     boutonLien, setBoutonLien,
@@ -261,7 +268,7 @@ export function useModelePopup({ autres = {}, restaurer = null } = {}) {
     enregistreA,
     brouillonA,
     revision,
-    manque: manquePourEnregistrer({ nom, titre, texte, boutonLibelle, boutonLien }),
+    manque: manquePourEnregistrer({ nom, theme, titre, texte, boutonLibelle, boutonLien }),
     enregistrer,
     selectionner,
     deselectionner,

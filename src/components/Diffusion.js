@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   apercuDiffusion,
   apercuModeleMail,
@@ -12,6 +12,8 @@ import BandeauModele from './BandeauModele';
 import BarreOutilsTexte from './BarreOutilsTexte';
 import BlocPieces from './BlocPieces';
 import ColonneModeles from './ColonneModeles';
+import { ChampTheme } from './ListeParTheme';
+import { THEMES_MAILS, themesConnus } from '../lib/themesModeles';
 import LegendeVariables from './LegendeVariables';
 import PlanificationModele from './PlanificationModele';
 import { AIDE_CASE_PROMOTION } from '../lib/casePromotion';
@@ -84,9 +86,14 @@ export default function Diffusion({ nombreParents }) {
   // l'origine du site admin (un script collé s'y serait exécuté). Voir ApercuCourriel.
   const [apercu, setApercu] = useState(null);
 
+  // Les thèmes proposés dans le champ « Thème » : ceux de la liste de droite + ceux de départ (12/12/2026).
+  const [themes, setThemes] = useState(THEMES_MAILS);
+  const recevoirThemes = useCallback((liste) => setThemes(themesConnus(liste, THEMES_MAILS)), []);
+
   const {
     nom, setNom,
     description, setDescription,
+    theme, setTheme,
     sujet, setSujet,
     titre, setTitre,
     // LE CODE PROMO VIT DANS LE TEMPLATE (05/12/2026) : enregistré avec lui, retrouvé à la réouverture.
@@ -404,6 +411,8 @@ export default function Diffusion({ nombreParents }) {
                 placeholder="À quoi sert ce courriel, en une ou deux phrases."
               />
             </div>
+
+            <ChampTheme id="dif-theme" valeur={theme} onChange={setTheme} themes={themes} />
           </SectionMail>
 
           {/* ② LE COURRIEL — ce que reçoivent les parents. */}
@@ -765,6 +774,7 @@ export default function Diffusion({ nombreParents }) {
         onNouveau={nouveau}
         onSupprime={(id) => { if (modele?.id === id) deselectionner({ sansEnregistrer: true }); }}
         revision={revision}
+        onThemes={recevoirThemes}
       />
 
       {apercu !== null && <ApercuCourriel html={apercu} onFermer={() => setApercu(null)} />}

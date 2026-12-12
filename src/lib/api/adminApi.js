@@ -758,6 +758,8 @@ export const creerModeleMail = (composition) => {
   corps.append('nature', composition.nature ?? 'Diffusion');
   if (composition.nom) corps.append('nom', composition.nom);
   if (composition.description) corps.append('description', composition.description);
+  // Le thème (12/12/2026) : regroupe les templates dans la liste ; vide = « Autres ».
+  if (composition.theme) corps.append('theme', composition.theme);
   // Le code promo choisi (05/12/2026) : enregistré avec le template.
   if (composition.codePromo) corps.append('codePromo', composition.codePromo);
 
