@@ -719,6 +719,14 @@ h1, h2, h3 {
 
 .bloc-profil h2 { font-size: 19px; margin-bottom: 8px; }
 
+/* LES ADRESSES EN COPIE (13/12/2026) : leur carte, juste sous « Mes informations » ; le même composant sert dans la
+   fenêtre du parent de l'admin, sans la carte. */
+.bloc-profil--copie { margin-top: 18px; }
+.adresses-copie__titre { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--encre); }
+.adresses-copie .champ__aide { display: block; margin-bottom: 14px; }
+.adresses-copie .duo { margin-bottom: 4px; }
+.adresses-copie .alert { margin: 8px 0 12px; }
+
 /* Le bloc de suppression, détaché du reste.
    ----------------------------------------
    Marge haute large et liseré rouge : une action irréversible ne se range pas

@@ -8,6 +8,9 @@ export const getProfil = () => httpClient.get('/profil');
 
 export const modifierProfil = (data) => httpClient.put('/profil', data);
 
+// Les adresses en copie (13/12/2026) : 0 à 2, la liste complète (une adresse absente est supprimée).
+export const modifierAdressesCopie = (adresses) => httpClient.put('/profil/adresses-copie', { adresses });
+
 // Le tutoriel ne se relancera plus tout seul pour ce parent (02/11/2026).
 export const marquerTutorielVu = () => httpClient.post('/profil/tutoriel-vu');
 

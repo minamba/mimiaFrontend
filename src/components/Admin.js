@@ -58,6 +58,7 @@ import {
   getDicteeEleve,
   getMesOnglets,
   arreterAbonnementOffert,
+  modifierAdressesCopieParent,
 } from '../lib/api/adminApi';
 import RolesAdmin from './RolesAdmin';
 import CreationEnfantAdmin from './CreationEnfantAdmin';
@@ -1892,9 +1893,28 @@ export default function Admin() {
     setEdition(null);
   };
 
-  const enregistrer = (evenement) => {
+  const enregistrer = async (evenement) => {
     evenement.preventDefault();
-    const { operation, id, ...donnees } = edition;
+    const { operation, id, mailCopie1, mailCopie2, copiesInitiales, ...donnees } = edition;
+
+    // LES ADRESSES EN COPIE D'ABORD (Camara, 13/12/2026), et seulement si elles ont changé : refusées (adresse mal
+    // écrite, celle du compte…), la fenêtre reste ouverte avec le message, et rien d'autre n'est enregistré.
+    if (operation === 'modifierParent') {
+      const copies = [mailCopie1 ?? '', mailCopie2 ?? ''].map((a) => a.trim());
+      if (copies.join('|') !== (copiesInitiales ?? '')) {
+        try {
+          setReinit({ enCours: true, erreur: null });
+          await modifierAdressesCopieParent(id, copies.filter(Boolean));
+          setReinit({ enCours: false, erreur: null });
+        } catch (e) {
+          setReinit({
+            enCours: false,
+            erreur: e?.response?.data?.message ?? 'Les adresses en copie n’ont pas pu être enregistrées.',
+          });
+          return;
+        }
+      }
+    }
 
     if (operation === 'creerParent') {
       creerCompteParent(sansSub(donnees));
@@ -2699,6 +2719,10 @@ export default function Admin() {
                             prenom: p.prenom ?? '',
                             nom: p.nom ?? '',
                             mail: p.mail ?? '',
+                            // Les adresses en copie (13/12/2026) : enregistrées à part, seulement si elles ont changé.
+                            mailCopie1: p.mailCopie1 ?? '',
+                            mailCopie2: p.mailCopie2 ?? '',
+                            copiesInitiales: [p.mailCopie1 ?? '', p.mailCopie2 ?? ''].join('|'),
                             // LA CLÉ DU COMPTE SUR LE SERVEUR D'IDENTITÉ.
                             // L'adresse ne peut pas servir de clé : c'est
                             // justement elle qui peut avoir divergé entre les
@@ -3287,6 +3311,31 @@ export default function Admin() {
                     </p>
                   )}
                 </div>
+
+                {/* LES ADRESSES EN COPIE (Camara, 13/12/2026) : elles reçoivent tous les courriels de l'API envoyés
+                    au compte, jamais la connexion. Vider une case la supprime. */}
+                {edition.operation === 'modifierParent' && (
+                  <div className="duo">
+                    {['mailCopie1', 'mailCopie2'].map((cle, i) => (
+                      <div className="champ" key={cle}>
+                        <label htmlFor={`ed-${cle}`}>Adresse en copie {i + 1}</label>
+                        <input
+                          id={`ed-${cle}`}
+                          type="email"
+                          autoComplete="off"
+                          maxLength={256}
+                          placeholder="facultatif"
+                          value={edition[cle] ?? ''}
+                          onChange={(e) => setEdition({ ...edition, [cle]: e.target.value })}
+                        />
+                      </div>
+                    ))}
+                    <p className="champ__aide" style={{ gridColumn: '1 / -1', marginTop: -6 }}>
+                      Reçoivent tous les courriels envoyés au compte, sauf les liens de connexion et de mot de passe.
+                      Elles ne permettent pas de se connecter. Vider une case supprime l’adresse.
+                    </p>
+                  </div>
+                )}
 
                 {/* LE MOT DE PASSE EST POSÉ ICI — Camara, le 17/09/2026 : « je
                     dois créer aussi le mot de passe… et quand je crée le compte,

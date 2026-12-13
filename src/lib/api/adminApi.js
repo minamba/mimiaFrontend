@@ -197,6 +197,10 @@ export const getHistoriqueHeures = (id) =>
 export const offrirAbonnement = (id, offre) =>
   httpClient.post(`/admin/parents/${id}/abonnement-offert`, offre);
 
+/** Les adresses en copie d'un parent (13/12/2026) : 0 à 2, la liste complète (une adresse absente est supprimée). */
+export const modifierAdressesCopieParent = (id, adresses) =>
+  httpClient.put(`/admin/parents/${id}/adresses-copie`, { adresses });
+
 /** Arrête tout de suite l'abonnement offert d'un parent. */
 export const arreterAbonnementOffert = (id) =>
   httpClient.delete(`/admin/parents/${id}/abonnement-offert`);

@@ -30,7 +30,8 @@ import RetraitEnfant from './RetraitEnfant';
 import SuppressionCompte from './SuppressionCompte';
 import { logout } from '../lib/actions/authActions';
 import { getElevesArchives, restaurerEleve, definirEtablissement } from '../lib/api/elevesApi';
-import { getCourriels, choisirCourriel } from '../lib/api/profilApi';
+import { getCourriels, choisirCourriel, modifierAdressesCopie } from '../lib/api/profilApi';
+import AdressesEnCopie from './AdressesEnCopie';
 import { themeEnregistre, definirTheme } from '../lib/storage/theme';
 import {
   grouperClasses,
@@ -1024,6 +1025,14 @@ export default function MonProfil() {
             saving={saving}
             onEnregistrer={(donnees) => dispatch(enregistrerProfil(donnees))}
           />
+
+          {/* LES ADRESSES EN COPIE (Camara, 13/12/2026), dans une carte à elles juste sous l'identité. */}
+          <div className="bloc-profil bloc-profil--copie">
+            <AdressesEnCopie
+              adresses={parent?.adressesCopie}
+              onEnregistrer={async (adresses) => (await modifierAdressesCopie(adresses)).data?.adressesCopie ?? adresses}
+            />
+          </div>
 
           {/* SOUS « MES INFORMATIONS », ET NON SOUS « MOT DE PASSE ».
               Deux raisons. Supprimer son compte n'est pas une affaire de
