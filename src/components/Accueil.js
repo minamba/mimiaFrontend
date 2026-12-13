@@ -772,7 +772,7 @@ export default function Accueil() {
                 srcSet={`${friseAccompagnementPetite} 760w, ${friseAccompagnement} 1250w`}
                 sizes="min(1250px, 92vw)"
                 width="1250"
-                height="656"
+                height="711"
                 loading="lazy"
                 decoding="async"
                 alt="Le même élève dessiné à cinq âges le long d’une frise : CP, CM2, 6e, 3e, Terminale."
@@ -803,13 +803,14 @@ export default function Accueil() {
                 d'un dessin à l'autre — jusqu'à cinq points d'écart sur la
                 quatrième, soit une cinquantaine de pixels.
 
+                DESSINS DU 13/12/2026 : hero_class2.png (garçon, 1662 × 946) et fille_class.png (fille, 1672 × 941).
                 SI UNE IMAGE CHANGE, SES QUATRE NOMBRES MENTENT. Ils sont à
                 remesurer, et le décalage se voit tout de suite à l'écran. */}
             <ul className="accompagnement__promesses">
-              <li style={{ '--x': '13.27%', '--xm': '12.47%' }}>Cours expliqués</li>
-              <li style={{ '--x': '35.31%', '--xm': '32.81%' }}>Exercices personnalisés</li>
-              <li style={{ '--x': '58.77%', '--xm': '55.20%' }}>Suivi des progrès</li>
-              <li style={{ '--x': '84.64%', '--xm': '79.90%' }}>Aide à tout moment</li>
+              <li style={{ '--x': '14.65%', '--xm': '12.95%' }}>Cours<br className="accompagnement__coupure" /> expliqués</li>
+              <li style={{ '--x': '36.37%', '--xm': '34.60%' }}>Exercices personnalisés</li>
+              <li style={{ '--x': '57.67%', '--xm': '56.91%' }}>Suivi des progrès</li>
+              <li style={{ '--x': '79.81%', '--xm': '80.35%' }}>Aide à tout moment</li>
             </ul>
           </div>
         </section>

@@ -36257,6 +36257,9 @@ body:has(.cookies-voile) { overflow: hidden; }
   line-height: 1.35;
 }
 
+/* Le retour à la ligne de « Cours / expliqués » ne sert que sur téléphone (voir plus bas). */
+.accompagnement__coupure { display: none; }
+
 .accompagnement__promesses li {
   position: absolute;
   top: 0;
@@ -36289,7 +36292,8 @@ body:has(.cookies-voile) { overflow: hidden; }
     margin-inline: calc(-1 * var(--gouttiere));
   }
 
-  /* L'AUTRE DESSIN N'A PAS LE MÊME FORMAT — 1672 × 941 contre 1556 × 816.
+  /* Depuis le 13/12/2026 : garçon 1662 × 946 (hero_class2), fille 1672 × 941 — la balise décrit le garçon.
+     (Avant : 1672 × 941 contre 1556 × 816.)
      Les attributs `width` et `height` de la balise décrivent le premier ;
      sans cette ligne, le navigateur réserverait la mauvaise hauteur et la
      page sauterait au moment où l'image de téléphone arrive. `<picture>` ne
@@ -36299,6 +36303,11 @@ body:has(.cookies-voile) { overflow: hidden; }
 
   /* Les positions mesurées sur l'autre dessin (voir `Accueil.js`). */
   .accompagnement__promesses li { left: var(--xm); }
+
+  /* « COURS / EXPLIQUÉS » SUR DEUX LIGNES, COMME LES TROIS AUTRES (Camara, 13/12/2026 : « à gauche le texte est
+     collé »). Seul sur une ligne, il s'étalait jusqu'au bord gauche. Décaler l'image avait été essayé le même jour :
+     la flèche finissait collée à droite. Le dessin reste centré, c'est le libellé qui se replie. */
+  .accompagnement__coupure { display: inline; }
 
   /* Et son pronom. Les deux sont dans le document ; un seul se montre. */
   .accompagnement__pronom--bureau { display: none; }
