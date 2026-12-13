@@ -1,3 +1,4 @@
+import { trouverModele } from '../testUtils/deplierThemes';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Diffusion from '../components/Diffusion';
 import MessageParent from '../components/MessageParent';
@@ -58,7 +59,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 const choisirRentree = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /^Rentrée/ }));
+  fireEvent.click(await trouverModele(/^Rentrée/));
   await screen.findByText('Vous avez choisi un template');
 };
 
@@ -207,7 +208,7 @@ test('un nouveau template reçoit son nom et sa description dès sa création', 
 
 test('« Écrire à un parent » a aussi le nom et la description du template', async () => {
   render(<MessageParent parents={[]} />);
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
 
   expect(screen.getByLabelText('Nom du template')).toBeInTheDocument();
   expect(screen.getByLabelText('Description')).toBeInTheDocument();
@@ -259,7 +260,7 @@ test('« Nouveau message » dans la liste Automatique crée un courriel automati
   render(<Diffusion nombreParents={3} />);
 
   fireEvent.click(await screen.findByRole('tab', { name: 'Automatique' }));
-  await screen.findByRole('button', { name: /^Relance/ });
+  await trouverModele(/^Relance/);
 
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau message' }));
 
@@ -281,7 +282,7 @@ test('seuls les courriels non reliés à un envoi se suppriment', async () => {
   render(<Diffusion nombreParents={3} />);
 
   fireEvent.click(await screen.findByRole('tab', { name: 'Automatique' }));
-  await screen.findByRole('button', { name: /^Relance/ });
+  await trouverModele(/^Relance/);
 
   expect(screen.getByRole('button', { name: 'Supprimer le template Relance' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Supprimer le template Bilans aux parents' })).not.toBeInTheDocument();
@@ -293,7 +294,7 @@ test('la diffusion propose les deux listes, « Écrire à un parent » seulement
   unmount();
 
   render(<MessageParent parents={[]} />);
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
   expect(screen.queryByRole('tab', { name: 'Automatique' })).not.toBeInTheDocument();
 });
 
@@ -307,7 +308,7 @@ test('message de diffusion : à TOUS les parents par défaut, le nombre sur le b
   render(<Diffusion nombreParents={5} />);
 
   // Rien en haut de l'écran : ni cadre « offres », ni interdit. La case existe, décochée.
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
   expect(screen.queryByText(/Réservé aux offres/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Aucune offre, promotion ou incitation commerciale/)).not.toBeInTheDocument();
   expect(casePromotion()).not.toBeChecked();
@@ -441,7 +442,7 @@ test('écrire à un parent avec un template : correspondance par défaut, promot
 test('écrire à un parent : {{lien_desinscription}} sans la case ne bloque plus, et part par un template', async () => {
   api.envoyerModeleParent.mockResolvedValue({ data: {} });
   render(<MessageParent parents={[]} />);
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
 
   ecrire('Adresse e-mail du destinataire', 'parent@exemple.test');
   ecrire('Objet du message', 'Black Friday');
@@ -499,7 +500,7 @@ test('l’autoremplissage de Chrome ne pose plus l’adresse dans l’objet ; ta
 test('écrire à un parent : la case « HTML complet » change le champ et l’envoi passe par un template', async () => {
   api.envoyerModeleParent.mockResolvedValue({ data: {} });
   render(<MessageParent parents={[]} />);
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
 
   ecrire('Adresse e-mail du destinataire', 'parent@exemple.test');
   ecrire('Objet du message', 'Noël');
@@ -526,7 +527,7 @@ test('écrire à un parent : l’aperçu sans template transmet le code promo ch
   ] } });
   api.apercuDiffusion.mockResolvedValue({ data: '<html></html>' });
   render(<MessageParent parents={[]} />);
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
 
   ecrire('Objet du message', 'Test');
   fireEvent.click(screen.getByRole('checkbox', { name: 'HTML complet' }));

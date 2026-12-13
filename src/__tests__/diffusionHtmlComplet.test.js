@@ -1,3 +1,4 @@
+import { trouverModele } from '../testUtils/deplierThemes';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Diffusion from '../components/Diffusion';
 import * as api from '../lib/api/adminApi';
@@ -51,7 +52,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 const choisir = async (nom) => {
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${nom}`) }));
+  fireEvent.click(await trouverModele(new RegExp(`^${nom}`)));
   await screen.findByText('Vous avez choisi un template');
 };
 

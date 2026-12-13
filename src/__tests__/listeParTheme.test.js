@@ -58,19 +58,35 @@ describe('themesModeles : complément 7066 (thème par l’API)', () => {
 describe('ListeParTheme', () => {
   const rendre = (m) => <li key={m.id}>{m.nom}</li>;
 
+  test('7200 : tous les thèmes PLIÉS à l’ouverture (en-tête, flèche ▸, nombre ; aucun modèle visible)', () => {
+    render(<ListeParTheme modeles={MODELES} rendre={rendre} />);
+    const entetes = screen.getAllByRole('button', { expanded: false });
+    expect(entetes).toHaveLength(4);
+    entetes.forEach((b) => expect(b).toHaveTextContent('▸'));
+    expect(screen.getByRole('button', { name: /Avis\s*2/ })).toBeInTheDocument();
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+  });
+
   test('en-têtes repliables avec le nombre ; filtre à la frappe ; croix ; aucun résultat', () => {
     render(<ListeParTheme modeles={MODELES} rendre={rendre} />);
 
+    // Clic : ce seul thème se déplie (▾) ; les autres restent pliés ; re-clic : il se replie.
     const avis = screen.getByRole('button', { name: /Avis\s*2/ });
+    expect(avis).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(avis);
     expect(avis).toHaveAttribute('aria-expanded', 'true');
+    expect(avis).toHaveTextContent('▾');
+    expect(screen.getByText('Relance avis')).toBeInTheDocument();
+    expect(screen.queryByText('Relance essai')).toBeNull();
+    expect(screen.getByRole('button', { name: /Essai/ })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(avis);
     expect(avis).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Relance avis')).toBeNull();
-    expect(screen.getByText('Nouveau sans thème')).toBeInTheDocument();
+    expect(screen.queryByText('Nouveau sans thème')).toBeNull();
 
     const filtre = screen.getByPlaceholderText('Filtrer…');
     fireEvent.change(filtre, { target: { value: 'été' } });
-    // Pendant le filtre : groupes vides disparus, groupe restant ouvert même s'il était replié.
+    // Pendant le filtre : groupes vides disparus, groupe restant ouvert même s'il était plié.
     expect(screen.getByText('Relance avis')).toBeInTheDocument();
     expect(screen.queryByText('Nouveau sans thème')).toBeNull();
     expect(screen.queryByRole('button', { name: /Autres/ })).toBeNull();
@@ -78,9 +94,11 @@ describe('ListeParTheme', () => {
     fireEvent.change(filtre, { target: { value: 'introuvable' } });
     expect(screen.getByText('Aucun modèle ne correspond')).toBeInTheDocument();
 
+    // Filtre vidé : retour à l'état plié.
     fireEvent.click(screen.getByRole('button', { name: 'Vider le filtre' }));
     expect(filtre).toHaveValue('');
-    expect(screen.getByText('Nouveau sans thème')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { expanded: false })).toHaveLength(4);
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 });
 
@@ -93,8 +111,10 @@ describe('ColonneModeles (Templates)', () => {
       <ColonneModeles nature="Diffusion" natureFixe onSelectionner={onSelectionner} onNouveau={() => {}} onThemes={onThemes} />,
     );
 
-    await waitFor(() => expect(screen.getByText('Demande d’avis')).toBeInTheDocument());
-    const groupe = screen.getByRole('region', { name: 'Avis (2)' });
+    const groupe = await screen.findByRole('region', { name: 'Avis (2)' });
+    // 7200 : plié à l'ouverture ; on déplie les thèmes pour choisir et compter les suppressions.
+    expect(screen.queryByText('Demande d’avis')).toBeNull();
+    screen.getAllByRole('button', { expanded: false }).forEach((b) => fireEvent.click(b));
     expect(within(groupe).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByRole('region', { name: `${AUTRES} (1)` })).toBeInTheDocument();
 

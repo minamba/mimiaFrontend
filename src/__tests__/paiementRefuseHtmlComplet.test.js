@@ -1,3 +1,4 @@
+import { trouverModele } from '../testUtils/deplierThemes';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import Diffusion from '../components/Diffusion';
 import * as api from '../lib/api/adminApi';
@@ -38,7 +39,7 @@ afterEach(() => jest.useRealTimers());
 const ouvrir = async (nom) => {
   render(<Diffusion nombreParents={3} />);
   fireEvent.click(await screen.findByRole('tab', { name: 'Automatique' }));
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${nom}`) }));
+  fireEvent.click(await trouverModele(new RegExp(`^${nom}`)));
   await screen.findByLabelText('Objet du message');
 };
 

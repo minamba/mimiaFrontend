@@ -1,3 +1,4 @@
+import { trouverModele } from '../testUtils/deplierThemes';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Diffusion from '../components/Diffusion';
 import MessageParent from '../components/MessageParent';
@@ -54,7 +55,7 @@ test('les variables du code promo sont reconnues comme par le serveur', () => {
 
 test('sans code l’envoi est bloqué ; avec code, l’aperçu et l’envoi le transmettent', async () => {
   render(<Diffusion nombreParents={3} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^Offre Noël/ }));
+  fireEvent.click(await trouverModele(/^Offre Noël/));
   await screen.findByText('Vous avez choisi un template');
 
   expect(screen.getByRole('alert')).toHaveTextContent('choisissez un code actif');
@@ -101,7 +102,7 @@ test('le drapeau est allumé', () => {
 
 test('diffusion : choisir un code coche « Promotion » ; l’admin peut la décocher', async () => {
   render(<Diffusion nombreParents={3} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^Offre Noël/ }));
+  fireEvent.click(await trouverModele(/^Offre Noël/));
   await screen.findByText('Vous avez choisi un template');
   await screen.findByText(/^NOEL20 — /);
 

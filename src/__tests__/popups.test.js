@@ -12,6 +12,12 @@ import {
 import { sessionEleve } from '../lib/storage/sessionEleve';
 import { CLE_VUE_PARENT } from '../lib/storage/vueParent';
 
+/** 7202 : les thèmes sont pliés par défaut → déplier le thème avant de choisir le modèle. */
+async function choisirModele(nom) {
+  fireEvent.click(await screen.findByRole('button', { name: /Autres/, expanded: false }));
+  fireEvent.click(screen.getByRole('button', { name: nom }));
+}
+
 jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
 let mockChemin = '/eleves';
 jest.mock('react-router-dom', () => ({
@@ -285,10 +291,22 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
     expect(screen.getByRole('button', { name: 'Envoyer' })).toBeEnabled();
   });
 
+  test('F24 (Min’s 7202) : thèmes des modèles PLIÉS à l’ouverture ; clic = déplie, re-clic = replie', async () => {
+    render(<PopupsAdmin parents={PARENTS} />);
+    const entete = await screen.findByRole('button', { name: /Autres/, expanded: false });
+    expect(entete).toHaveTextContent('▸');
+    expect(screen.queryByRole('button', { name: /Noël/ })).toBeNull();
+    fireEvent.click(entete);
+    expect(entete).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Noël/ })).toBeInTheDocument();
+    fireEvent.click(entete);
+    expect(screen.queryByRole('button', { name: /Noël/ })).toBeNull();
+  });
+
   test('F9 un modèle choisi remplit les champs ; une modification s’enregistre toute seule (pause de 800 ms), indicateur « Enregistré »', async () => {
     modifierModelePopup.mockImplementation((id, corps) => Promise.resolve({ data: { id, ...corps, modifieLe: '2026-12-11T19:30:00Z' } }));
     render(<PopupsAdmin parents={PARENTS} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await choisirModele(/Noël/);
     await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
     expect(screen.getByLabelText('Texte de la popup')).toHaveValue('Bonjour {{prenom}}');
     expect(screen.getByText('Vous avez choisi un template')).toBeInTheDocument();
@@ -305,7 +323,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
 
   test('F10 incomplet (libellé sans lien) : rien n’est envoyé au serveur, l’écran dit ce qui manque', async () => {
     render(<PopupsAdmin parents={PARENTS} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await choisirModele(/Noël/);
     await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
     fireEvent.change(screen.getByLabelText('Bouton (facultatif) : libellé'), { target: { value: 'Voir' } });
     expect(await screen.findByText('Pas encore enregistré : il manque le lien du bouton.')).toBeInTheDocument();
@@ -335,7 +353,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
   test('F12 « Nouvelle popup » vide les champs ; « Enregistrer comme modèle » crée le modèle et le choisit', async () => {
     creerModelePopup.mockImplementation((corps) => Promise.resolve({ data: { id: 41, ...corps, modifieLe: '2026-12-11T19:00:00Z' } }));
     render(<PopupsAdmin parents={PARENTS} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await choisirModele(/Noël/);
     await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
     fireEvent.click(screen.getByRole('button', { name: 'Nouvelle popup' }));
     await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue(''));
@@ -374,7 +392,7 @@ describe('PopupsAdmin — écran « Envoyer » comme les mails (Min’s 6589)', 
 
   test('F16 « Tous les parents (sans les enfants) » (Min’s 6640) : cible « parents », aucun parent ni enfant à choisir, confirmation claire, gardée au brouillon', async () => {
     const { unmount } = render(<PopupsAdmin parents={PARENTS} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Noël/ }));
+    await choisirModele(/Noël/);
     await waitFor(() => expect(screen.getByLabelText('Titre de la popup')).toHaveValue('Joyeux Noël'));
     fireEvent.click(screen.getByLabelText('Tous les parents (sans les enfants)'));
     expect(screen.queryByLabelText('Chercher un parent')).not.toBeInTheDocument(); // pas de parent ni d'enfants à cocher

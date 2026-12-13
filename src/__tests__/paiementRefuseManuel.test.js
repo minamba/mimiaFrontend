@@ -1,3 +1,4 @@
+import { trouverModele } from '../testUtils/deplierThemes';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MessageParent from '../components/MessageParent';
 import * as api from '../lib/api/adminApi';
@@ -27,7 +28,7 @@ beforeEach(() => {
 });
 
 const choisir = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /^Paiement refusé/ }));
+  fireEvent.click(await trouverModele(/^Paiement refusé/));
   await screen.findByText('Vous avez choisi un template');
 };
 

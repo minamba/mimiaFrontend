@@ -8,6 +8,10 @@ import { filtrer, grouper } from '../lib/themesModeles';
  * Le champ « Filtrer… » agit à la frappe (Nom + Description, ou les `champs` donnés), sans tenir compte des
  * majuscules ni des accents ; la croix le vide. Les groupes sont repliables (titre + nombre) ; pendant un filtre,
  * les groupes vides disparaissent et ceux qui restent sont ouverts.
+ *
+ * Min's, 13/12/2026 (7200, 7202) : TOUS les thèmes sont PLIÉS par défaut (Mails diffusion, automatiques, Popups).
+ * Un clic sur l'en-tête déplie / replie ce seul thème ; filtre vidé = retour à l'état d'avant le filtre (plié).
+ * Rien n'est mémorisé d'une ouverture de page à l'autre (aucun stockage, comme avant).
  */
 export default function ListeParTheme({
   modeles,
@@ -17,12 +21,12 @@ export default function ListeParTheme({
   etiquette = 'modèles',
 }) {
   const [saisie, setSaisie] = useState('');
-  const [replies, setReplies] = useState(() => new Set());
+  const [ouverts, setOuverts] = useState(() => new Set());
 
   const filtre = saisie.trim() !== '';
   const groupes = grouper(filtrer(modeles, saisie, champs));
 
-  const basculer = (theme) => setReplies((avant) => {
+  const basculer = (theme) => setOuverts((avant) => {
     const apres = new Set(avant);
     if (apres.has(theme)) apres.delete(theme); else apres.add(theme);
     return apres;
@@ -56,7 +60,7 @@ export default function ListeParTheme({
 
       <div className="liste-themes__groupes">
         {groupes.map(({ theme, modeles: duGroupe }) => {
-          const ouvert = filtre || !replies.has(theme);
+          const ouvert = filtre || ouverts.has(theme);
           return (
             <section key={theme} className="liste-themes__groupe" aria-label={`${theme} (${duGroupe.length})`}>
               <button
