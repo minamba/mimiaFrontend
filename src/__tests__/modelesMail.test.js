@@ -344,7 +344,7 @@ test('diffusion : avertissement « déjà reçu », exclusion en un clic transmi
     { parentId: 96, mail: 'p96@famille.fr', prenom: null, modeleRecuLe: null, dernierMailLe: '2026-12-13T08:30:00' },
   ] } });
   render(<Diffusion nombreParents={5} />);
-  await screen.findByRole('button', { name: /^Rentrée/ });
+  await trouverModele(/^Rentrée/);
   ecrire('Objet du message', 'Plus vous parrainez, moins vous payez');
   ecrire('Message', 'Bonjour {{prenom}}');
 
