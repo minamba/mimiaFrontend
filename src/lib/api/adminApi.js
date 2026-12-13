@@ -726,6 +726,20 @@ export const getGroupesDiffusion = (mode = undefined) =>
   httpClient.get('/admin/diffusion/groupes', { params: mode ? { mode } : undefined });
 
 /**
+ * « DÉJÀ REÇU CE MODÈLE » / « UN MAIL LUI EST DÉJÀ PARTI AUJOURD'HUI » (Min's, 13/12/2026, oui 7231 point 6) : les
+ * destinataires concernés avant l'envoi. Avec `destinataire` : cette seule adresse ; sinon ceux de la diffusion (mode et
+ * groupes). Rend `{ parents: [{ parentId, mail, prenom, modeleRecuLe, dernierMailLe, dernierMailSujet }] }`.
+ */
+export const getDejaServis = ({ sujet, destinataire = undefined, mode = undefined, groupes = [] } = {}) => {
+  const params = {};
+  if (sujet) params.sujet = sujet;
+  if (destinataire) params.destinataire = destinataire;
+  if (mode) params.mode = mode;
+  if (groupes.length > 0) params.segments = groupes.join(',');
+  return httpClient.get('/admin/diffusion/deja-servis', { params });
+};
+
+/**
  * Envoie un message personnalisé à UN parent, dans la même mise en page que
  * la diffusion. Contrairement à `diffuserModeleMail`, l'envoi tient dans le
  * temps d'une requête : pas de suivi d'avancement à interroger après coup.
@@ -812,10 +826,12 @@ export const apercuModeleMail = (id, {
  * Sans mode (20/11/2026) : le « Message de diffusion », une information à TOUS les parents joignables. `mode: 'offres'`
  * (case « Promotion » cochée) : seulement aux parents qui ont accepté les offres, avec un lien pour se désinscrire.
  */
-export const diffuserModeleMail = (id, { mode = undefined, groupes = [], codePromo = undefined } = {}) => {
+export const diffuserModeleMail = (id, { mode = undefined, groupes = [], codePromo = undefined, exclus = [] } = {}) => {
   const params = {};
   if (mode) params.mode = mode;
   if (groupes.length > 0) params.segments = groupes.join(',');
+  // LES PARENTS EXCLUS EN UN CLIC (13/12/2026, oui 7231 point 6) : « déjà reçu ce modèle » / « déjà un mail aujourd'hui ».
+  if (exclus.length > 0) params.exclus = exclus.join(',');
   // Le code promo Stripe (05/12/2026) : vérifié par le serveur avant le départ, le même pour tous les parents.
   if (codePromo && codePromo.trim()) params.codePromo = codePromo.trim();
   return httpClient.post(`/admin/modeles-mail/${id}/diffusion`, null, { params });

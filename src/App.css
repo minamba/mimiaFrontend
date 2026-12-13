@@ -47416,3 +47416,17 @@ body:has(.offre-bandeau) { --decalage-offre: 68px; }
   font-size: 11.5px;
   font-weight: 600;
 }
+
+/* LES DESTINATAIRES DÉJÀ SERVIS (Min's, 13/12/2026, oui 7231 point 6) : avertissement, exclusion en un clic. */
+.avertissements-envoi {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #f5a623 14%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.avertissements-envoi__titre { margin: 0 0 6px; }
+.avertissements-envoi__liste { margin: 0; padding-left: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+.avertissements-envoi__liste li { padding: 3px 0; overflow-wrap: anywhere; }
+.avertissements-envoi__exclure { font-size: 12px; white-space: nowrap; }

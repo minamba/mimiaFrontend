@@ -335,6 +335,32 @@ test('message de diffusion : à TOUS les parents par défaut, le nombre sur le b
   await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9, { mode: undefined, groupes: [] }));
 });
 
+// MAILS PERTINENTS (Min's, 13/12/2026, oui 7231 point 6) : à la confirmation, les parents qui ont déjà reçu ce modèle ou
+// un mail aujourd'hui sont signalés ; un clic les exclut, le nombre du bouton baisse et l'envoi les écarte. Rien n'est bloqué.
+test('diffusion : avertissement « déjà reçu », exclusion en un clic transmise à l’envoi', async () => {
+  api.getDestinatairesDiffusion.mockResolvedValue({ data: { nombre: 5 } });
+  api.getDejaServis.mockResolvedValue({ data: { parents: [
+    { parentId: 60, mail: 'p60@famille.fr', prenom: 'Sam', modeleRecuLe: '2026-12-06T09:00:00', dernierMailLe: null },
+    { parentId: 96, mail: 'p96@famille.fr', prenom: null, modeleRecuLe: null, dernierMailLe: '2026-12-13T08:30:00' },
+  ] } });
+  render(<Diffusion nombreParents={5} />);
+  await screen.findByRole('button', { name: /^Rentrée/ });
+  ecrire('Objet du message', 'Plus vous parrainez, moins vous payez');
+  ecrire('Message', 'Bonjour {{prenom}}');
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer à tous les parents (5)' }));
+  expect(await screen.findByText(/2 destinataire\(s\) ont déjà reçu ce modèle ou un mail aujourd’hui/)).toBeInTheDocument();
+  expect(api.getDejaServis).toHaveBeenCalledWith({ sujet: 'Plus vous parrainez, moins vous payez', mode: undefined, groupes: [] });
+  expect(screen.getByText(/déjà reçu ce modèle le 06\/12/)).toBeInTheDocument();
+  // Sans exclusion, le bouton reste à 5 : pas de blocage.
+  expect(screen.getByRole('button', { name: /Confirmer l’envoi à 5 parent/ })).toBeEnabled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Exclure ces 2 parent(s)' }));
+  const confirmer = await screen.findByRole('button', { name: /Confirmer l’envoi à 3 parent/ });
+  fireEvent.click(confirmer);
+  await waitFor(() => expect(api.diffuserModeleMail).toHaveBeenCalledWith(9, { mode: undefined, groupes: [], exclus: [60, 96] }));
+});
+
 test('message de diffusion : les courriels automatiques restent ici', async () => {
   render(<Diffusion nombreParents={3} />);
   expect(await screen.findByRole('tab', { name: 'Automatique' })).toBeInTheDocument();

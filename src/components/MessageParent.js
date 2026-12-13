@@ -6,6 +6,7 @@ import {
   envoyerModeleParent,
   enregistrerBrouillon,
   getBrouillonLibre,
+  getDejaServis,
   getPieceBrouillon,
   remplacerPiecesBrouillon,
   supprimerMessages,
@@ -27,6 +28,7 @@ import {
   AIDE_CODE_PROMO, PROMOTION_AVEC_CODE, emploieCodePromo, libelleCodePromo, siCodePromo, useCodesPromoActifs,
 } from '../lib/codePromo';
 import SectionMail from './SectionMail';
+import AvertissementsEnvoi from './AvertissementsEnvoi';
 
 const REGEX_MAIL = /^\S+@\S+\.\S+$/;
 
@@ -111,6 +113,8 @@ export default function MessageParent({
   const [recherche, setRecherche] = useState('');
   const [listeOuverte, setListeOuverte] = useState(false);
   const [destinataire, setDestinataire] = useState(destinataireInitial ?? '');
+  // LES AVERTISSEMENTS AVANT L'ENVOI (Min's, 13/12/2026, oui 7231 point 6) : lus pour l'adresse et l'objet saisis.
+  const [dejaServi, setDejaServi] = useState([]);
   // LES COPIES ET COPIES CACHÉES (19/10/2026) — « comme sur Gmail » : un clic
   // sur « Cc » ou « Cci » ouvre leur champ.
   const [copies, setCopies] = useState([]);
@@ -140,6 +144,22 @@ export default function MessageParent({
     modele, etat: etatModele, enregistreA, revision, erreurPiece,
     enregistrer, selectionner, deselectionner, creer, ajouterPieces, retirerPiece,
   } = useModeleMail();
+
+  // Relu 0,6 s après la dernière frappe, seulement pour une adresse complète et un objet non vide.
+  useEffect(() => {
+    const adresse = destinataire.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adresse) || !sujet.trim()) {
+      setDejaServi([]);
+      return undefined;
+    }
+    let vivant = true;
+    const minuterie = setTimeout(() => {
+      Promise.resolve(getDejaServis({ sujet: sujet.trim(), destinataire: adresse }))
+        .then(({ data } = {}) => { if (vivant) setDejaServi(Array.isArray(data?.parents) ? data.parents : []); })
+        .catch(() => { if (vivant) setDejaServi([]); });
+    }, 600);
+    return () => { vivant = false; clearTimeout(minuterie); };
+  }, [destinataire, sujet]);
 
   const [confirme, setConfirme] = useState(false);
 
@@ -575,6 +595,15 @@ export default function MessageParent({
               Remplie automatiquement en choisissant une ligne ci-dessus, ou à taper
               directement.
             </span>
+            {/* « DÉJÀ REÇU CE MODÈLE » / « DÉJÀ UN MAIL AUJOURD'HUI » (13/12/2026, oui 7231 point 6) : exclusion en un clic. */}
+            {dejaServi.length > 0 && (
+              <>
+                <AvertissementsEnvoi parents={dejaServi} exclus={new Set()} />
+                <button type="button" className="btn btn--compact btn--fantome" onClick={() => setDestinataire('')}>
+                  Ne pas lui envoyer
+                </button>
+              </>
+            )}
           </div>
 
           {/* CC ET CCI, COMME SUR GMAIL (19/10/2026) : ouverts depuis le champ du destinataire. */}

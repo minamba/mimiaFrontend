@@ -5,8 +5,10 @@ import {
   diffuserModeleMail,
   getDestinatairesDiffusion,
   getEtatDiffusion,
+  getDejaServis,
   getGroupesDiffusion,
 } from '../lib/api/adminApi';
+import AvertissementsEnvoi from './AvertissementsEnvoi';
 import { useModeleMail } from '../lib/hooks/useModeleMail';
 import BandeauModele from './BandeauModele';
 import BarreOutilsTexte from './BarreOutilsTexte';
@@ -26,7 +28,9 @@ import CarteExpediteur from './CarteExpediteur';
 import SectionMail from './SectionMail';
 
 /** Les courriels automatiques qui acceptent le HTML complet (composés par le serveur, `{{…}}` remplis). */
-const CODES_HTML_AUTOMATIQUE = ['PRELEVEMENT_REFUSE', 'ESSAI_NON_COMMENCE', 'ESSAI_NON_COMMENCE_SANS_ENFANT', 'AVIS_CADEAU', 'AVIS_DEMANDE_1H'];
+const CODES_HTML_AUTOMATIQUE = ['PRELEVEMENT_REFUSE', 'ESSAI_NON_COMMENCE', 'ESSAI_NON_COMMENCE_SANS_ENFANT', 'AVIS_CADEAU', 'AVIS_DEMANDE_1H',
+  // L'ACCUEIL DU NOUVEAU PARENT (13/12/2026, oui 7231) : le HTML de Slimane, collé ici.
+  'BIENVENUE_SANS_ENFANT', 'BIENVENUE_AVEC_ENFANT'];
 
 /**
  * Écrire à tous les parents — et régler les courriels automatiques.
@@ -130,6 +134,31 @@ export default function Diffusion({ nombreParents }) {
     return () => { vivant = false; };
   }, [confirme, promotion, groupesCoches]);
 
+  // « DÉJÀ REÇU CE MODÈLE » / « DÉJÀ UN MAIL AUJOURD'HUI » (Min's, 13/12/2026, oui 7231 point 6) : lus à la confirmation,
+  // sur les mêmes destinataires que l'envoi. L'admin exclut en un clic ; rien n'est bloqué.
+  const [dejaServis, setDejaServis] = useState(null);
+  const [exclus, setExclus] = useState(() => new Set());
+
+  useEffect(() => {
+    let vivant = true;
+    setDejaServis(null);
+    setExclus(new Set());
+    if (!confirme) return undefined;
+    // Promise.resolve : une API simulée (tests) peut ne rien rendre ; l'avertissement est alors simplement vide.
+    Promise.resolve(getDejaServis({ sujet, mode: promotion ? 'offres' : undefined, groupes: groupesCoches }))
+      .then(({ data } = {}) => { if (vivant) setDejaServis(Array.isArray(data?.parents) ? data.parents : []); })
+      .catch(() => { if (vivant) setDejaServis([]); });
+
+    return () => { vivant = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirme, promotion, groupesCoches]);
+
+  const basculerExclu = (id) => setExclus((avant) => {
+    const suite = new Set(avant);
+    if (suite.has(id)) suite.delete(id); else suite.add(id);
+    return suite;
+  });
+
   // Le décompte de chaque groupe, relu quand la case « Promotion » change.
   useEffect(() => {
     let vivant = true;
@@ -147,7 +176,7 @@ export default function Diffusion({ nombreParents }) {
 
   const ciblee = groupesCoches.length > 0;
 
-  const nombreDestinataires = typeof destinataires === 'number' ? destinataires : null;
+  const nombreDestinataires = typeof destinataires === 'number' ? Math.max(0, destinataires - exclus.size) : null;
   const libelleDestinataires = nombreDestinataires === null ? '…' : nombreDestinataires;
 
   // LE NOMBRE SUR LE BOUTON (confirmé par Min's, 20/11/2026, 05 h 06).
@@ -281,7 +310,10 @@ export default function Diffusion({ nombreParents }) {
       if (id) await enregistrer();
       else id = await creer();
 
-      await diffuserModeleMail(id, { mode: promotion ? 'offres' : undefined, groupes: groupesCoches, ...siCodePromo(codePromo) });
+      await diffuserModeleMail(id, {
+        mode: promotion ? 'offres' : undefined, groupes: groupesCoches, ...siCodePromo(codePromo),
+        ...(exclus.size > 0 ? { exclus: [...exclus] } : {}),
+      });
       setConfirme(false);
       setPromotion(false);
       setGroupesCoches([]);
@@ -690,6 +722,12 @@ export default function Diffusion({ nombreParents }) {
                 <strong>Un envoi ne s’annule pas.</strong>{' '}
                 Avez-vous relu l’aperçu ?
               </p>
+              <AvertissementsEnvoi
+                parents={dejaServis}
+                exclus={exclus}
+                onBasculer={basculerExclu}
+                onExclureTous={(ids) => setExclus(new Set(ids))}
+              />
             </div>
           )}
 
