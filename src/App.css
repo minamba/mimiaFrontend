@@ -46479,14 +46479,18 @@ html:has(
     z-index: -1;
     width: 100%;
     height: calc(100vw * 0.4705);
-    /* classique8.png depuis le 11/12/2026 (après classique5, 6 et 7), converti en saisons/classique_bg.webp ; 1828 × 860, plus panoramique.
+    /* classique8.png depuis le 11/12/2026 (après classique5, 6 et 7), converti en webp ; 1828 × 860, plus panoramique.
+       L'IMAGE EST DANS public/fonds/classique8.webp (13/12/2026) et son adresse vient de la variable --fond-classique
+       posée dans public/index.html : index.html la précharge dès la 1re ligne, sans attendre main.js (fond 2-3 s en
+       retard à cache vide, arrivée depuis YouTube). Une url('/…') écrite ici serait refusée par le build (CRA 5).
+       Nouvelle image = NOUVEAU NOM de fichier (classique9.webp…) changé aux deux endroits de index.html.
        classique4.png (03/12/2026, après classique2 et 3) : les deux élèves passent derrière le titre ; le bas de l'affiche est assombri en
        douceur pour que le texte posé dessus se lise, le haut (visages, académie) reste éclatant. */
     /* Un voile uni léger sur toute l'affiche — Camara, le 06/12/2026 : « assombris un tout petit peu le fond du héros ». */
     background:
       linear-gradient(180deg, transparent 42%, rgba(4, 12, 48, 0.55) 62%, rgba(4, 12, 48, 0.7) 100%),
       linear-gradient(rgba(4, 12, 48, 0.16), rgba(4, 12, 48, 0.16)),
-      url('./assets/saisons/classique_bg.webp') center top / 100% auto no-repeat;
+      var(--fond-classique) center top / 100% auto no-repeat;
     -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 75%, transparent 100%);
     pointer-events: none;
@@ -46511,7 +46515,7 @@ html:has(
     height: calc(52px + 100vw * 0.4705 + var(--decalage-offre, 0px));
     background:
       linear-gradient(rgba(4, 12, 48, 0.16), rgba(4, 12, 48, 0.16)) center calc(52px + var(--decalage-offre, 0px)) / 100% calc(100vw * 0.4705) no-repeat,
-      url('./assets/saisons/classique_bg.webp') center calc(52px + var(--decalage-offre, 0px)) / 100% auto no-repeat;
+      var(--fond-classique) center calc(52px + var(--decalage-offre, 0px)) / 100% auto no-repeat;
     -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
     pointer-events: none;

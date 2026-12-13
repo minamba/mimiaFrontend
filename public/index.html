@@ -34,6 +34,28 @@
           }
         }
         document.documentElement.setAttribute('data-theme', theme);
+
+        // LE FOND DU THÈME CLASSIQUE, DEMANDÉ TOUT DE SUITE (Min's, 13/12/2026 :
+        // « en arrivant depuis YouTube, le fond apparaît 2-3 s après la page »).
+        // Sans ceci, le navigateur ne découvre l'image qu'en lisant main.css et
+        // en voyant l'accueil rendu par React, donc après main.js (~3 Mo) : à
+        // cache vide, elle arrivait en dernier. Même fichier, même adresse que
+        // dans App.css (public/fonds/), donc un seul téléchargement.
+        // Seulement sur l'accueil, et seulement quand le thème classique est
+        // possible : Blue Sky sans saison, ou première visite (rien en mémoire,
+        // le réglage du serveur n'est pas encore connu).
+        try {
+          var styleConnu = window.localStorage.getItem('mimia_style') !== null;
+          var classique = blueSky && !document.documentElement.hasAttribute('data-saison');
+          if (window.location.pathname === '/' && (classique || !styleConnu)) {
+            var lien = document.createElement('link');
+            lien.rel = 'preload';
+            lien.as = 'image';
+            lien.href = '/fonds/classique8.webp';
+            lien.setAttribute('fetchpriority', 'high');
+            document.head.appendChild(lien);
+          }
+        } catch (e) {}
       })();
     </script>
     <meta charset="utf-8" />
@@ -163,6 +185,12 @@
         }
       }
     </script>
+
+    <!-- L'ADRESSE DU FOND DU THÈME CLASSIQUE, LUE PAR App.css (var(--fond-classique)).
+         Elle est ici et non dans App.css parce que le build refuse une adresse
+         absolue dans le CSS ; c'est la MÊME que celle préchargée plus haut, donc
+         l'image n'est téléchargée qu'une fois. -->
+    <style>:root { --fond-classique: url('/fonds/classique8.webp'); }</style>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
